@@ -255,6 +255,12 @@
         out.sort(function (a, b) { return a.coins - b.coins; });
         return (_gifts = out);
     }
+    // قائمة هدايا السيرفر الكاملة وصلت (assets/tiktok-gifts): نحدّث نفس المصفوفة بمكانها، فأي شاشة ماسكتها تشوف الجديد
+    window.addEventListener('agp:tiktok-gifts-updated', function () {
+        if (!_gifts) return;
+        var keep = _gifts; _gifts = null; var fresh = gifts();
+        keep.length = 0; Array.prototype.push.apply(keep, fresh); _gifts = keep;
+    });
     function giftById(id) {
         var all = gifts();
         for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];

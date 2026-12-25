@@ -22,6 +22,10 @@
 <script src="../../js/agp-live-watch.js"></script>
 <script src="../../js/agp-player-card.js"></script>
 <script src="../../js/agp-win-card.js"></script>
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="../../js/agp-screens.js"></script>
 <script src="ak-platform.js"></script>
 <script src="core/ak-symbols.js"></script>
 <script src="core/ak-deck.js"></script>
@@ -267,7 +271,7 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
 
     {{ countdownEl }}
 
-    <sc-if value="{{ winner }}" hint-placeholder-val="{{ false }}">
+    <sc-if value="{{ false }}" hint-placeholder-val="{{ false }}">
       <div style="position:absolute;inset:-108px -40px -36px;z-index:30;background:#07060b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:36px;padding:240px 80px 70px;box-sizing:border-box;overflow:hidden;animation:fade .5s ease">
         <div style="position:absolute;top:-30%;left:50%;width:1600px;height:1100px;margin-left:-800px;border-radius:50%;background:radial-gradient(ellipse, {{ winner.ring }}, transparent 62%);filter:blur(30px);pointer-events:none"></div>
         <div style="position:relative;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:18px;animation:pop .8s cubic-bezier(.2,1.3,.35,1)">
@@ -463,7 +467,20 @@ class Component extends DCLogic {
     teams:[0,1].map(i=>({name:[SETUP?.team1,SETUP?.team2][i]||'الفريق '+(i+1),players:[...(ROSTER[i]||[])]})),
     lastTaker:[null,null], howtoNever:false, howto:FA.readJSON('ak-howto-hide',false)!==true, tick:0, winner:null, winZoom:null, toast:null, countdown:null, starting:false, log:[] };
 
-  componentDidMount(){ AKFASH.Symbols.SYMBOLS.forEach(x=>{ if(x.appleAsset) new Image().src=x.appleAsset; });   // تحميل مسبق لإيموجي أبل
+  // شاشة الفوز الموحّدة (js/agp-screens.js): فوز الفريق، أو فوز لاعب بالوضع الفردي — بدل شاشة القالب القديمة
+  mountWinScr(){ const V=()=>this.renderVals(), o={ game:'صِدها', onAgain:()=>V().newGame(), onNew:()=>{ location.href='lobby.html'; }, onExit:()=>V().goLibrary() };
+    this.TW=AGPScreens.mountTeamWin(o); this.WIN=AGPScreens.mountWin(o);
+    AGPScreens.watchPoints(v=>{ this._pts=v; this.syncWin(); }); }
+  componentDidUpdate(){ this.syncWin(); }
+  syncWin(){ if(!this.TW) return; const s=this.state, open=!!s.winner;
+    if(!open){ if(this.TW.isOpen()) this.TW.hide(); if(this.WIN.isOpen()) this.WIN.hide(); if(this._wk!=null) this._pts=undefined; this._wk=null; return; }
+    const solo=!!(false), team=solo?null:({name:s.winner.name,color:this.TC[s.winner.i]}), names=(s.teams[s.winner.i].players)||[], key=JSON.stringify([solo,team&&team.name,names]);
+    if(this._wk!==key){ this._wk=key; this._wp=this._pts;
+      const mk=n=>{ const p=this.reg.player(n); return {id:n,name:n,avatar:p.avatarUrl||null,winCard:p.winCard||null}; };
+      if(solo){ const p=mk(names[0]); p.winVideo=(this.reg.winVideo&&this.reg.winVideo(names[0]))||null; this.WIN.show({ player:p, total:1, points:this._pts }); }
+      else this.TW.show({ team, players:team?names.map(mk):[], mvpId:null, points:this._pts, sub:(s.winner.score!=null?s.winner.score+' نقطة':null), line:'تعادل · ما فيه فريق فاز' }); }
+    else if(this._wp!==this._pts){ this._wp=this._pts; (solo?this.WIN:this.TW).setPoints(this._pts); } }
+  componentDidMount(){ this.mountWinScr(); AKFASH.Symbols.SYMBOLS.forEach(x=>{ if(x.appleAsset) new Image().src=x.appleAsset; });   // تحميل مسبق لإيموجي أبل
     this.fit=()=>{ this.setState({scale:Math.min(innerWidth/1920,innerHeight/1080),narrow:innerWidth<820}); if(this.state.winner) setTimeout(()=>this.fitWin(),60); }; this.fit(); addEventListener('resize',this.fit);
     FA.connect(); this.unsub=FA.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower)); this.attachRemote(); }
   componentWillUnmount(){ this.rc?.detach(); removeEventListener('resize',this.fit); clearInterval(this.ti); clearTimeout(this.rt); clearTimeout(this.jt); this.unsub?.(); }

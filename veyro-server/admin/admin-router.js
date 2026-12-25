@@ -246,7 +246,7 @@ function handleStoreGrant(req, res, body) {
 function storeInfo(user) {
     var gs = Boolean(user && user.games_subscriber);
     return {
-        url: (config.frontendBaseUrl || 'https://aymngames.online').replace(/\/+$/, '') + '/store.html',
+        url: (config.frontendBaseUrl || 'https://aymngames.online').replace(/\/+$/, '') + '/frames.html',
         gamesSubscriber: gs,
         plans: svc().salePlans().map(function (p) {
             var pct = gs ? (p.gamesDiscount || 0) : 0;

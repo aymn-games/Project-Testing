@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محاكي سرعة الذيب</title>
+<meta name="claude:search" content="محاكي لمطاردة لعبة «أنا الذيب باكلكم»: حلقة حول البيت، الذيب يركض ورا اللاعبين، وكل لاعب يكبّس بسرعة تختارها أو تكبّس أنت بزر كبير. فيه أشرطة لكل أرقام السرعة (سرعة الذيب، زيادتها، أعلى سرعة للاعب، التكبيس المطلوب، الانطلاقة) وجدول يحسب كم تكبيسة بالثانية تكفي للهروب لكل نمط. يشبه أداة ضبط توازن لعبة.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d1712;--panel:#14221b;--line:#24382d;--ink:#f3efe2;--mute:#a9b8ad;--wolf:#e4573d;--safe:#5fd38d;--moon:#f6e7b0}
+:root[data-theme=light]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1{font:400 clamp(30px,4vw,44px)/1.05 Lalezar,"IBM Plex Sans Arabic",sans-serif;margin:0;color:var(--moon)}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:14px max(16px,3vw) 8px}
+header p{margin:0;color:var(--mute);font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;padding:0 max(16px,3vw) 24px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;background:radial-gradient(circle at 50% 45%,#1c3326,#0f1c15 70%);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+canvas{display:block;width:100%;aspect-ratio:1/1;max-height:62vh;margin:auto;touch-action:manipulation}
+.hud{position:absolute;inset-inline:12px;top:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.hud b{background:rgba(0,0,0,.45);border-radius:10px;padding:3px 10px;font-weight:600;font-size:14px}
+.big{position:absolute;inset:0;display:grid;place-items:center;font:400 64px/1 Lalezar,sans-serif;color:var(--moon);text-shadow:0 4px 18px #000;pointer-events:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px}
+button{font:700 16px "IBM Plex Sans Arabic",sans-serif;min-height:44px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:#1d3027;color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--moon);outline-offset:2px}
+button.go{background:var(--safe);color:#08130d;border-color:transparent}
+button.boost{background:#7c3aed;border-color:transparent}
+button.on{background:var(--moon);color:#1a1405;border-color:transparent}
+#tap{flex:1 1 100%;min-height:88px;font:400 34px Lalezar,sans-serif;background:var(--wolf);border:0;color:#fff;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#tap:active{transform:scale(.98)}
+#tap[disabled]{opacity:.4}
+section{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px 16px;margin-bottom:14px}
+section h2{margin:0 0 10px;font-size:18px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row label{font-weight:600}
+.row small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.ctl{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+input[type=range]{width:clamp(110px,18vw,180px);accent-color:var(--wolf);height:32px}
+output{min-width:3.4em;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;color:var(--moon)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{min-height:40px;padding:0 14px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;text-align:center;border-top:1px solid var(--line)}
+th{color:var(--mute);font-weight:600;font-size:13px}
+td.k{font-weight:700;text-align:right}
+.res{display:flex;flex-direction:column;gap:6px}
+.res div{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:12px;background:#0f1a14}
+.ok{color:var(--safe);font-weight:700}.bad{color:var(--wolf);font-weight:700}
+textarea{width:100%;min-height:96px;font:14px/1.5 ui-monospace,monospace;background:#0f1a14;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;direction:ltr}
+.note{color:var(--mute);font-size:13px;margin:6px 0 0}
+@media(prefers-reduced-motion:reduce){#tap:active{transform:none}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>محاكي سرعة الذيب</h1><p>نفس معادلات المطاردة باللعبة. غيّر الأرقام، وشغّل، وكبّس بنفسك.</p></div>
+  <div class="seg" id="presets"></div>
+</header>
+<main>
+  <div>
+    <div class="stage">
+      <canvas id="cv" width="900" height="900" aria-label="حلقة المطاردة حول البيت"></canvas>
+      <div class="hud" id="hud"></div>
+      <div class="big" id="big"></div>
+    </div>
+    <div class="bar">
+      <button class="go" id="start">▶ ابدأ المطاردة</button>
+      <button id="reset">إعادة</button>
+      <button class="boost" id="boost">⚡ انطلاقة <span id="bl"></span></button>
+      <button id="batch" class="on" aria-pressed="true">تكبيس تيك توك (دفعات)</button>
+      <button id="tap">كبّس! <small id="tps"></small></button>
+    </div>
+    <section>
+      <h2>النتيجة</h2>
+      <div class="res" id="res"><div><span>اضغط «ابدأ المطاردة»</span></div></div>
+    </section>
+  </div>
+  <div>
+    <section>
+      <h2>النمط</h2>
+      <div class="seg" id="lvl"></div>
+    </section>
+    <section>
+      <h2>اللاعبين (كم تكبيسة بالثانية)</h2>
+      <div id="bots"></div>
+      <div class="row"><label for="bg">الفاصل بين دفعات تيك توك<small>كل كم ثانية يوصل التكبيس (عشوائي ±30%)</small></label><div class="ctl"><input type="range" id="bg" min="0.3" max="5" step="0.1"><output id="obg"></output></div></div>
+      <div class="row"><label for="me">أنت <small>تكبّس بالزر الأحمر</small></label><div class="ctl"><input type="checkbox" id="me" checked style="width:26px;height:26px;accent-color:var(--wolf)"></div></div>
+    </section>
+    <section>
+      <h2>كم يحتاج اللاعب عشان يهرب</h2>
+      <table><thead><tr><th>النمط</th><th>الذيب أول ← آخر</th><th>أعلى سرعة للاعب</th><th>تكبيس للهروب</th><th>اللي ما يكبّس ينأكل بعد</th></tr></thead><tbody id="tbl"></tbody></table>
+      <p class="note">محسوب بنفس المعادلات للاعب واحد يكبّس بشكل ثابت، والتكبيس يوصل دفعات بالفاصل اللي تختاره تحت «اللاعبين».</p>
+    </section>
+    <section>
+      <h2>الأرقام</h2>
+      <div id="params"></div>
+    </section>
+    <section>
+      <h2>انسخ الأرقام وأرسلها</h2>
+      <textarea id="out" readonly aria-label="الأرقام الحالية"></textarea>
+      <div class="bar" style="padding:8px 0 0"><button id="copy">نسخ</button></div>
+    </section>
+  </div>
+</main>
+<script>
+{
+const LAP = 2 * Math.PI * 11.5, R = 11.5;
+const PRESETS = {
+  'اللعبة الحين': { v0: 4, v1: 4.5, v2: 5, top: 2, n0: 6, n1: 7, n2: 8, ramp: .06, rmax: 1.2, run: 1.9, decay: 1.1, grace: 1.5, eat: 1, bv: 5.5, bt: 3.1 },
+  'القديم السريع': { v0: 4.4, v1: 5, v2: 5.6, top: 1.5, n0: 6, n1: 7, n2: 8, ramp: .18, rmax: 3, run: 1.9, decay: 1.1, grace: 1.5, eat: 1, bv: 5.5, bt: 3.1 }
+};
+const DEFS = [
+  ['v0', 'سرعة الذيب — هادي', 'متر بالثانية', 2, 8, .1],
+  ['v1', 'سرعة الذيب — سريع', '', 2, 8, .1],
+  ['v2', 'سرعة الذيب — مسعور', '', 2, 8, .1],
+  ['ramp', 'زيادة سرعة الذيب كل ثانية', 'وقت المطاردة', 0, .4, .01],
+  ['rmax', 'أعلى زيادة', 'ما يزيد أكثر منها', 0, 4, .1],
+  ['top', 'أعلى سرعة للاعب', '= سرعة الذيب + هذا الرقم', 0, 4, .1],
+  ['run', 'سرعة اللي ما يكبّس', '', 0, 4, .1],
+  ['n0', 'صعوبة التكبيس — هادي', 'أعلى = يحتاج تكبيس أكثر', 2, 14, .5],
+  ['n1', 'صعوبة التكبيس — سريع', '', 2, 14, .5],
+  ['n2', 'صعوبة التكبيس — مسعور', '', 2, 14, .5],
+  ['decay', 'قوة التكبيس', 'أعلى = التكبيس يعطي سرعة أقل', .3, 3, .1],
+  ['grace', 'وقفة الذيب بعد «اهرب!»', 'ثانية', 0, 4, .1],
+  ['eat', 'وقفة الأكل', 'ثانية', 0, 3, .1],
+  ['bv', 'الانطلاقة: زيادة السرعة', '', 0, 10, .5],
+  ['bt', 'الانطلاقة: مدتها', 'ثانية', 0, 6, .1]
+];
+const BOTS = [['لاعب ١', 0, '#9ad1ff'], ['لاعب ٢', 3, '#ffd36e'], ['لاعب ٣', 5, '#c3a6ff'], ['لاعب ٤', 7, '#7ff0c0']];
+const LV = ['هادي', 'سريع', 'مسعور'];
+const $ = id => document.getElementById(id);
+let P = { ...PRESETS['اللعبة الحين'] }, lvl = 1, batch = true, bg = 1;
+try { const s = JSON.parse(localStorage.getItem('wolfsim2') || 'null'); if (s && s.P) { Object.assign(P, s.P); lvl = s.lvl ?? 1; batch = s.batch ?? true; bg = s.bg ?? 1; } } catch (e) {}
+const save = () => { try { localStorage.setItem('wolfsim2', JSON.stringify({ P, lvl, batch, bg })); } catch (e) {} };
+const fx = (v, st) => st < .1 ? (+v).toFixed(2) : st < 1 ? (+v).toFixed(1) : String(v);
+
+$('params').innerHTML = DEFS.map(([k, l, d, mn, mx, st]) => `<div class="row"><label for="p_${k}">${l}${d ? `<small>${d}</small>` : ''}</label><div class="ctl"><input type="range" id="p_${k}" min="${mn}" max="${mx}" step="${st}"><output id="o_${k}"></output></div></div>`).join('');
+$('bots').innerHTML = BOTS.map(([n, r], i) => `<div class="row"><label for="b_${i}">${n}</label><div class="ctl"><input type="range" id="b_${i}" min="0" max="12" step="0.5" value="${r}"><output id="ob_${i}">${r}</output></div></div>`).join('');
+$('presets').innerHTML = Object.keys(PRESETS).map(k => `<button data-p="${k}">${k}</button>`).join('');
+$('lvl').innerHTML = LV.map((n, i) => `<button data-l="${i}">${n}</button>`).join('');
+
+function syncUI() {
+  DEFS.forEach(([k, , , , , st]) => { $('p_' + k).value = P[k]; $('o_' + k).textContent = fx(P[k], st); });
+  document.querySelectorAll('#lvl button').forEach(b => b.classList.toggle('on', +b.dataset.l === lvl));
+  const pk = Object.keys(PRESETS).find(k => DEFS.every(([d]) => Math.abs(PRESETS[k][d] - P[d]) < 1e-6));
+  document.querySelectorAll('#presets button').forEach(b => b.classList.toggle('on', b.dataset.p === pk));
+  $('bg').value = bg; $('obg').textContent = bg.toFixed(1) + ' ث';
+  $('batch').classList.toggle('on', batch); $('batch').setAttribute('aria-pressed', batch);
+  $('out').value = `WOLF_V = [${P.v0}, ${P.v1}, ${P.v2}]\nزيادة السرعة = ${P.ramp} كل ثانية لين +${P.rmax}\nأعلى سرعة للاعب = الذيب + ${P.top}\nTAP_NEED = [${P.n0}, ${P.n1}, ${P.n2}]\nاللي ما يكبّس = ${P.run}\nخلصان التكبيس = ${P.decay}\nوقفة بعد اهرب = ${P.grace}، وقفة الأكل = ${P.eat}\nالانطلاقة = +${P.bv} لمدة ${P.bt} ثانية`;
+  table(); save();
+}
+DEFS.forEach(([k, , , , , st]) => $('p_' + k).addEventListener('input', e => { P[k] = +e.target.value; $('o_' + k).textContent = fx(P[k], st); syncUI(); }));
+BOTS.forEach((_, i) => $('b_' + i).addEventListener('input', e => { $('ob_' + i).textContent = e.target.value; }));
+$('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; P = { ...PRESETS[b.dataset.p] }; syncUI(); });
+$('lvl').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; lvl = +b.dataset.l; syncUI(); });
+$('batch').onclick = () => { batch = !batch; syncUI(); };
+$('bg').addEventListener('input', e => { bg = +e.target.value; syncUI(); });
+const nextGap = () => bg * (.7 + Math.random() * .6);
+
+/* محرك المطاردة: نفس chaseTick بـgames/wolf/wolf-game.js */
+function engine(rates, level, opt = {}) {
+  const hard = P['v' + level], top = hard + P.top, need = P['n' + level];
+  const C = { t: 0, wolf: -6.2, wv: 0, eat: 0, boostT: 0, slow: 1, slowTo: 1, grabT: 0,
+    rs: rates.map((rate, i) => ({ i, rate, s: .2 - (i / 4 | 0) * .8, v: 0, energy: 0, est: 0, gap: 0, lastT: null, pre: 0, buf: 0, acc: 0, state: 'run', at: 0 })) };
+  /* نفس tapIn باللعبة: معدّل التكبيس بالثانية من الدفعات، واللاعب يركض بسرعته بشكل متصل لين الدفعة الجاية */
+  C.like = (r, n) => { if (r.state !== 'run') return; n = Math.max(1, Math.min(60, n)); if (!C.started) { r.pre += n; return; }
+    const t = C.rt || 0, B = r.bt || (r.bt = []); if (r.lastT != null && t - r.lastT > 6) B.length = 0;
+    B.push([t, n]); while (B.length > 2 && B[0][0] < t - 6) B.shift();
+    let est; if (B.length >= 2) { const raw = t - B[0][0], span = Math.max(.8, B.length === 2 && !B[0][1] ? Math.min(3, raw) : raw); let s = 0; for (let i = 1; i < B.length; i++) s += B[i][1]; est = s / span; r.gap = span / (B.length - 1); }
+    else { r.gap = r.gap || 1; est = n / r.gap; }
+    r.est = r.est ? r.est * .3 + est * .7 : est; r.lastT = t; };
+  C.step = (real, flush) => {
+    if (!C.started) { C.started = true; for (const r of C.rs) { if (r.pre) { r.est = r.pre / 1.5; r.gap = 1; r.lastT = 0; r.bt = [[-1.5, 0], [0, r.pre]]; r.pre = 0; } else r.bt = [[0, 0]]; } }
+    C.rt = (C.rt || 0) + real; /* وقت حقيقي: التبطيء قرب الذيب ما يضخّم معدّل التكبيس */
+    C.slow += (C.slowTo - C.slow) * (1 - Math.exp(-real * 12)); const dt = real * C.slow;
+    for (const r of C.rs) if (r.state === 'run' && r.rate > 0) { r.acc += r.rate * real; const k = Math.floor(r.acc); if (k) { r.acc -= k; if (batch || opt.batch) r.buf += k; else C.like(r, k); } }
+    if (flush) for (const r of C.rs) if (r.buf) { C.like(r, r.buf); r.buf = 0; }
+    C.t += dt;
+    if (C.boostT > 0) C.boostT = Math.max(0, C.boostT - dt);
+    const base = C.t < P.grace ? 0 : hard + Math.min(P.rmax, (C.t - P.grace) * P.ramp) + (C.boostT > 0 ? P.bv : 0);
+    C.wv += ((C.eat > 0 ? 0 : base) - C.wv) * (1 - Math.exp(-dt * (C.eat > 0 ? 3 : 6))); C.wolf += C.wv * dt;
+    let lead = null, near = null;
+    for (const r of C.rs) if (r.state === 'run') {
+      if (r.est > 0 && C.rt - (r.lastT ?? 0) > Math.min(6, Math.max(1.6, 2.2 * (r.gap || 1) + .5))) r.est *= Math.exp(-real);
+      r.energy = r.est / P.decay; r.v += ((P.run + (top - P.run) * Math.tanh(r.energy / need)) - r.v) * (1 - Math.exp(-dt * 3)); r.s += r.v * dt; if (!lead || r.s < lead.s) lead = r;
+    }
+    for (const r of C.rs) if (r.state === 'run') { if (r.s >= LAP) { r.state = 'safe'; r.at = C.t; } else if (r.s - C.wolf < 1.15 && !C.eat) near = r; }
+    if (near) { C.eat = P.eat; C.boostT = 0; near.state = 'eaten'; near.at = C.t; C.slowTo = .32; C.grabT = .62; }
+    if (C.grabT > 0 && (C.grabT -= real) <= 0 && C.eat > 0) C.slowTo = .8;
+    if (C.eat > 0) { C.eat -= dt; if (C.eat <= 0) { C.eat = 0; C.slowTo = 1; } }
+    const gap = lead ? lead.s - C.wolf : 9; if (!C.eat) C.slowTo = lead && gap < 1.9 && lead.v < C.wv ? .55 : 1;
+    C.top = top;
+  };
+  C.done = () => !C.rs.some(r => r.state === 'run');
+  return C;
+}
+/* الجدول: أقل تكبيس ثابت يكفي للهروب، ومتى ينأكل اللي ما يكبّس */
+function runOne(rate, level) {
+  const C = engine([rate], level, { batch: true }); let acc = 0; const dt = 1 / 60;
+  if (rate) C.like(C.rs[0], Math.round(rate * 1.65)); // التكبيس وقت العد 3-2-1
+  let nx = nextGap(); for (let i = 0; i < 60 * 90 && !C.done(); i++) { acc += dt; const fl = acc >= nx; if (fl) { acc = 0; nx = nextGap(); } C.step(dt, fl); }
+  return C.rs[0];
+}
+function table() {
+  $('tbl').innerHTML = LV.map((n, l) => {
+    let min = null; for (let r = .5; r <= 15; r += .5) { const x = runOne(r, l); if (x.state === 'safe') { min = [r, x.at]; break; } }
+    const z = runOne(0, l), h = P['v' + l], endT = min ? min[1] : 15, end = h + Math.min(P.rmax, Math.max(0, endT - P.grace) * P.ramp);
+    return `<tr${l === lvl ? ' style="background:#1d3027"' : ''}><td class="k">${n}</td><td>${h.toFixed(1)} ← ${end.toFixed(1)}</td><td>${(h + P.top).toFixed(1)}</td><td>${min ? `<b class="ok">${min[0]}</b>/ث<br><small>~${Math.round(min[0] * min[1])} للفة</small>` : '<b class="bad">ما يقدر</b>'}</td><td>${z.state === 'eaten' ? z.at.toFixed(1) + ' ث' : '<b class="bad">ما ينأكل!</b>'}</td></tr>`;
+  }).join('');
+}
+
+/* الرسم */
+const cv = $('cv'), g = cv.getContext('2d'); let C = null, phase = 'idle', cnt = 0, flushT = 0, flushN = 1, boostsLeft = 3, lastTap = [], last = 0, meIdx = -1;
+const pos = (s, lane = 0) => { const a = s / R - Math.PI / 2, rr = R + lane; return [Math.cos(a) * rr, Math.sin(a) * rr]; };
+function draw() {
+  const W = cv.width, sc = W / 30, cx = W / 2, cy = W / 2; g.clearRect(0, 0, W, W);
+  g.lineWidth = 2.6 * sc; g.strokeStyle = '#3b2f22'; g.beginPath(); g.arc(cx, cy, R * sc, 0, 7); g.stroke();
+  g.lineWidth = 2; g.strokeStyle = 'rgba(246,231,176,.25)'; g.setLineDash([8, 10]); g.beginPath(); g.arc(cx, cy, R * sc, 0, 7); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#6b3b2a'; g.fillRect(cx - 4 * sc, cy - 3 * sc, 8 * sc, 6 * sc); g.fillStyle = '#9a4a32'; g.beginPath(); g.moveTo(cx - 4.8 * sc, cy - 3 * sc); g.lineTo(cx, cy - 6.2 * sc); g.lineTo(cx + 4.8 * sc, cy - 3 * sc); g.fill();
+  g.fillStyle = '#f6e7b0'; g.fillRect(cx - 1 * sc, cy - 1 * sc, 2 * sc, 2 * sc);
+  const [fx0, fy0] = pos(0); g.strokeStyle = '#f6e7b0'; g.lineWidth = 4; g.beginPath(); g.moveTo(cx + fx0 * sc, cy + (fy0 - 1.6) * sc); g.lineTo(cx + fx0 * sc, cy + (fy0 + 1.6) * sc); g.stroke();
+  g.font = `600 ${Math.round(sc * .9)}px "IBM Plex Sans Arabic"`; g.fillStyle = '#f6e7b0'; g.textAlign = 'center'; g.fillText('الأمان', cx + fx0 * sc, cy + (fy0 - 2.1) * sc);
+  if (!C) return;
+  C.rs.forEach((r, i) => { if (r.state === 'eaten') return; const lane = ((i % 4) - 1.5) * .55, [x, y] = pos(Math.min(r.s, LAP), lane); g.fillStyle = r.state === 'safe' ? '#5fd38d' : r.color; g.beginPath(); g.arc(cx + x * sc, cy + y * sc, .55 * sc, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `700 ${Math.round(sc * .7)}px "IBM Plex Sans Arabic"`; g.fillText(r.name, cx + x * sc, cy + y * sc - .8 * sc); });
+  const [wx, wy] = pos(C.wolf); g.fillStyle = C.boostT > 0 ? '#c084fc' : '#e4573d'; g.beginPath(); g.arc(cx + wx * sc, cy + wy * sc, .9 * sc, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.font = `700 ${Math.round(sc * .8)}px "IBM Plex Sans Arabic"`; g.fillText('الذيب', cx + wx * sc, cy + wy * sc - 1.2 * sc);
+}
+function hud() {
+  if (!C) { $('hud').innerHTML = ''; return; }
+  const me = meIdx >= 0 ? C.rs[meIdx] : null;
+  $('hud').innerHTML = `<b>الوقت ${C.t.toFixed(1)} ث</b><b>الذيب ${C.wv.toFixed(1)} م/ث</b>${me ? `<b>أنت ${me.v.toFixed(1)} م/ث</b><b>المسافة عن الذيب ${Math.max(0, me.s - C.wolf).toFixed(1)} م</b>` : ''}${C.slow < .9 ? '<b>تبطيء</b>' : ''}`;
+  $('res').innerHTML = C.rs.map(r => `<div><span>${r.name} <small style="color:var(--mute)">${r.rate === null ? 'أنت' : r.rate + '/ث'}</small></span><span class="${r.state === 'safe' ? 'ok' : r.state === 'eaten' ? 'bad' : ''}">${r.state === 'safe' ? 'هرب بـ' + r.at.toFixed(1) + ' ث' : r.state === 'eaten' ? 'انأكل بـ' + r.at.toFixed(1) + ' ث' : r.v.toFixed(1) + ' م/ث'}</span></div>`).join('');
+  $('bl').textContent = `(${boostsLeft})`; $('boost').disabled = phase !== 'run' || !boostsLeft || !(C.t >= P.grace) || C.boostT > 0;
+  const now = performance.now(); lastTap = lastTap.filter(t => now - t < 1000); $('tps').textContent = me ? `${lastTap.length}/ث` : '';
+}
+function newRace() {
+  const rates = BOTS.map((_, i) => +$('b_' + i).value); const withMe = $('me').checked; meIdx = withMe ? rates.length : -1;
+  C = engine(withMe ? [...rates, 0] : rates, lvl); C.rs.forEach((r, i) => { r.name = i === meIdx ? 'أنت' : BOTS[i][0]; r.color = i === meIdx ? '#ffffff' : BOTS[i][2]; if (i === meIdx) r.rate = null; });
+  boostsLeft = 3; flushT = 0; lastTap = []; $('tap').disabled = !withMe;
+}
+function reset() { phase = 'idle'; newRace(); $('big').textContent = ''; draw(); hud(); }
+function start() { reset(); phase = 'count'; cnt = 3; $('big').textContent = '3'; const tick = () => { if (phase !== 'count') return; cnt--; if (cnt > 0) { $('big').textContent = cnt; setTimeout(tick, 600); } else { $('big').textContent = 'اهرب!'; phase = 'run'; last = performance.now(); setTimeout(() => { if ($('big').textContent === 'اهرب!') $('big').textContent = ''; }, 700); requestAnimationFrame(loop); } }; setTimeout(tick, 600); }
+function loop(now) {
+  if (phase !== 'run') return; const real = Math.min(.05, (now - last) / 1000); last = now;
+  flushT += real; const fl = flushT >= flushN; if (fl) { flushT = 0; flushN = nextGap(); }
+  C.step(real, fl); draw(); hud();
+  if (C.done()) { phase = 'end'; const safe = C.rs.filter(r => r.state === 'safe').length; $('big').textContent = safe ? `هرب ${safe}` : 'الذيب أكلهم'; $('boost').disabled = true; return; }
+  requestAnimationFrame(loop);
+}
+function tap() { if (!C || meIdx < 0) return; const r = C.rs[meIdx]; if (phase !== 'count' && phase !== 'run') return; lastTap.push(performance.now()); if (batch) r.buf++; else C.like(r, 1); if (phase === 'count') { C.like(r, r.buf); r.buf = 0; } }
+$('tap').addEventListener('pointerdown', e => { e.preventDefault(); tap(); });
+addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); tap(); } });
+$('start').onclick = start; $('reset').onclick = reset;
+$('boost').onclick = () => { if (phase === 'run' && boostsLeft && C.t >= P.grace && !(C.boostT > 0)) { boostsLeft--; C.boostT = P.bt; } };
+$('copy').onclick = async () => { const t = $('out'); try { await navigator.clipboard.writeText(t.value); $('copy').textContent = 'انسخ ✓'; } catch (e) { t.focus(); t.select(); $('copy').textContent = 'حدد النص وانسخه'; } setTimeout(() => { $('copy').textContent = 'نسخ'; }, 1800); };
+$('me').addEventListener('change', reset);
+syncUI(); reset();
+}
+</script>
+</body>
+</html>

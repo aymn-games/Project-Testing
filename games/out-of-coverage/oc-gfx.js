@@ -1,5 +1,5 @@
 /**
- * «برا السالفة» — جودة الرسومات لشاشة البث (إعداد gfx: auto · low · mid · high).
+ * «برا السالفة» — جودة الرسومات لشاشة البث (إعداد gfx: auto · min · low · mid · high).
  *
  * «تلقائي» يختار المستوى من قوة جهاز المذيع (كرت الشاشة، عدد الأنوية، الذاكرة، جوال أو لا)،
  * والمشهد (oc-scene.js) يقدر ينزّل مستوى واحد بس لو الإطارات طاحت وهو على «تلقائي».
@@ -8,7 +8,7 @@
  */
 (function () {
     'use strict';
-    var NAMES = { low: 'ضعيف', mid: 'متوازن', high: 'قوي' };
+    var NAMES = { min: 'ضعيفة جداً', low: 'ضعيفة', mid: 'متوازنة', high: 'قوية' };
     var cached = null;
 
     function gpuName() {
@@ -40,10 +40,11 @@
         return (cached = score >= 2 ? 'high' : score >= 0 ? 'mid' : 'low');
     }
 
-    function resolve(setting) { return setting === 'low' || setting === 'mid' || setting === 'high' ? setting : detect(); }
+    function resolve(setting) { return setting === 'min' || setting === 'low' || setting === 'mid' || setting === 'high' ? setting : detect(); }
 
     /** ماذا يعني كل مستوى للمشهد */
     function profile(level) {
+        if (level === 'min') return { dpr: .6, shadows: false, bloom: false, lite: true, liteAbove: 0 };
         if (level === 'low') return { dpr: 1, shadows: false, bloom: false, lite: true, liteAbove: 0 };
         if (level === 'mid') return { dpr: 1.25, shadows: true, bloom: true, lite: false, liteAbove: 16 };
         return { dpr: 2, shadows: true, bloom: true, lite: false, liteAbove: 30 };

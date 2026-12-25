@@ -816,10 +816,10 @@
   function openFrameNameEditor(p, f) {
     var PC = window.AymanGamesPlatform && window.AymanGamesPlatform.playerCard;
     if (!PC || !PC.nameStyleOptions) return showToast('التخصيص ما تحمّل، حدّث الصفحة.', true);
-    var opts = PC.nameStyleOptions();
+    var opts = PC.nameStyleOptions(f.imageFilename);
     var MAX = 16;
     var cur = f.customName || {};
-    var st = { text: cur.text || '', font: cur.font || opts.fonts[0].key, color: cur.color || opts.colors[0].key, size: cur.size || 100 };
+    var st = { text: cur.text || '', font: cur.font || opts.fonts[0].key, color: cur.color || opts.defaultColor || opts.colors[0].key, size: cur.size || 100 };
     var tiktokName = p.tiktok_display_name || p.tiktok_username || p.display_name || p.username || 'اسمك';
     var sheet = openSheet('تخصيص الاسم', 'اسمك هنا يطلع على إطارك باللوبي بدل اسم تيك توك.');
     var sheetEl = sheet.body.closest('.agp-ed-sheet');
@@ -1875,7 +1875,7 @@
       if (products.length) {
         box.appendChild(panel(active ? 'جدّد من المتجر' : 'اشترك من المتجر', 'الدفع يفعّل اشتراكك تلقائياً، ولو فعّال يتمدّد.' + (products.some(function (pr) { return pr.veyro; }) ? ' باقة «+ فيرو» تفعّل معه اشتراك فيرو بنفس المدة.' : ''), [
           h('div', { class: 'pf-sub-buy' }, products.map(function (pr) {
-            return h('a', { class: 'pf-btn pf-btn-ghost', href: 'store.html' + (pr.categoryId ? '#c-' + pr.categoryId : ''), 'data-product': String(pr.id) }, [
+            return h('a', { class: 'pf-btn pf-btn-ghost', href: 'pricing.html', 'data-product': String(pr.id) }, [
               icon('crown'), (active ? 'جدّد ' : 'اشترك ') + monthsText(pr.months) + (pr.veyro ? ' + فيرو' : ''), h('span', { class: 'pf-sub-price num', text: pr.price + ' ر.س' })
             ]);
           }))

@@ -42,7 +42,7 @@ const ui = {
     },
     boardFill() { document.querySelectorAll('#tiles .tile').forEach((t, i) => { t.classList.toggle('mine', !!me() && me().alive && me().color === i); }); /* ما نعرض مين اختار أي لون: المذيع هو الذيب */ $('#picked').textContent = `${alive().filter(p => p.color != null).length} / ${alive().length}`; },
     race() {
-        const box = $('#lanes'); box.innerHTML = ''; chase.runners.forEach(r => { const d = el('div', 'lane' + (r.p.me ? ' me' : ''), `<b>${esc(r.p.name)}</b><div class="bar"><i class="w"></i><i class="k"></i></div><small></small>`); d.style.setProperty('--c', COLORS[r.p.color].hex); box.appendChild(d); r.ui = { d, k: d.querySelector('.k'), w: d.querySelector('.w'), s: d.querySelector('small') }; });
+        const box = $('#lanes'); box.innerHTML = ''; chase.runners.forEach(r => { const d = el('div', 'lane' + (r.p.me ? ' me' : ''), `<b>${esc(r.p.name)}</b><div class="bar"><i class="w"></i><i class="k"></i></div><em class="tp" title="تكبيس بالثانية">👆 <span>0</span></em><small></small>`); d.style.setProperty('--c', COLORS[r.p.color].hex); box.appendChild(d); r.ui = { d, k: d.querySelector('.k'), w: d.querySelector('.w'), s: d.querySelector('small'), tp: d.querySelector('.tp'), tn: d.querySelector('.tp span') }; });
         $('#tap').hidden = true;
     },
 };
@@ -95,7 +95,46 @@ function flushLate(place) {
 }
 /** تكبيس اللاعب (لايك أو أكثر) */
 const idKey = id => String(id == null ? '' : id).trim().toLowerCase().replace(/^tiktok:/, '').replace(/^@/, '');
-function like(id, n = 1) { if (!chase || A.paused) return; n = Math.max(1, Math.min(60, Number(n) || 1)); const k = idKey(id), r = chase.runners.find(x => x.p.id === id || idKey(x.p.id) === k); if (r && r.state === 'run') { r.bank = Math.min(60, r.bank + n); r.taps += n; } } // يدخل رصيد يتصرف خلال ثانية تقريباً، فدفعات تيك توك ما تطلع حركة متقطعة
+function like(id, n = 1) { if (!chase || A.paused) return; n = Math.max(1, Math.min(60, Number(n) || 1)); const k = idKey(id), r = chase.runners.find(x => x.p.id === id || idKey(x.p.id) === k); if (r && r.state === 'run') { r.taps += n; if (chase.live) tapIn(r, n, chase.rt); else r.pre = (r.pre || 0) + n; tapPop(r, n); } }
+/* مؤشر التكبيس بصف اللاعب فوق: «+N» يطلع من العدّاد مع كل دفعة توصل، والعدّاد يلمع (الدفعات القريبة تنجمع بنفس الرقم) */
+function tapPop(r, n) {
+    if (r.k && ST && ST.tapNum) ST.tapNum(r.k, n); /* «+N» فوق راسه بالمشهد */
+    const u = r.ui; if (!u || !u.tp) return; const now = performance.now();
+    if (u.pop && u.pop.isConnected && now - u.popT < 300) { u.popN += n; u.pop.textContent = '+' + u.popN; }
+    else { const e = document.createElement('i'); e.className = 'pop'; e.textContent = '+' + n; u.tp.appendChild(e); setTimeout(() => e.remove(), 900); u.pop = e; u.popN = n; u.popT = now; }
+    u.tp.classList.remove('got'); void u.tp.offsetWidth; u.tp.classList.add('got');
+    const c = r.tc && r.tc.d; if (c && now - (r.tc.hitT || 0) > 160) { r.tc.hitT = now; c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit'); } // نبضة كرته تحت
+}
+/* لوحة التكبيس تحت: كرت لكل لاعب يركض (صورته واسمه)، عدّاده يزيد شوي شوي لين يوصل تكبيسه بالمطاردة،
+   وشريطه = معدّل تكبيسه ÷ اللي يكفي للهروب (ESCAPE)، لونه من أحمر لأخضر */
+const ESCAPE = [4, 4.5, 5.5];
+function tapLive(on) {
+    const L = $('#tapLive'); if (!L) return; L.hidden = !on; if (!on || !chase) return;
+    const row = $('#tlRow'); row.innerHTML = ''; const n = chase.runners.length; L.classList.toggle('many', n > 5); L.classList.toggle('lots', n > 16);
+    chase.runners.forEach(r => { const p = r.p, ini = [...p.name].find(ch => /[^\s_\d]/.test(ch)) || '؟';
+        const d = el('div', 'tc', `<span class="av">${esc(ini)}${p.avatar ? `<img src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span><b>${esc(p.name)}</b><em>0</em><span class="pw"><i></i></span>`);
+        d.style.setProperty('--c', COLORS[p.color] ? COLORS[p.color].hex : '#888'); row.appendChild(d); r.tc = { d, n: d.querySelector('em'), bar: d.querySelector('.pw i'), shown: 0 }; });
+}
+function tapLiveTick(C, real) {
+    const L = $('#tapLive'); if (!L || L.hidden) return;
+    for (const r of C.runners) { const t = r.tc; if (!t) continue;
+        const tot = r.taps || 0; t.shown += (tot - t.shown) * (1 - Math.exp(-real * 6)); if (tot - t.shown < .5) t.shown = tot; const tx = String(Math.round(t.shown)); if (t.n.textContent !== tx) t.n.textContent = tx;
+        const f = r.state === 'run' ? clamp((r.rate || (r.pre ? r.pre / 1.5 : 0)) / (ESCAPE[CFG.level] * 1.15)) : r.state === 'safe' ? 1 : 0;
+        t.bar.style.transform = `scaleX(${f.toFixed(3)})`; t.d.style.setProperty('--h', Math.round(f * 120));
+        t.d.classList.toggle('eaten', r.state === 'eaten' || r.state === 'grab'); t.d.classList.toggle('safe', r.state === 'safe'); }
+}
+/* تيك توك يرسل التكبيس دفعات، والفاصل بينها يختلف (ثانية، وأحياناً 3-5 ثواني). نحسب معدّل تكبيس كل لاعب بالثانية من
+   الدفعات اللي وصلت بآخر 6 ثواني (مجموعها ÷ الوقت بين أولها وآخرها)، واللاعب يركض بسرعة هذا المعدّل بشكل متصل،
+   وما يهدّي إلا إذا تأخرت الدفعة الجاية أكثر من ضعف الفاصل المعتاد (HOLD). أول دفعة تحرّكه على طول.
+   الوقت هنا حقيقي (chase.rt)، فالتبطيء قرب الذيب ما يضخّم المعدّل. */
+const HOLD = r => Math.min(6, Math.max(1.6, 2.2 * (r.gap || 1) + .5));
+function tapIn(r, n, t) {
+    const B = r.bt || (r.bt = []); if (r.lastT != null && t - r.lastT > 6) B.length = 0;
+    B.push([t, n]); while (B.length > 2 && B[0][0] < t - 6) B.shift();
+    let est; if (B.length >= 2) { const raw = t - B[0][0], span = Math.max(.8, B.length === 2 && !B[0][1] ? Math.min(3, raw) : raw); let s = 0; /* أول دفعة: من بداية المطاردة (لين 3 ثواني) */ for (let i = 1; i < B.length; i++) s += B[i][1]; est = s / span; r.gap = span / (B.length - 1); }
+    else { r.gap = r.gap || 1; est = n / r.gap; }
+    r.rate = r.rate ? r.rate * .3 + est * .7 : est; r.lastT = t;
+}
 
 // ================================================================ المشاهد
 const shots = {
@@ -113,7 +152,7 @@ function momHome() { ST.int.group.add(ST.mom.root); ST.mom.root.position.set(-3.
 let nCol = COLORS.length;
 const colorsFor = (rd, n) => rd <= 2 ? COLORS.length : Math.min(COLORS.length, n + 1);
 const tileCols = g => { g.style.setProperty('--n', nCol); g.style.setProperty('--nm', nCol <= 5 ? nCol : Math.ceil(nCol / 2)); };
-function resetSet() { $('#skip').hidden = true; S.move = null; S.scan = -1; S.danger = 0; S.slowTo = S.slow = 1; S.doorTo = S.doorNow = 0; S.inDoorTo = S.inDoorNow = 0; ST.int.win.open = ST.int.win.wind = 0; ST.claw.material.opacity = 0; ST.wolf.st.talk = 0; ST.wolf.st.look = ST.wolf.st.lookY = 0; ST.wolf.root.visible = ST.ext.gate.visible = true; S.momTalk = 0; chase = null; $('#tap').hidden = true; ST.int.crayons.forEach((c, i) => { c.dropTo = i < nCol ? 0 : 1; c.litTo = 0; c.g.visible = i < nCol; }); momHome(); ui.noSub(); }
+function resetSet() { tapLive(false); $('#skip').hidden = true; S.move = null; S.scan = -1; S.danger = 0; S.slowTo = S.slow = 1; S.doorTo = S.doorNow = 0; S.inDoorTo = S.inDoorNow = 0; ST.int.win.open = ST.int.win.wind = 0; ST.claw.material.opacity = 0; ST.wolf.st.talk = 0; ST.wolf.st.look = ST.wolf.st.lookY = 0; ST.wolf.root.visible = ST.ext.gate.visible = true; S.momTalk = 0; chase = null; $('#tap').hidden = true; ST.int.crayons.forEach((c, i) => { c.dropTo = i < nCol ? 0 : 1; c.litTo = 0; c.g.visible = i < nCol; }); momHome(); ui.noSub(); }
 
 /** 1) لوحة الألوان: كل لاعب يكتب رقم لونه، واللي ما يختار يقصى */
 async function scenePick(id) {
@@ -145,7 +184,7 @@ async function jumpOut(lazy, id) {
         for (const j of js) {
             if (j.done || w < j.at) continue; const k = j.k, g = k.g.position;
             if (j.air == null) { // يركض للدريشة
-                if (k.mode !== 'run') { k.mode = 'run'; k.speed = 6; k.fear = 1; k.tag.visible = true; }
+                if (k.mode !== 'run') { k.mode = 'run'; k.speed = 6; k.push = 0; k.fear = 1; k.tag.visible = true; }
                 const dx = j.x - g.x, dz = IN_Z - g.z, d = Math.hypot(dx, dz);
                 if (d < .08) { j.air = 0; j.y0 = g.y; A.sfx('whoosh', { gain: .6, rate: 1.3 }); } else { g.x += dx / d * Math.min(d, RUN * dt); g.z += dz / d * Math.min(d, RUN * dt); k.g.rotation.y = Math.atan2(dx, dz); }
             } else { // ينط من فوق عتبة الدريشة ويطيح برا
@@ -233,7 +272,7 @@ async function sceneChase(c, id) {
     ST.cut('ext', t => ({ p: [6.6 - t * .35, 1.3, R + 1.3 - t * .2], l: [-1.4, .95, R], f: 42 })); await wait(.25, id); ui.big('جهّز إصبعك!<small>كبّس عشان تهرب من الذيب</small>', 'btm', 1300); await wait(1.05, id);
     ST.cut('ext', t => { const p = W.root.position; return { p: [p.x + 2.6, 1.6, p.z + 1.7], l: [p.x, 1.9, p.z], f: 34 - t * 2 }; }); W.play('laugh'); A.play('wolf_laugh'); await wait(1, id);
     ST.cut('ext', { p: [4.6, .9, R + 1.4], l: [-1, .85, R], f: 44 }); W.play('point', 14);
-    $('#tap').hidden = !chase.runners.some(r => r.p.me); for (const k of [3, 2, 1]) { ui.big(String(k), 'cnt', 520); A.sfx('beep'); await wait(.55, id); } ui.big('اهرب!', 'cnt go', 800); A.sfx('go'); A.loop('chase_loop', .95); chase.live = true; W.play('laugh'); // الذيب يوقف ثانية ونص (GRACE) وبعدها ينطلق chase.runners.forEach(r => { r.k.mode = 'run'; });
+    $('#tap').hidden = !chase.runners.some(r => r.p.me); tapLive(!chase.runners.some(r => r.p.me)); for (const k of [3, 2, 1]) { ui.big(String(k), 'cnt', 520); A.sfx('beep'); await wait(.55, id); } ui.big('اهرب!', 'cnt go', 800); A.sfx('go'); A.loop('chase_loop', .95); chase.live = true; W.play('laugh'); /* الذيب يوقف ثانية ونص (GRACE) وبعدها ينطلق */ chase.runners.forEach(r => { r.k.mode = 'run'; });
     // لقطات تتبدّل طول المطاردة
     const at = (s, lane, y) => { const a = s / R; return [Math.sin(a) * (R + lane), y, Math.cos(a) * (R + lane)]; }, foc = () => chase.focus || chase.runners[0],
         pack = f => chase.runners.reduce((m, r) => r.state === 'run' && r.s < f.s + 7 && r.s > m ? r.s : m, f.s); // أبعد واحد قريب، عشان الكاميرا ما تدخل بأحد
@@ -245,7 +284,7 @@ async function sceneChase(c, id) {
         () => { const f = foc(); return { p: at(pack(f) + 2.7, -.75, .55), l: at(f.s - 2, .2, 1.25), f: 52 }; },               // عند الأرض
     ]; let ci = 0, ct = 0; ST.cut('ext', cams[0]);
     boostUI(); while (chase.runners.some(r => r.state === 'run')) { await wait(.1, id); boostUI(); if (!chase.eat && (ct += .1) > 3.6) { ct = 0; ci = (ci + 1) % cams.length; ST.cut('ext', cams[ci]); } if (chase.back) { chase.back = false; ct = 0; ST.cut('ext', cams[ci = 0]); } }
-    chase.live = false; chase.over = true; boostUI(); ST.ext.gate.visible = false; S.slowTo = 1; $('#tap').hidden = true; const won = chase.runners.filter(r => r.state === 'safe'), ate = chase.runners.filter(r => r.state === 'eaten'); A.loop('', 0); await wait(.5, id); ui.phase('scene');
+    chase.live = false; chase.over = true; boostUI(); ST.ext.gate.visible = false; S.slowTo = 1; $('#tap').hidden = true; tapLive(false); const won = chase.runners.filter(r => r.state === 'safe'), ate = chase.runners.filter(r => r.state === 'eaten'); A.loop('', 0); await wait(.5, id); ui.phase('scene');
     if (won.length) {
         const P = [2.2, 0, R - 2.9]; won.forEach((r, i) => { ST.put(r.k, 'ext', P[0] + ((i % 4) - (Math.min(4, won.length) - 1) / 2) * .95 - 1.6, P[2] - (i / 4 | 0) * .8, .2); r.k.mode = 'idle'; r.k.rig.mood('laugh'); r.k.rig.play([6, 4, 10, 2][i % 4]); }); S.momPose = null; ST.mom.play(4); S.momMood = 'laugh'; S.focus.set(0, 0, 8);
         W.root.visible = false; ST.cut('ext', t => ({ p: [2.7 - t * .25, 1.5, R + 3.4], l: [.45, 1.05, R - 4.6], f: 42 })); A.sfx('win'); A.play('mom_bravo', { at: A.now() + .3 }); ui.big(`${won.length > 1 ? 'نجوا' : 'نجا'} من الذيب!<small>${won.map(r => esc(r.p.name)).join('، ')}</small>`, 'good btm', 2700); ST.confetti(ST.wpos(won[0].k.g, 1)); await wait(1, id); ST.confetti(ST.wpos(won[0].k.g, 1.4)); await wait(2, id);
@@ -255,10 +294,10 @@ async function sceneChase(c, id) {
     for (const r of chase.runners) { r.k.rig.play(0); if (r.state === 'eaten') kill(r.p, 'أكله الذيب'); } chase = null; ST.ext.gate.visible = true; S.doorTo = 0; momHome();
 }
 /** حساب المطاردة كل إطار.
- *  سرعة الذيب لكل نمط (وتزيد مع الوقت لين +1.2)، وأعلى سرعة للاعب = سرعة الذيب + 1.5 (قريبة من سرعة الذيب بآخر المطاردة). اللي ما يكبّس يمشي 1.9. TAP_NEED: كم تكبيسة يحتاج اللاعب
- *  (أعلى = أصعب). تقريباً للهروب (محسوبة بنفس المعادلات): هادي 5 تكبيسات بالثانية، سريع 6، مسعور 7 — قبل كانت تكبيسة وحدة بالثانية تكفي، والتكبيسة القليلة تفلّت الكل. GRACE: ثواني يوقف فيها الذيب بعد «اهرب!»
+ *  سرعة الذيب لكل نمط (وتزيد 0.06 كل ثانية لين +1.2)، وأعلى سرعة للاعب = سرعة الذيب + 2 (6 / 6.5 / 7). اللي ما يكبّس يمشي 1.9. TAP_NEED: كم تكبيسة يحتاج اللاعب
+ *  (أعلى = أصعب). تقريباً للهروب (محسوبة بنفس المعادلات): هادي 4 تكبيسات بالثانية، سريع 5، مسعور 6 — قبل كانت تكبيسة وحدة بالثانية تكفي، والتكبيسة القليلة تفلّت الكل. GRACE: ثواني يوقف فيها الذيب بعد «اهرب!»
  *  (كانت 3.5 عشان تكبيسات تيك توك المتأخرة توصل، وصارت 1.5). */
-const WOLF_V = [4.4, 5, 5.6], TAP_NEED = [6, 7, 8], GRACE = 1.5, RUN_V = 1.9, EAT_T = 1;
+const WOLF_V = [4, 4.5, 5], TAP_NEED = [6, 7, 8], GRACE = 1.5, RUN_V = 1.9, EAT_T = 1;
 /** انطلاقة الذيب: المذيع يضغطها وقت المطاردة (BOOSTS() مرات بكل مباراة)، فيزيد الذيب BOOST_V متر/ثانية لمدة BOOST_T ثانية. */
 /*  بـ«سريع»: من 5 لـ10.5 تقريباً (ضعف سرعته). عدد الانطلاقات من الإعدادات (CFG.boosts، من 3 لـ10). */
 const BOOST_V = 5.5, BOOST_T = 3.1, BOOSTS = () => clamp(Math.round(+CFG.boosts || 3), 3, 10);
@@ -273,16 +312,19 @@ function boost() {
     if (!canBoost()) return; boostsLeft--; chase.boostT = BOOST_T; ST.wolf.play('run', 28); A.sfx('howl', { gain: .8 }); A.sfx('whoosh');
     ui.big(`⚡ الذيب انطلق!<small>${boostsLeft ? `باقي له ${boostsLeft === 1 ? 'مرة وحدة' : boostsLeft === 2 ? 'مرتين' : boostsLeft + ' مرات'}` : 'خلصت انطلاقاته'}</small>`, 'btm', 1300); boostUI();
 } // الذيب يوقف ثانية ونص بعد «اهرب!» وبعدها يركض
-function chaseTick(dt) {
-    const C = chase, W = ST.wolf; if (!C) return; const hard = WOLF_V[CFG.level], top = hard + 1.5, need = TAP_NEED[CFG.level]; let lead = null, near = null;
+const DT = /[?&]designTest=1(&|$)/.test(location.search); // رابط التجربة: يبيّن كل كم ثانية توصل دفعة التكبيس
+function chaseTick(dt, real = dt) {
+    const C = chase, W = ST.wolf; if (!C) return; const hard = WOLF_V[CFG.level], top = hard + 2, need = TAP_NEED[CFG.level]; let lead = null, near = null;
     if (C.live) {
-        C.t += dt; if (C.t >= GRACE && !C.go) { C.go = true; W.play('run', 14); A.sfx('howl', { gain: .55 }); }
+        C.t += dt; C.rt = (C.rt || 0) + real; if (C.t >= GRACE && !C.go) { C.go = true; W.play('run', 14); A.sfx('howl', { gain: .55 }); }
         if (C.boostT > 0 && (C.boostT -= dt) <= 0) { C.boostT = 0; if (!C.eat) ST.wolf.play('run', 14); }
+        if (!C.armed) { C.armed = true; for (const r of C.runners) { if (r.pre) { r.rate = r.pre / 1.5; r.gap = 1; r.lastT = C.rt; r.bt = [[C.rt - 1.5, 0], [C.rt, r.pre]]; r.pre = 0; } else r.bt = [[C.rt, 0]]; } } // تكبيس العد 3-2-1 = بداية قوية
         const base = C.t < GRACE ? 0 : hard + Math.min(1.2, (C.t - GRACE) * .06) + (C.boostT > 0 ? BOOST_V : 0);
-        C.wv += ((C.eat > 0 ? 0 : base) - C.wv) * (1 - Math.exp(-dt * (C.eat > 0 ? 3 : 6))); // يوصل سرعته بنص ثانية تقريباً C.wolf += C.wv * dt;
+        C.wv += ((C.eat > 0 ? 0 : base) - C.wv) * (1 - Math.exp(-dt * (C.eat > 0 ? 3 : 6))); /* يوصل سرعته بنص ثانية تقريباً */ C.wolf += C.wv * dt;
         for (const r of C.runners) if (r.state === 'run') {
-            if (r.p.bot) { r.botT = (r.botT || 0) - dt; if (r.botT <= 0) { r.botT = .5 + Math.random(); r.botRate = 7.2 * r.p.skill * (.55 + Math.random() * .85); } r.acc = (r.acc || 0) + r.botRate * dt; while (r.acc >= 1) { r.acc--; like(r.p.id, 1); } }
-            const f = Math.min(r.bank, dt * Math.max(8, r.bank * 3)); r.bank -= f; r.energy = Math.min(16, r.energy + f) * Math.exp(-dt * 1.1); r.v += ((RUN_V + (top - RUN_V) * Math.tanh(r.energy / need)) - r.v) * (1 - Math.exp(-dt * 4)); r.s += r.v * dt; if (!lead || r.s < lead.s) lead = r;
+            if (r.p.bot) { r.botT = (r.botT || 0) - dt; if (r.botT <= 0) { r.botT = .5 + Math.random(); r.botRate = 7.2 * r.p.skill * (.55 + Math.random() * .85); } r.acc = (r.acc || 0) + r.botRate * real; while (r.acc >= 1) { r.acc--; like(r.p.id, 1); } }
+            if (r.rate > 0 && C.rt - (r.lastT ?? 0) > HOLD(r)) r.rate *= Math.exp(-real); // وقف التكبيس: يهدّي شوي شوي
+            r.energy = (r.rate || 0) / 1.1; r.v += ((RUN_V + (top - RUN_V) * Math.tanh(r.energy / need)) - r.v) * (1 - Math.exp(-dt * 3)); r.s += r.v * dt; if (!lead || r.s < lead.s) lead = r;
         }
         const mine = C.runners.find(r => r.p.me && r.state === 'run'); C.focus = mine || lead || C.focus;
         for (const r of C.runners) if (r.state === 'run') { if (r.s >= LAP) { r.state = 'safe'; r.k.mode = 'idle'; r.k.rig.play(6); r.k.rig.mood('laugh'); A.sfx('win', { gain: .7 }); ST.confetti(ST.wpos(r.k.g, .8), 26); } else if (r.s - C.wolf < 1.15 && !C.eat) { near = r; } }
@@ -292,11 +334,11 @@ function chaseTick(dt) {
     }
     if (!C.over) ST.onTrack(W.root, C.wolf, C.focus && C.live ? C.focus.lane * .6 : 0); if (C.live) S.focus.copy(C.focus ? C.focus.k.g.position : W.root.position);
     for (const r of C.runners) {
-        const k = r.k; if (r.state === 'run') { ST.onTrack(k.g, r.s, r.lane); k.speed = r.v; k.fear = r.s - C.wolf < 4.2 ? 1 : 0; if (C.live && (r.dust = (r.dust || 0) + dt * r.v) > 1.5) { r.dust = 0; ST.dust(ST.wpos(k.g)); } }
+        const k = r.k; if (r.state === 'run') { ST.onTrack(k.g, r.s, r.lane); k.speed = r.v; k.push = clamp((r.rate || 0) / need); k.fear = r.s - C.wolf < 4.2 ? 1 : 0; if (C.live && (r.dust = (r.dust || 0) + dt * r.v) > 1.5) { r.dust = 0; ST.dust(ST.wpos(k.g)); } }
         else if (r.state === 'grab') { const h = ST.wpos(W.bones.Jaw); k.g.position.lerp(h, 1 - Math.exp(-dt * 9)); }
-        if (r.ui) { r.ui.k.style.right = clamp(r.s / LAP) * 100 + '%'; r.ui.w.style.right = clamp(C.wolf / LAP, 0, .97) * 100 + '%'; r.ui.s.textContent = r.state === 'safe' ? 'نجا' : r.state === 'run' ? Math.max(0, Math.round(r.s - C.wolf)) + ' م' : 'أُكل'; r.ui.d.classList.toggle('hot', r.state === 'run' && r.s - C.wolf < 3); r.ui.d.dataset.state = r.state; }
+        if (r.ui) { r.ui.k.style.right = clamp(r.s / LAP) * 100 + '%'; r.ui.w.style.right = clamp(C.wolf / LAP, 0, .97) * 100 + '%'; r.ui.s.textContent = r.state === 'safe' ? 'نجا' : r.state === 'run' ? Math.max(0, Math.round(r.s - C.wolf)) + ' م' : 'أُكل'; r.ui.d.classList.toggle('hot', r.state === 'run' && r.s - C.wolf < 3); r.ui.d.dataset.state = r.state; const tr = String(r.state === 'run' ? Math.round(r.rate || (r.pre ? r.pre / 1.5 : 0)) : 0) + (DT && r.bt && r.bt.length > 1 ? ' · كل ' + r.gap.toFixed(1) + 'ث' : ''); if (r.ui.tn && r.ui.tn.textContent !== tr) r.ui.tn.textContent = tr; }
     }
-    const m = C.runners.find(r => r.p.me); if (m) { $('#power').style.transform = `scaleX(${clamp(m.energy / (need * 1.6))})`; if (m.state !== 'run') $('#tap').hidden = true; }
+    tapLiveTick(C, real); const m = C.runners.find(r => r.p.me); if (m) { $('#power').style.transform = `scaleX(${clamp(m.energy / (need * 1.6))})`; if (m.state !== 'run') $('#tap').hidden = true; }
 }
 function catchKid(r) {
     const W = ST.wolf, id = run; chase.eat = EAT_T; chase.boostT = 0; r.state = 'grab'; W.play('pounce', 20); S.slowTo = .32; r.k.mode = 'shock'; r.k.rig.mood('scared'); r.k.tag.visible = false; A.sfx('whoosh');
@@ -316,7 +358,7 @@ function reportMatch(winner) {
  *  p = الفايز، أو null لو فاز الذيب. pr = وعد نقاط المنصة (reportMatch) عشان نعرض نقاطه. */
 function showWinScreen(p, pr) {
     const box = $('#winscr'), card = $('#wsCard'), n = players.length, GAME = 'أنا الذيب باكلكم';
-    $('#wsTitle').textContent = p ? `🏆 الفائز في لعبة «${GAME}»` : `🐺 الذيب أكلهم كلهم!`;
+    const T = $('#wsTitle'); T.className = p ? 'ws-title' : ''; if (p) T.innerHTML = `<span class="ws-mvp" dir="ltr">MVP</span><span class="ws-game">${GAME}</span>`; else T.textContent = '🐺 الذيب أكلهم كلهم!';
     let pts = p && /^tiktok:/.test(p.id) && pr ? 'pending' : null;
     const wc = window.AymanGamesPlatform && AymanGamesPlatform.winCard, owner = p && { name: p.name, avatarUrl: p.avatar, winCard: p.winCard };
     const ptsLine = () => pts === 'pending' ? 'جارٍ احتساب النقاط' : typeof pts === 'number' ? `+${pts} نقطة` : 'النقاط للحسابات الموثّقة في الموقع';
@@ -325,9 +367,8 @@ function showWinScreen(p, pr) {
         const ini = p ? [...p.name].filter(c => /[^\s_\d]/.test(c)).slice(0, 2).join('') : '🐺';
         const main = !p ? `${n} لاعب` : pts === 'pending' ? '…' : typeof pts === 'number' ? `+${pts} نقطة` : '—';
         const sub = !p ? 'انأكلوا كلهم' : pts === 'pending' ? 'جارٍ احتساب النقاط' : typeof pts === 'number' ? 'تظهر في بروفايلك' : 'النقاط للحسابات الموثّقة في الموقع';
-        card.innerHTML = `<div class="ws-std${first ? ' pop' : ''}${p ? '' : ' wolf'}"><svg class="ws-crown" width="60" height="40" viewBox="0 0 60 40" aria-hidden="true"><polygon points="6,36 4,15 15,25 30,5 45,25 56,15 54,36"/><circle cx="6" cy="13" r="4"/><circle cx="30" cy="4" r="4"/><circle cx="54" cy="13" r="4"/></svg>
-            <div class="ws-body"><i class="ws-shine"></i><span class="ws-tag">WINNER</span><span class="ws-av">${esc(ini)}${p && p.avatar ? `<img src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>
-            <b class="ws-name">${esc(p ? p.name : 'الذيب')}</b><div class="ws-pts"><b class="${typeof pts === 'number' ? 'num' : ''}">${main}</b><small>${sub}</small></div></div></div>`;
+        card.innerHTML = `<div class="ws-ring${first ? ' pop' : ''}${p ? '' : ' wolf'}"><div class="ws-seal"><span class="ws-av"><span class="ws-av-in">${esc(ini)}${p && p.avatar ? `<img src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span></span>${p ? '<span class="ws-rank" dir="ltr">#1</span>' : ''}</div>
+            <b class="ws-name">${esc(p ? p.name : 'الذيب')}</b><div class="ws-pts"><b class="${typeof pts === 'number' || !p ? 'num' : ''}">${main}</b><span class="ws-dot">·</span>${sub}</div></div>`;
     };
     draw(true); box.hidden = false; void box.offsetWidth; box.classList.add('show'); document.body.dataset.ws = '1';
     if (pts === 'pending') pr.then(res => {
@@ -469,7 +510,7 @@ function buildFx() {
 }
 
 // ================================================================ اللوبي (نفس لوبي روليت الإقصاء)
-const CARD_W = 359, TAB_W = 26, TAB_H = 46, RATIO = 4.96; // بطاقة اللاعب مع لسان الإقصاء: حجم ثابت بكل الشاشات
+const CARD_W = 359, TAB_W = 26, TAB_H = 46, RATIO = 4.96; // بطاقة اللاعب مع لسان الإقصاء: CARD_W أقصى عرض لها
 const rowH = w => Math.max(64, Math.round(w * .29));
 const KICK_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.6"></circle><path d="M2.5 20c.6-3.6 3.3-5.6 6.5-5.6s5.9 2 6.5 5.6"></path><line x1="16.5" y1="11" x2="22" y2="11"></line></svg>';
 /** شكل البروفايل يوصل مع كل تعليق: لو اللاعب غيّره وهو باللوبي أو باللعبة، يتحدّث.
@@ -491,17 +532,17 @@ function join(id, name, extra) {
 }
 function kick(id) { lobby = lobby.filter(p => p.id !== id); lobbyUI(); }
 let toastT = 0; function toast(t) { let e = $('.lob-toast'); if (!e) { e = el('div', 'lob-toast'); document.body.append(e); } e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { e.hidden = true; }, 2200); }
-function perRow() { const vw = innerWidth, w = Math.min(vw, 1560) - 28 - 2 * Math.min(30, Math.max(18, vw * .024)) - 4, g = Math.min(40, Math.max(24, vw * .026)); return Math.max(1, Math.min(3, Math.floor((w + g) / (CARD_W + g)))); }
+function perRow() { const w = innerWidth, touch = matchMedia('(hover: none) and (pointer: coarse)').matches; return touch ? (w >= 1000 ? 3 : w >= 600 ? 2 : 1) : (w >= 1100 ? 4 : w >= 860 ? 3 : w >= 600 ? 2 : 1); } // كمبيوتر 4 بالصف، آيباد 3، والبطاقة تصغر شوي لين تكفي (أقصاها CARD_W)
 function plainCard(p) {
     const ini = [...p.name].find(ch => /[^\s_\d]/.test(ch)) || '؟';
     const d = el('div', 'lob-plain', `<div class="lob-pill"><span class="lob-av">${esc(ini)}${p.avatar ? `<img src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span><span class="lob-nm" dir="rtl">${esc(p.name)}</span></div><button type="button" class="lob-kick" aria-label="إقصاء ${esc(p.name)}" title="إقصاء">${KICK_SVG}</button>`);
-    d.dir = 'ltr'; d.querySelector('.lob-kick').onclick = () => kick(p.id); return d;
+    d.dir = 'ltr'; d.dataset.a = d.dataset.b = 35; d.querySelector('.lob-kick').onclick = () => kick(p.id); return d;
 }
 /** بطاقة بإطار اللاعب (AGP.playerCard) — نفس ER.frameCard: لوح الاسم بنص الصف، ولسان الإقصاء ملتصق بنهاية الإطار */
 function framedCard(p, cell) {
     const PC = window.AymanGamesPlatform && AymanGamesPlatform.playerCard; if (!PC) return plainCard(p);
     const w = Math.floor(cell.clientWidth) || CARD_W, H = rowH(w);
-    const d = el('div', 'lob-framed'), box = el('div', 'lob-fbox'); d.style.height = H + 'px'; box.style.visibility = 'hidden';
+    const d = el('div', 'lob-framed'), box = el('div', 'lob-fbox'); d.style.height = `var(--rowh, ${H}px)`; box.style.visibility = 'hidden';
     box.innerHTML = '<div>' + PC.renderHtml({ id: p.id, name: p.name, avatarUrl: p.avatar, frame: p.frame }, { showFrame: true, fullFrame: true, basePath: '../../', size: Math.max(20, Math.floor((w - TAB_W) / RATIO)) }) + '</div>';
     const k = el('button', 'lob-kick', KICK_SVG); k.type = 'button'; k.title = 'إقصاء'; k.setAttribute('aria-label', 'إقصاء ' + p.name); k.onclick = () => kick(p.id); box.append(k); d.append(box);
     requestAnimationFrame(() => {
@@ -509,9 +550,9 @@ function framedCard(p, cell) {
         plates.forEach(pl => { const ph = pl.clientHeight; if (ph) { pl.style.fontSize = Math.max(9, Math.min(22, Math.round(ph * .65))) + 'px'; pl.style.lineHeight = '1.2'; } });
         try { PC.fitAllNames(box); } catch (e) { }
         const bb = box.getBoundingClientRect(), pl = plates[0];
-        if (pl) { const rr = pl.getBoundingClientRect(), c = box.firstChild.getBoundingClientRect(); box.style.marginTop = Math.round(H / 2 - (rr.top - bb.top + rr.height / 2)) + 'px'; k.style.left = Math.round(c.right - bb.left) + 'px'; k.style.top = Math.round(rr.top - bb.top + rr.height / 2 - TAB_H / 2) + 'px'; }
+        if (pl) { const rr = pl.getBoundingClientRect(), c = box.firstChild.getBoundingClientRect(), cy = Math.round(rr.top - bb.top + rr.height / 2); box.style.marginTop = `calc(var(--ra, ${H / 2}px) - ${cy}px)`; d.dataset.a = Math.round(Math.max(H / 2, cy - (c.top - bb.top))); d.dataset.b = Math.round(Math.max(H / 2, c.bottom - bb.top - cy)); k.style.left = Math.round(c.right - bb.left) + 'px'; k.style.top = Math.round(rr.top - bb.top + rr.height / 2 - TAB_H / 2) + 'px'; }
         else { k.style.left = Math.round(box.firstChild.getBoundingClientRect().right - bb.left) + 'px'; k.style.top = Math.round(H / 2 - TAB_H / 2) + 'px'; }
-        box.style.visibility = 'visible';
+        box.style.visibility = 'visible'; alignRows();
     });
     return d;
 }
@@ -519,11 +560,21 @@ function lobbyUI() {
     $('#lKey').textContent = CFG.keyword; $('#lMax').textContent = CFG.max; $('#lCount').textContent = lobby.length;
     $('.lob-card').classList.toggle('has', lobby.length > 0); const n = lobby.length;
     $('#start').style.opacity = n < 2 ? .4 : 1;
-    const L = $('#lList'); L.style.gridTemplateColumns = `repeat(${perRow()}, min(${CARD_W}px, 100%))`;
+    const L = $('#lList'); L.style.gridTemplateColumns = `repeat(${perRow()}, minmax(0, ${CARD_W}px))`;
     if ($('body').dataset.phase !== 'lobby') return;
     const have = new Map([...L.children].map(x => [x.dataset.id, x]));
     have.forEach((x, id) => { if (!lobby.some(p => p.id === id)) x.remove(); });
     lobby.forEach(p => { if (have.has(p.id)) return; const cell = el('div', 'lob-cell'); cell.dataset.id = p.id; L.append(cell); cell.append(p.frame ? framedCard(p, cell) : plainCard(p)); });
+    alignRows();
+}
+/** كل صف ياخذ ارتفاعه من أطول بطاقة فيه (data-a فوق خط الاسم، data-b تحته) — فالإطار الطويل ما يركب على
+ *  الصف اللي فوقه أو تحته، وخط الأسماء يبقى واحد. القيم متغيرات CSS على الخانة: --ra فوق الخط و--rowh ارتفاع الصف */
+function alignRows() {
+    const L = $('#lList'), cells = [...L.children].filter(c => c.firstChild && c.firstChild.dataset.a), n = perRow();
+    for (let i = 0; i < cells.length; i += n) {
+        const row = cells.slice(i, i + n), A = Math.max(...row.map(c => +c.firstChild.dataset.a)), B = Math.max(...row.map(c => +c.firstChild.dataset.b));
+        row.forEach(c => { c.style.setProperty('--ra', A + 'px'); c.style.setProperty('--rowh', A + B + 'px'); });
+    }
 }
 function relayoutLobby() { $('#lList').innerHTML = ''; lobbyUI(); }
 function toLobby() { document.documentElement.removeAttribute('data-agps-theme'); ui.phase('lobby'); relayoutLobby(); } // اللوبي درجته ثابتة دائماً
@@ -543,6 +594,12 @@ function bindUI() {
     // مستوى الصوت: زر السماعة يفتح شريط (0–100، الافتراضي 50 ويتحفظ)
     const vb = $('#mute'), vp = $('#volPop'), vi = $('#vol'), setVol = v => { CFG.vol = clamp(Math.round(+v), 0, 100); vi.value = CFG.vol; $('#volV').textContent = CFG.vol; A.volume(CFG.vol / 100); vb.setAttribute('aria-pressed', CFG.vol === 0 ? 'true' : 'false'); };
     $('#pauseBtn').onclick = () => setPause(!A.paused); $('#pzGo').onclick = () => setPause(false);
+    // ملء الشاشة: يطلع الزر بس لو المتصفح يدعمه (آيفون سفاري ما يدعمه للصفحات)
+    const D = document, fsEl = () => D.fullscreenElement || D.webkitFullscreenElement, fb = $('#fsBtn');
+    const fsUI = () => { const on = !!fsEl(); fb.setAttribute('aria-pressed', on); fb.title = on ? 'خروج من ملء الشاشة (F)' : 'ملء الشاشة (F)'; fb.setAttribute('aria-label', on ? 'خروج من ملء الشاشة' : 'ملء الشاشة'); };
+    const fsToggle = () => { const E = D.documentElement; try { if (fsEl()) (D.exitFullscreen || D.webkitExitFullscreen).call(D); else { const r = (E.requestFullscreen || E.webkitRequestFullscreen).call(E); if (r && r.catch) r.catch(() => { }); } } catch (e) { } };
+    fb.hidden = !(D.fullscreenEnabled || D.webkitFullscreenEnabled); fb.onclick = fsToggle; D.addEventListener('fullscreenchange', fsUI); D.addEventListener('webkitfullscreenchange', fsUI);
+    addEventListener('keydown', e => { if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && $('#setScr').hidden && !/^(INPUT|TEXTAREA)$/.test(D.activeElement && D.activeElement.tagName)) fsToggle(); });
     $('#setBtn').onclick = () => openSets(true); $('#setGo').onclick = $('#setX').onclick = () => openSets(false);
     addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#setScr').hidden) { e.preventDefault(); openSets(false); } }, true);
     addEventListener('keydown', e => { if (e.code === 'KeyP' && !e.repeat && $('#setScr').hidden && !/^(INPUT|TEXTAREA)$/.test(document.activeElement && document.activeElement.tagName)) setPause(!A.paused); });
@@ -582,7 +639,7 @@ function stream() {
 (async () => {
     try {
         await document.fonts.load('700 40px "IBM Plex Sans Arabic"').catch(() => { }); await document.fonts.load('60px Lalezar', 'الأمان').catch(() => { });
-        ST = await createStage($('#stage'), { gfx: CFG.gfx }); S = ST.S; S.onSplit = x => { $('#split').style.left = x + 'px'; }; S.frame = dt => { if (S.move) S.move(dt); chaseTick(dt); };
+        ST = await createStage($('#stage'), { gfx: CFG.gfx }); S = ST.S; S.onSplit = x => { $('#split').style.left = x + 'px'; }; S.frame = (dt, real) => { if (S.move) S.move(dt); chaseTick(dt, real); };
         bindUI(); try { stream(); } catch (e) { console.warn('wolf: stream', e); } await A.ready; menu(); document.body.classList.add('ready');
         window.WolfGame = { pick, like, play, menu, join, lateJoin, kill, kick, get lobby() { return lobby; }, get players() { return players; }, get chase() { return chase; }, stage: ST, audio: A, CFG };
     } catch (e) { console.error(e); $('#load').textContent = 'تعذّر تشغيل المشهد الثري دي. حدّث الصفحة أو جرّب متصفح ثاني.'; }

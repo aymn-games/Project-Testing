@@ -23,13 +23,56 @@ const hunch = (P, k = 1) => {
     euler(P, 'Neck', .1 * k, 0, 0); euler(P, 'Head', -.42 * k, 0, 0);
 };
 const BPS = 104 / 60;
+// ركضات الذيب: وحدة لكل جولة (تتغيّر مع لبسه). كلها رجول ركض كاملة، والفرق باليدين والجسم والراس
+export const RUN = { i: 0 };
+const legsRun = (P, ph, A = 1, K = 1.35, b = .06, low = .1) => { gait(P, ph, A, K, .1); P.hips.y = HIPS_Y - low + b * abs(cos(ph)); };
+const face = (P, ph, jaw = .5) => { P.jaw = jaw + .25 * sin(ph); P.anger = 1; P.squint = .05; P.tail = .6; P.tailUp = .7; P.ears = -.7; };
+// مشيات الذيب للبيت قبل ما يطق الباب: وحدة لكل جولة. نفس إيقاع الخطوة تقريباً (المسافة والوقت ثابتين) والفرق بالجسم واليدين
+const WOLF_WALKS = [
+    (t, P) => POSES.sneakToes(t, P), // ١ على أطراف أصابعه ويتلفت
+    (t, P) => { const ph = t * 5.4; gait(P, ph, .7, .9, .05); P.hips.y = HIPS_Y - .02 + .05 * abs(cos(ph)); P.hips.x = .05 * sin(ph); /* ٢ مغرور: صدره لقدام ويتمايل ويدينه تتمرجح */
+        euler(P, 'Spine', -.14, .22 * sin(ph), -.08 * sin(ph)); euler(P, 'Spine1', -.06, 0, 0); euler(P, 'Head', .12, -.15 * sin(ph), .1 * sin(ph));
+        for (const s of [1, -1]) { const a = -sin(ph + (s > 0 ? 0 : PI)) * .75; arm(P, s, [.45, -cos(a), sin(a)], [.2, -cos(a + .5), sin(a + .5)]); } P.squint = .5; P.anger = .2; P.tail = .9; P.tailUp = .4; },
+    (t, P) => { const ph = t * 5.6; hunch(P, 1); gait(P, ph, .6, 1, .12); P.hips.y = HIPS_Y - .07 + .03 * cos(ph * 2); /* ٣ يفرك يدينه: ناوي على شر */
+        const r = sin(t * 9) * .06; arm(P, 1, [.25, -.3, .9], [-.75 + r, .15, .6]); arm(P, -1, [.25, -.3, .9], [-.75 - r, .1, .6]);
+        euler(P, 'Head', -.35, .25 * sin(t * .9), .08); P.squint = .7; P.anger = .8; P.jaw = .12; P.tail = .7; },
+    (t, P) => { const ph = t * 5.2; gait(P, ph, .55, .8, .04); P.hips.y = HIPS_Y - .02 + .03 * abs(cos(ph)); /* ٤ يتمشى ويدينه ورا ظهره، يصفّر */
+        euler(P, 'Spine', .06, .08 * sin(ph), 0); euler(P, 'Head', .05 + .06 * sin(t * 2), .3 * sin(t * .8), .12 * sin(t * 1.6));
+        for (const s of [1, -1]) arm(P, s, [.3, -.6, -.75], [-.6, -.1, -.6]); P.jaw = .08; P.squint = .55; P.anger = 0; P.tail = .5; P.ears = .2; },
+    (t, P) => { const ph = t * 5.6; hunch(P, 1.6); gait(P, ph, .7, 1.2, .2); P.hips.y = HIPS_Y - .14 + .04 * cos(ph * 2); /* ٥ متربّص: منحني ومخالبه مرفوعة عند وجهه */
+        for (const s of [1, -1]) arm(P, s, [.4, -.2, .9], [-.15, .8 + .1 * sin(t * 4 + s), .55]); euler(P, 'Head', -.7, .35 * sin(t * 1.1), 0);
+        P.jaw = .3 + .1 * sin(t * 3); P.squint = .25; P.anger = 1; P.tail = .3; P.ears = -.5; },
+    (t, P) => { const ph = t * 5.4; gait(P, ph, .62, .9, .06); P.hips.y = HIPS_Y - .03 + .04 * abs(cos(ph)); /* ٦ جنتل مان: يد على بطنه، والثانية تلوّح بهدوء */
+        euler(P, 'Spine', -.05, .06 * sin(ph), 0); euler(P, 'Head', -.05, .12 * sin(t * .7), -.08);
+        arm(P, 1, [.3, -.55, .55], [-.85, .15, .4]); arm(P, -1, [.6, -.55 + .08 * sin(t * 2.4), .45], [.3, .25 + .2 * sin(t * 2.4), .9]); P.squint = .4; P.anger = .1; P.jaw = .05; P.tail = .6; },
+];
+const WOLF_RUNS = [
+    (t, P) => POSES.runClaws(t, P), // ١ يدينه ممدودة قدام يبي يمسك
+    (t, P) => { const ph = t * 12; legsRun(P, ph, 1.1, 1.45, .07, .12); /* ٢ عدّاء: يدينه تضرب قدام وورا بقوة */
+        euler(P, 'Spine', .38, .16 * sin(ph), 0); euler(P, 'Spine1', .18, 0, 0); euler(P, 'Head', -.55, -.1 * sin(ph), 0);
+        for (const s of [1, -1]) { const a = -sin(ph + (s > 0 ? 0 : PI)) * 1.05; arm(P, s, [.2, -cos(a), sin(a)], [-.1, -cos(a + 1.6), sin(a + 1.6)]); } face(P, ph, .35); },
+    (t, P) => { const ph = t * 10; legsRun(P, ph, 1.15, 1.6, .14, .24); /* ٣ وحش: منحني لتحت ويدينه تخبط قريب من الأرض */
+        euler(P, 'Spine', .55, .08 * sin(ph), 0); euler(P, 'Spine1', .35, 0, 0); euler(P, 'Spine2', .2, 0, 0); euler(P, 'Head', -1, 0, .08 * sin(ph * .5));
+        for (const s of [1, -1]) { const a = sin(ph + (s > 0 ? PI : 0)); arm(P, s, [.35, -.85, .45 + .45 * a], [.1, -.8, .7 + .3 * a]); } face(P, ph, .75); P.tailUp = .9; },
+    (t, P) => { const ph = t * 11; legsRun(P, ph, 1, 1.35, .08); /* ٤ فاتح يدينه على الجنبين يبي يحضنهم */
+        euler(P, 'Spine', .25, .14 * sin(ph * .5), .06 * sin(ph)); euler(P, 'Head', -.45, .2 * sin(ph * .5), .14 * sin(ph * .5));
+        for (const s of [1, -1]) arm(P, s, [1, .12 + .18 * sin(ph + s), .5], [.55, .35 + .2 * sin(ph * 1.3 + s), 1]); face(P, ph, .7); },
+    (t, P) => { const ph = t * 11.5; legsRun(P, ph); /* ٥ مخالب: يضرب بيد وحدة كل خطوتين، يمين ويسار */
+        const sw = (t * 1.9) % 2, side = sw < 1 ? 1 : -1, k = Math.sin(clamp(sw % 1) * PI);
+        euler(P, 'Spine', .3, -.35 * side * k, 0); euler(P, 'Head', -.6, .15 * side * k, 0);
+        for (const s of [1, -1]) { if (s === side) arm(P, s, [.7 - .9 * k, .6 - .9 * k, .5 + .6 * k], [-.2, .2 - .6 * k, 1]); else arm(P, s, [.3, -.6, -.6], [0, -.3, .9]); } face(P, ph, .4 + .5 * k); },
+    (t, P) => { const ph = t * 13; legsRun(P, ph, 1.05, 1.5, .05, .14); /* ٦ نينجا: منحني لقدام ويدينه ورا ظهره */
+        euler(P, 'Spine', .6, .05 * sin(ph), 0); euler(P, 'Spine1', .2, 0, 0); euler(P, 'Head', -1.05, 0, 0);
+        for (const s of [1, -1]) arm(P, s, [.3, -.35, -1], [.1, -.1 + .05 * sin(ph + s), -1]); face(P, ph, .45); P.tailUp = 1; },
+];
 
 export const POSES = {
     idle(t, P) {
         const b = sin(t * 2) * .02; hunch(P); bend(P, .28);
         for (const s of [1, -1]) arm(P, s, [.42, -1, .1 + b], [.05, -.8, .7 + b]);
     },
-    sneak(t, P) { // على أطراف الأصابع
+    sneak(t, P) { WOLF_WALKS[RUN.i % WOLF_WALKS.length](t, P); }, /* مشيته للبيت: مختلفة كل جولة مثل ركضته */
+    sneakToes(t, P) { // على أطراف الأصابع
         const ph = t * 5.6; hunch(P, 1.35); gait(P, ph, .62, 1, .18);
         P.hips.y = HIPS_Y - .09 + .035 * cos(ph * 2); P.hips.x = .03 * sin(ph);
         for (const s of [1, -1]) arm(P, s, [.35, -.55, .75], [.02, .35 + .22 * sin(ph + s), .95]);
@@ -64,7 +107,8 @@ export const POSES = {
         arm(P, 1, [.5, -.75, .3], [-.7, -.05, .65]); arm(P, -1, [.5, -.75, .3], [-.7, .05, .65]);
         P.jaw = .55 + .45 * b; P.squint = .55; P.anger = .7; P.tail = 1;
     },
-    run(t, P) { // يدينه ممدودة وفمه مفتوح
+    run(t, P) { WOLF_RUNS[RUN.i % WOLF_RUNS.length](t, P); }, /* ركض الذيب: وضعية مختلفة كل جولة (RUN.i من setOutfit) */
+    runClaws(t, P) { // يدينه ممدودة وفمه مفتوح
         const ph = t * 11.5; gait(P, ph, 1, 1.35, .1); P.hips.y = HIPS_Y - .1 + .06 * abs(cos(ph));
         euler(P, 'Spine', .3, .1 * sin(ph), 0); euler(P, 'Spine1', .22, 0, 0); euler(P, 'Spine2', .15, 0, 0); euler(P, 'Head', -.68, 0, .06 * sin(ph));
         for (const s of [1, -1]) arm(P, s, [.3, -.1 + .12 * sin(ph + s), 1], [.05, .4 + .2 * sin(ph + s * 1.4), 1]);
@@ -91,13 +135,13 @@ export const POSES = {
 };
 
 export const KID = {
-    run(P, ph, fear) {
-        gait(P, ph, .95, 1.45, .12); P.hips.y = HIPS_Y - .05 + .07 * abs(cos(ph)); euler(P, 'Spine', .2, .14 * sin(ph), 0); euler(P, 'Head', -.12, -.1 * sin(ph), .05 * sin(ph));
-        for (const s of [1, -1]) {
-            const a = -sin(ph + (s > 0 ? 0 : PI)) * .9;
-            if (fear > .5) arm(P, s, [.55, .75, .1 + .3 * a], [.15 + .3 * sin(ph * 2 + s), 1, .15]); // يصيح ويدينه فوق
-            else arm(P, s, [.25, -cos(a), sin(a)], [-.12, -cos(a + 1.5), sin(a + 1.5)]);
-        }
+    // sp: 0 = هرولة خفيفة (ما يكبّس)، 1 = ركض كامل. الخطوة والميلان والنطّة تكبر مع السرعة
+    run(P, ph, fear, sp = 1) {
+        gait(P, ph, .5 + .45 * sp, .75 + .7 * sp, .1 * sp); P.hips.y = HIPS_Y - .02 - .03 * sp + (.03 + .05 * sp) * abs(cos(ph));
+        euler(P, 'Spine', .08 + .16 * sp, .12 * sin(ph), 0);
+        if (fear > .5) euler(P, 'Head', -.05, .65, .08); // الذيب قريب: يلتفت ورا يشوفه
+        else euler(P, 'Head', -.06 - .08 * sp, -.08 * sin(ph), .04 * sin(ph));
+        for (const s of [1, -1]) { const a = -sin(ph + (s > 0 ? 0 : PI)) * (.5 + .45 * sp); arm(P, s, [.25, -cos(a), sin(a)], [-.12, -cos(a + 1.5), sin(a + 1.5)]); }
     },
     hide(P, t, i) {
         bend(P, .42 + .03 * sin(t * 9 + i)); euler(P, 'Spine', .22, 0, .04 * sin(t * 13 + i));

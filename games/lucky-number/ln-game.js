@@ -3,25 +3,23 @@
  *
  * فريقين، كل فريق له كلمة دخول. أول N لاعبين (الإعداد «الأساسيين»، لين 8) يلعبون والباقين احتياط.
  * صاحب الدور يكتب رقم ماكينة (1-3) ← الماكينتين الباقيات تختفي ← الأرقام تطلع وحدة وحدة ← النتيجة على الخصم.
- * التجربة بدون بث: ?demo=1 يطلّع زر لاعبين وهميين يلعبون لحالهم.
+ * الإعدادات واللوبي والفوز: الشاشات المعتمدة js/agp-screens.js (docs/SETTINGS_LOBBY_STYLE.md).
+ * التجربة بدون بث: ?demo=1 يعبّي اللوبي بلاعبين وهميين يلعبون لحالهم.
  */
 (function (AGP) {
     'use strict';
     if (!AGP.log) { AGP.log = function () {}; }
 
-    var E = window.LNEngine, SFX = window.LNSfx;
+    var E = window.LNEngine, SFX = window.LNSfx, S = window.LNSettings, SCR = window.AGPScreens;
     var DEMO = /[?&]demo=1(&|$)/.test(location.search);
-    var LIBRARY = '../../games.html', KEY = 'lucky-number-settings', CONN_KEY = 'agp:agp-stream-connection';
-    var CFG = { name1: 'الفريق الأول', kw1: '1', name2: 'الفريق الثاني', kw2: '2', size: 8, max: 30, turn: 15, mins: 15, vol: 50 };
-    try { Object.assign(CFG, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
-    CFG.size = CFG.size <= 4 ? 4 : CFG.size <= 6 ? 6 : 8; // 4 أو 6 أو 8 بس (الإعداد القديم كان أي رقم من 1 لين 8)
-    function save() { try { localStorage.setItem(KEY, JSON.stringify(CFG)); } catch (e) {} }
+    var LIBRARY = '../../games.html', CONN_KEY = 'agp:agp-stream-connection';
+    var CFG = S.load(), COLORS = ['#8fa6ff', '#f3a6f0']; // لوني الفريقين (نفس --t1 و--t2 بـln.css)
+    function save() { CFG = S.save(CFG); }
 
     function $(s, r) { return (r || document).querySelector(s); }
     function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
     function el(tag, cls, html) { var d = document.createElement(tag); if (cls) d.className = cls; if (html != null) d.innerHTML = html; return d; }
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
-    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
     function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
     function initial(n) { return Array.from(n).find(function (c) { return /[^\s_\d]/.test(c); }) || Array.from(n)[0] || '؟'; }
     function avatar(p, cls) { return '<span class="' + cls + '">' + esc(initial(p.name)) + (p.avatar ? '<img src="' + esc(p.avatar) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span>'; }
@@ -54,104 +52,46 @@
         (on ? $('#pzGo') : $('#pause')).focus({ preventScroll: true });
     }
 
-    // ================================================================ الإعدادات (css/agp-settings-screen.css)
-    var SETS = [
-        { t: 'الفريق الأول', rows: [{ k: 'name1', type: 'text', l: 'اسم الفريق', max: 18 }, { k: 'kw1', type: 'text', l: 'كلمة الدخول', d: 'يكتبها المشاهد بالشات ويدخل هالفريق', max: 16 }] },
-        { t: 'الفريق الثاني', rows: [{ k: 'name2', type: 'text', l: 'اسم الفريق', max: 18 }, { k: 'kw2', type: 'text', l: 'كلمة الدخول', d: 'يكتبها المشاهد بالشات ويدخل هالفريق', max: 16 }] },
-        { t: 'اللاعبين', rows: [
-            { k: 'size', type: 'seg', l: 'عدد اللاعبين بكل فريق', d: 'هذولا الأساسيين ويلعبون بالدور، والباقين احتياط', opts: [[4, '4'], [6, '6'], [8, '8']] },
-            { k: 'max', type: 'num', l: 'الحد الأقصى لكل فريق', d: 'الأساسيين مع الاحتياط', min: 1, max: 50 }] },
-        { t: 'المباراة', rows: [
-            { k: 'turn', type: 'seg', l: 'وقت الدور (ثانية)', opts: [[10, '10'], [15, '15'], [20, '20'], [30, '30']] },
-            { k: 'mins', type: 'seg', l: 'مدة المواجهة (دقيقة)', d: 'لو خلص الوقت يفوز الفريق اللي باقي له لاعبين أكثر', opts: [[10, '10'], [15, '15'], [20, '20'], [30, '30']] }] }
-    ];
-    var ACC = 'linear-gradient(90deg, #7c3aed, #a855f7)';
-    function segStyle(b, on) { b.setAttribute('aria-pressed', on); b.style.background = on ? ACC : 'transparent'; b.style.color = on ? '#fff' : '#a8a3b5'; b.style.boxShadow = on ? '0 6px 20px rgba(139,92,246,.4)' : 'none'; }
-    function control(r) {
-        var c;
-        if (r.type === 'seg') {
-            c = el('div', 'agps-seg');
-            r.opts.forEach(function (o) {
-                var b = el('button', 'agps-seg-btn', o[1]); b.type = 'button'; segStyle(b, CFG[r.k] === o[0]);
-                b.onclick = function () { CFG[r.k] = o[0]; save(); $$('button', c).forEach(function (x) { segStyle(x, x === b); }); }; c.append(b);
-            });
-        } else if (r.type === 'num') {
-            c = el('div', 'agps-stepper', '<button type="button" class="agps-step" aria-label="إنقاص">−</button><input class="agps-num" type="text" inputmode="numeric" aria-label="' + r.l + '"><button type="button" class="agps-step" aria-label="زيادة">+</button>');
-            var inp = c.children[1], set = function (v) { CFG[r.k] = clamp(Math.round(+v || r.min), r.min, r.max); inp.value = CFG[r.k]; save(); };
-            inp.value = CFG[r.k]; c.children[0].onclick = function () { set(CFG[r.k] - 1); }; c.children[2].onclick = function () { set(CFG[r.k] + 1); }; inp.onchange = function () { set(E.digits(inp.value)); };
-        } else {
-            c = el('input', 'agps-input'); c.value = CFG[r.k]; c.maxLength = r.max; c.setAttribute('aria-label', r.l); c.oninput = function () { CFG[r.k] = c.value; save(); };
-        }
-        return c;
-    }
-    function renderSets() {
-        var box = $('#sets'); box.innerHTML = '';
-        SETS.forEach(function (sec, i) {
-            var C = el('section', 'agps-card', '<div class="agps-card-head"><span class="agps-card-ico" data-t="' + sec.t + '" aria-hidden="true"></span><span class="agps-card-title">' + sec.t + '</span></div>');
-            C.style.animationDelay = (i * 0.06).toFixed(2) + 's'; if (sec.full) C.style.gridColumn = '1 / -1';
-            sec.rows.forEach(function (r) {
-                var row = el('div', 'agps-row', '<div class="agps-label"><div class="agps-label-text"><span class="agps-name">' + r.l + '</span>' + (r.d ? '<span class="agps-hint">' + r.d + '</span>' : '') + '</div></div>');
-                row.append(control(r)); C.append(row);
-            });
-            box.append(C);
-        });
-    }
-    function buildFx() {
-        var h = '<i style="top:-20%;right:-10%;width:900px;height:900px;background:radial-gradient(circle, rgba(124,58,237,.22), transparent 65%)"></i><i style="bottom:-30%;left:20%;width:1000px;height:700px;background:radial-gradient(circle, rgba(168,85,247,.1), transparent 65%)"></i>';
-        $$('.agps-fx').forEach(function (f) { f.innerHTML = h; });
-    }
-    var toastT = 0;
-    function toast(t) { var e = $('.lob-toast'); if (!e) { e = el('div', 'lob-toast'); e.setAttribute('role', 'status'); document.body.append(e); } e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { e.hidden = true; }, 2400); }
+    // ================================================================ الشاشات المعتمدة (js/agp-screens.js)
+    function exit() { SCR.askExit('بترجع لمكتبة الألعاب', function () { location.href = LIBRARY; }); }
+    var sets = SCR.mountSettings({
+        host: $('#menu'), title: 'رقم الحظ', S: S, values: CFG, startLabel: 'الدخول للوبي',
+        fix: function (v) { v.max = Math.max(+v.max || 0, v.size); }, change: apply, onStart: toLobby, onExit: exit, demo: DEMO
+    });
+    var lob = SCR.mountTeamLobby({ teams: [0, 1].map(function (k) { return { name: teamName(k), keyword: keyword(k), color: COLORS[k], max: CFG.max }; }), startLabel: 'ابدأ المباراة', onStart: start, onKick: kick, onExit: menu });
+    var win = SCR.mountTeamWin({ game: 'رقم الحظ', onAgain: start, onNew: function () { rosters = [[], []]; menu(); }, onExit: exit });
+    lob.show(false);
+    /** قيم الشاشة ← الإعدادات المحفوظة (الصوت من نافذة الإيقاف، مو من الشاشة) */
+    function apply() { CFG = S.save(Object.assign({}, sets.ui.values, { vol: CFG.vol })); }
 
     function menu() {
-        run++; onTick = null; pkReset(); if (paused) { paused = false; $('#pz').hidden = true; } $('#winscr').hidden = true;
+        run++; onTick = null; pkReset(); if (paused) { paused = false; $('#pz').hidden = true; } win.hide(); lob.show(false);
         try { document.documentElement.setAttribute('data-agps-theme', localStorage.getItem('agp-theme') === 'dark' ? 'dark' : 'light'); } catch (e) {}
         setPhase('menu');
     }
 
     // ================================================================ اللوبي
     function toLobby() {
-        if (norm(keyword(0)) === norm(keyword(1))) return toast('كلمة الدخول لازم تختلف بين الفريقين');
-        if (!norm(keyword(0)) || !norm(keyword(1))) return toast('كلمة الدخول لازم يكون فيها حرف أو رقم');
-        if (CFG.max < CFG.size) { CFG.max = CFG.size; save(); renderSets(); }
+        apply(); sets.ui.reset(CFG);
+        if (norm(keyword(0)) === norm(keyword(1))) return sets.toast('كلمة الدخول لازم تختلف بين الفريقين');
+        if (!norm(keyword(0)) || !norm(keyword(1))) return sets.toast('كلمة الدخول لازم يكون فيها حرف أو رقم');
         rosters = rosters.map(function (l) { return l.slice(0, CFG.max); });
         document.documentElement.removeAttribute('data-agps-theme'); setPhase('lobby');
-        $$('.lob-grid').forEach(function (g) { g.innerHTML = ''; }); lobbyUI();
+        [0, 1].forEach(function (k) { lob.setTeam(k, { name: teamName(k), keyword: keyword(k), max: CFG.max }); });
+        lob.show(true); lobbyUI(); if (DEMO && !rosters[0].length && !rosters[1].length) demoFill();
     }
     /** كلمة فريق ← يدخله. كلمة الفريق الثاني ← ينتقل له */
     function join(k, id, name, x) {
         if (rosters[k].some(function (p) { return p.id === id; })) return;
-        if (rosters[k].length >= CFG.max) return toast(teamName(k) + ' ممتلئ');
+        if (rosters[k].length >= CFG.max) return lob.toast(teamName(k) + ' ممتلئ');
         x = x || {}; var o = 1 - k, moved = rosters[o].some(function (p) { return p.id === id; });
         rosters[o] = rosters[o].filter(function (p) { return p.id !== id; });
         var p = { id: id, name: String(name || id).slice(0, 24), avatar: x.avatarUrl || null, winCard: x.winCard || null, elimCard: x.elimCard || null, frame: x.frame && x.frame.imageFilename ? x.frame : null, demo: !!x.demo };
-        rosters[k].push(p); if (AGP.elimCard) AGP.elimCard.preloadFor(p); SFX.cue('join'); lobbyUI(); if (moved) return toast(p.name + ' انتقل إلى ' + teamName(k));
+        rosters[k].push(p); if (AGP.elimCard) AGP.elimCard.preloadFor(p); SFX.cue('join'); lobbyUI(); if (moved) return lob.toast(p.name + ' انتقل إلى ' + teamName(k));
         if (AGP.entrance && x.entrance && x.entrance.templateKey) try { AGP.entrance.play({ id: id, name: p.name, avatarUrl: p.avatar, frame: p.frame, entrance: x.entrance }, { rejoin: true }); } catch (e) { AGP.log('lucky-number: entrance', e); }
     }
     function kick(id) { rosters = rosters.map(function (l) { return l.filter(function (p) { return p.id !== id; }); }); lobbyUI(); }
-    var X = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-    function lobbyCard(p, cell) {
-        var PC = AGP.playerCard, w = cell.clientWidth, x = el('button', 'lob-kick', X); x.type = 'button'; x.setAttribute('aria-label', 'إقصاء ' + p.name); x.onclick = function () { kick(p.id); };
-        if (p.frame && PC && w) {
-            var f = el('div', 'lob-frame', PC.renderHtml({ id: p.id, name: p.name, avatarUrl: p.avatar, frame: p.frame }, { showFrame: true, basePath: '../../', size: Math.max(20, Math.floor((w - 34) / 4.96)) }));
-            cell.append(f); requestAnimationFrame(function () { try { PC.fitAllNames(f); } catch (e) {} });
-        } else cell.append(el('div', 'lob-pill', avatar(p, 'lob-av') + '<span class="lob-nm">' + esc(p.name) + '</span>'));
-        cell.append(x);
-    }
-    function lobbyUI() {
-        if (phase !== 'lobby') return;
-        rosters.forEach(function (list, k) {
-            var C = $('.lob-card[data-team="' + k + '"]'), G = $('.lob-grid', C);
-            $('.lob-title', C).textContent = teamName(k); $('.lob-kw', C).textContent = keyword(k); $('.lob-max', C).textContent = CFG.max; $('.lob-count b', C).textContent = list.length;
-            C.classList.toggle('has', list.length > 0);
-            var have = {}; $$('.lob-cell', G).forEach(function (c) { if (list.some(function (p) { return p.id === c.dataset.id; })) have[c.dataset.id] = c; else c.remove(); });
-            list.forEach(function (p, i) {
-                var c = have[p.id]; if (!c) { c = el('div', 'lob-cell'); c.dataset.id = p.id; G.append(c); lobbyCard(p, c); }
-                c.classList.toggle('res', i >= CFG.size); // بعد عدد الأساسيين ← احتياط
-            });
-        });
-        $('#start').style.opacity = rosters[0].length && rosters[1].length ? 1 : 0.4;
-    }
+    function lobbyUI() { if (phase !== 'lobby') return; lob.render(rosters); lob.setStart(rosters[0].length > 0 && rosters[1].length > 0); }
 
     // ================================================================ المباراة
     var g = null, all = [], startedAt = 0, reported = false, left = 0, ask = null;
@@ -366,9 +306,9 @@
     }
 
     function start() {
-        if (!rosters[0].length || !rosters[1].length) return toast('كل فريق يحتاج لاعب واحد على الأقل');
+        if (!rosters[0].length || !rosters[1].length) return;
         document.documentElement.removeAttribute('data-agps-theme');
-        $('#winscr').hidden = true; if ($('.lob-toast')) $('.lob-toast').hidden = true; all = rosters[0].concat(rosters[1]); g = E.create(rosters, CFG.size);
+        win.hide(); lob.show(false); all = rosters[0].concat(rosters[1]); g = E.create(rosters, CFG.size);
         startedAt = Date.now(); reported = false; left = CFG.mins * 60; ask = null; waits = []; clockOn = false; onTickSpin = null; pkReset(); var id = ++run;
         setPhase('play'); buildTeams(); clockUI(); SFX.cue('start');
         onTick = function (dt) { if (clockOn && left > 0) { left -= dt; clockUI(); } if (ask) ask.tick(); if (onTickSpin) onTickSpin(); };
@@ -384,38 +324,28 @@
         return window.AGPAuth.reportMatchPoints({ players: players.map(function (p) { return { id: p.id, name: p.name }; }), winnerIds: rosters[w].filter(real).map(function (p) { return p.id; }), teamGame: true, durationMs: Date.now() - startedAt });
     }
     function finish(w, byTime) {
-        run++; onTick = null; onTickSpin = null; ask = null; var pr = report(w), t = g.teams[w];
-        setPhase('win'); SFX.cue('win'); $('#winscr').style.setProperty('--c', w ? 'var(--t2)' : 'var(--t1)');
-        $('#wsTitle').textContent = 'فاز ' + teamName(w) + '!';
-        $('#wsSub').textContent = (byTime ? 'خلص الوقت وباقي لهم أكثر · ' : 'طلّعوا كل ' + teamName(1 - w) + ' · ') + 'باقي منهم ' + E.remaining(t) + ' من ' + t.total;
-        var list = t.seats.concat(t.bench).filter(Boolean) /* اللي باقين بس، والنقاط لكل الفريق */, WC = AGP.winCard, box = $('#wsCards'); box.innerHTML = ''; box.classList.toggle('few', list.length <= 4);
-        function own(p) { return { name: p.name, avatarUrl: p.avatar, winCard: p.winCard }; }
-        list.forEach(function (p, i) {
-            var c; if (WC && WC.canShow(own(p))) { c = el('div', 'ws-own', WC.renderHtml(own(p), ['فوز ' + teamName(w), 'رقم الحظ'], { pop: false })); }
-            else c = el('div', 'ws-p', avatar(p, 'ws-av') + '<b dir="auto">' + esc(p.name) + '</b><small>' + 'صمد للنهاية' + '</small>');
-            c.dataset.id = p.id; c.style.animationDelay = Math.min(i * 0.05, 0.8) + 's'; box.append(c);
+        var id = ++run; onTick = null; onTickSpin = null; ask = null; var pr = report(w), t = g.teams[w];
+        setPhase('win'); SFX.cue('win');
+        win.show({
+            team: { name: teamName(w), color: COLORS[w] }, players: t.seats.concat(t.bench).filter(Boolean), // اللي باقين بس، والنقاط لكل الفريق
+            points: pr ? 'pending' : null, sub: byTime ? 'خلص الوقت وباقي لهم أكثر' : 'طلّعوا كل ' + teamName(1 - w)
         });
-        $('#winscr').hidden = false; $('#again').focus({ preventScroll: true });
-        if (pr) pr.then(function (r) {
-            if (!r || !r.success || !Array.isArray(r.awarded)) return;
-            r.awarded.forEach(function (a) { $$('.ws-p', box).forEach(function (c) { if (typeof a.added === 'number' && a.added > 0 && c.dataset.id.slice(7).toLowerCase() === String(a.tiktokUsername || '').toLowerCase()) $('small', c).textContent = '+' + a.added + ' نقطة'; }); });
-        }, function () {});
+        if (pr) pr.then(function (r) { if (id === run) win.setPoints(SCR.awarded(r, rosters[w].map(function (p) { return p.id; }))); }, function () { if (id === run) win.setPoints(null); });
     }
 
     // ================================================================ لاعبين التجربة (?demo=1)
     var DEMO_NAMES = ['سعود', 'Noura', 'فهد', 'ريم', 'Turki', 'لولو', 'عبدالرحمن الطويل', 'Sara', 'بدر', 'هيفاء', 'مشعل', 'Dana', 'ماجد', 'جود', 'راكان', 'Lama', 'نواف', 'شهد', 'Omar', 'غلا'], demoN = 0;
-    function demoAdd() { for (var i = 0; i < 2; i++) { var n = demoN++; join(n % 2, 'demo:' + n, DEMO_NAMES[n % DEMO_NAMES.length] + (n >= DEMO_NAMES.length ? ' ' + (n + 1) : ''), { demo: true }); } }
+    function demoFill() { for (var i = 0; i < 26; i++) { var n = demoN++; join(n % 2, 'demo:' + n, DEMO_NAMES[n % DEMO_NAMES.length] + (n >= DEMO_NAMES.length ? ' ' + (n + 1) : ''), { demo: true }); } }
     function demoAnswer(kind, id, need, max, valid) {
         wait(1.2 + Math.random() * 2, id).then(function () { if (!ask || ask.kind !== kind) return; var a = ask, l = []; for (var i = 1; i <= max; i++) if (valid(i)) l.push(i); var o = shuffle(l).slice(0, need); o.forEach(function (n) { if (ask === a) a.give(n); }); });
     }
 
     // ================================================================ البث (تيك توك / غرفة الجوالات)
     function stream() {
-        if (!AGP.events) return; var on = false;
+        sets.setLive(false); if (!AGP.events) return; var on = false;
         function live() {
             var st = null; try { st = AGP.streamConnector && AGP.streamConnector.getStatus('tiktok'); } catch (e) {}
-            var ok = st === 'connected', c = ok ? '#34d399' : on ? '#fbbf24' : '#f87171', b = $('#live');
-            b.style.cssText = 'background:' + c + '14;border-color:' + c + '4d;color:' + c; $('.agps-live-dot', b).style.background = c; $('.agps-live-txt', b).textContent = ok ? 'متصل بالبث' : on ? 'جاري الاتصال…' : 'غير متصل بالبث'; $('#golive').hidden = ok;
+            sets.setLive(st === 'connected');
         }
         function connect() {
             var s = null; try { s = JSON.parse(localStorage.getItem(CONN_KEY) || 'null'); } catch (e) {}
@@ -435,16 +365,11 @@
     }
 
     // ================================================================ الأزرار
-    buildFx(); renderSets(); menu(); stream();
-    $('[data-exit]').onclick = $('#winExit').onclick = function () { location.href = LIBRARY; };
-    $('#toLobby').onclick = toLobby; $('[data-back]').onclick = menu; $('#start').onclick = start; $('#again').onclick = start;
-    $('#newMatch').onclick = function () { rosters = [[], []]; menu(); };
-    $('#demoAdd').hidden = !DEMO; $('#demoAdd').onclick = demoAdd;
+    menu(); stream();
     $('#pause').onclick = function () { setPause(true); }; $('#pzGo').onclick = function () { setPause(false); };
     $('#pzEnd').onclick = menu;
     $('#skip').onclick = function () { if (ask) ask.end(); };
     $$('.mc').forEach(function (m) { m.onclick = function () { answer('machine', +m.dataset.m); }; });
     var V = $('#vol'); V.value = CFG.vol; SFX.volume(CFG.vol / 100); V.oninput = function () { CFG.vol = +V.value; SFX.volume(CFG.vol / 100); save(); };
     addEventListener('keydown', function (e) { if (e.key === 'Escape' && phase === 'play') setPause(!paused); });
-    var rz = 0; addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (phase === 'lobby') { $$('.lob-grid').forEach(function (x) { x.innerHTML = ''; }); lobbyUI(); } }, 150); });
 }(window.AymanGamesPlatform = window.AymanGamesPlatform || {}));

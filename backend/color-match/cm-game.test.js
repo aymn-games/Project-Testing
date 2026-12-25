@@ -428,9 +428,10 @@ test('الإعدادات الافتراضية: الشعار ظاهر، التل�
     var S = require('./cm-settings');
     assert.equal(S.DEFAULTS.ref, 'show'); assert.equal(S.DEFAULTS.paintSec, 120); assert.equal(S.DEFAULTS.memoSec, 30);
     var ref = S.SCHEMA[1].f.map(function (f) { return f.k; });
-    assert.deepEqual(ref, ['ref', 'memoSec', 'hint'], 'وقت الحفظ تحت خيار الشعار مباشرة');
+    assert.deepEqual(ref, ['ref', 'memoSec', 'hint', 'gfx'], 'وقت الحفظ تحت خيار الشعار مباشرة');
     assert.equal(S.SCHEMA[1].f[0].o[0].v, 'show', 'ظاهر وقت التلوين أول خيار');
     assert.deepEqual(S.SCHEMA[1].f[1].show, { k: 'ref', v: 'memory' });
     [].concat.apply([], S.SCHEMA.map(function (g) { return g.f; })).forEach(function (f) { if (f.t === 'pick') f.o.forEach(function (o) { assert.ok(o.d, f.k + ':' + o.v + ' له وصف'); }); });
     assert.equal(S.validate({ memoSec: 45 }).memoSec, 45); assert.equal(S.validate({ memoSec: 90 }).memoSec, 60);
+    assert.equal(S.DEFAULTS.gfx, 'auto'); assert.deepEqual(S.SCHEMA[1].f[3].o.map(function (o) { return o.v; }), ['auto', 'min', 'low', 'mid', 'high'], 'خيارات الرسوم الخمسة');
 });
