@@ -216,12 +216,20 @@ export function boot() {
     function setPicks(l) { picks = l; A.sfx('pick'); seated().forEach(p => kid(p).tag.userData.draw(picks.includes(p.id) ? 'pick' : 'sit')); document.querySelectorAll('#nums button').forEach(b => b.setAttribute('aria-pressed', picks.includes(b.dataset.id))); $('sub').textContent = ask(); }
     function autoPick() { const s = seated().filter(p => !picks.includes(p.id)), l = picks.slice(); while (l.length < need && s.length) l.push(s.splice(Math.floor(Math.random() * s.length), 1)[0].id); setPicks(l); }
     function choose(id) { if (!canPick) return; if (picks.includes(id)) setPicks(picks.filter(x => x !== id)); else if (picks.length < need) setPicks([...picks, id]); }
-    /** تعليق من الشات: كلمة الدخول باللوبي، والأرقام من صاحب الدور (مع بعض «3 5» أو كل رقم بتعليق) */
+    /** رقمين ملزوقين «36» = 3 و6: ينقسم بس إذا ما فيه لاعب موجود بهذا الرقم وله تقسيمة وحدة صحيحة؛ «123» له أكثر من معنى فيبقى كما هو وما ينحسب */
+    function unglue(n) {
+        if (alive.some(p => p.num === +n)) return [n]; const on = (x) => x[0] !== '0' && seated().some(p => p.num === +x), cuts = [];
+        for (let i = 1; i < n.length; i++) { const a = n.slice(0, i), b = n.slice(i); if (a !== b && on(a) && on(b)) cuts.push([a, b]); }
+        return cuts.length === 1 ? cuts[0] : [n];
+    }
+    /** تعليق من الشات: كلمة الدخول باللوبي، والأرقام من صاحب الدور (مع بعض «3 5» أو ملزوقة «35» أو كل رقم بتعليق) */
     function chat(p) {
         const id = String(p.id), text = String(p.text == null ? '' : p.text);
         if (phase === 'lobby') { const k = norm(CFG.keyword), hit = k ? norm(text) === k : text.trim() === CFG.keyword; if (hit && !(CFG.who === 'followers' && !p.isFollower)) join(id, String(p.name || '').trim() || 'لاعب', { avatar: p.avatarUrl, look: p.characterLook, frame: p.frame, winCard: p.winCard }); return; }
         if (phase !== 'music' || kicked || idKey(id) !== idKey(carrier.id)) return; const l = picks.slice();
-        for (const n of text.replace(/[٠-٩]/g, c => c.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, c => c.charCodeAt(0) - 0x6F0).match(/\d+/g) || []) { const q = seated().find(x => x.num === +n); if (q && l.length < need && !l.includes(q.id)) l.push(q.id); }
+        let nums = text.replace(/[٠-٩]/g, c => c.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, c => c.charCodeAt(0) - 0x6F0).match(/\d+/g) || [];
+        if (nums.length === 1 && need === 2 && !l.length) nums = unglue(nums[0]);
+        for (const n of nums) { const q = seated().find(x => x.num === +n); if (q && l.length < need && !l.includes(q.id)) l.push(q.id); }
         if (l.length > picks.length) setPicks(l);
     }
     function buildPicker() { $('ask').textContent = need === 2 ? 'تجربة: اختر رقمين' : 'تجربة: اختر الرقم'; const w = $('nums'); w.textContent = ''; seated().slice().sort((a, b) => a.num - b.num).forEach(p => { const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('span'); n.textContent = p.num; s.textContent = p.name; b.append(n, s); b.dataset.id = p.id; b.setAttribute('aria-pressed', 'false'); b.onclick = () => choose(p.id); w.append(b); }); }
