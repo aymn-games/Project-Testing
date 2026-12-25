@@ -10,6 +10,7 @@
  *   - واحد مسكه: الماسك يبقى، والمطارد الثاني والممسوك يطلعون.
  * دائرة الزون تصغر مرتين بس بالمباراة: لما يبقى ثلثين اللاعبين، ولما يبقى الثلث.
  * الركض كله من التكبيس: كل لايك يوصل من صاحبه ('stream:likeReceived') يدخل رصيده، وكل ما كبّس أسرع ركض أسرع. بدون تكبيس يمشي مشي.
+ * بعد كل إقصاء تطلع بطاقة بالمقصيين، والجولة الجاية تبدأ بزر «التالي»، أو لحالها لو «اللعب التلقائي» بالهيدر شغّال.
  * كل سباق يطلّع اثنين. لو بقى اثنين بس: طاقية وحدة ومطارد واحد. آخر واحد هو الفائز.
  */
 import { createScene, seatRadius, LANE } from './taq-scene.js';
@@ -102,7 +103,7 @@ export function boot() {
     /** يوقف أي مباراة شغّالة ويفتح شاشة: setup | lobby | null (اللعب) */
     function screen(name) {
         game++; filling++; phase = name || 'game'; A.stop(); race = legs = walk = line = null; moving = []; canPick = false; say(''); S.safeGlow(0);
-        for (const i of ['hud', 'begin', 'picker', 'dash', 'kick', 'bar', 'count', 'likes']) show(i, false); SET.root.hidden = name !== 'setup'; LOB.show(name === 'lobby'); WIN.hide(); const r = name === 'setup' ? SET.root : LOB.root; if (name) r.scrollTop = 0;
+        for (const i of ['hud', 'begin', 'picker', 'dash', 'kick', 'bar', 'count', 'likes', 'out']) show(i, false); SET.root.hidden = name !== 'setup'; LOB.show(name === 'lobby'); WIN.hide(); const r = name === 'setup' ? SET.root : LOB.root; if (name) r.scrollTop = 0;
     }
     function toLobby() { screen('lobby'); roster = []; joined = 0; lobbyUI(); fill(); }
     function quit() { screen('setup'); SET.ui.render(); roster = []; lobbyUI(); }
@@ -112,6 +113,10 @@ export function boot() {
     const VOL = 'taq-taqiyah:volume'; let vol = 40; try { const v = parseInt(localStorage.getItem(VOL), 10); if (v >= 0 && v <= 100) vol = v; } catch (e) { /* بدون تخزين */ }
     function setVol(v) { vol = Math.max(0, Math.min(100, v)); A.start(); A.volume(vol); if (A.muted) A.mute(false); try { localStorage.setItem(VOL, vol); } catch (e) { /* بدون تخزين */ } soundUI(); }
     function soundUI() { const off = A.muted || !vol; $('snd').setAttribute('aria-pressed', off); $('volVal').textContent = A.muted ? 0 : vol; $('volDn').disabled = !vol; $('volUp').disabled = vol > 99 && !A.muted; }
+
+    /** اللعب التلقائي: الجولات تكمل لحالها بدون زر «التالي». ينحفظ على الجهاز */
+    const AUTO = 'taq-taqiyah:auto'; let auto = false; try { auto = localStorage.getItem(AUTO) === '1'; } catch (e) { /* بدون تخزين */ }
+    function setAuto(v) { auto = v; $('auto').setAttribute('aria-checked', v); try { localStorage.setItem(AUTO, v ? '1' : '0'); } catch (e) { /* بدون تخزين */ } }
 
     /** لايكات من البث (أو من الشاشة بالنموذج): تنحسب بس للثلاثة اللي بالسباق، من بداية العد */
     function like(id, n = 1) { if (!legs || (phase !== 'count' && phase !== 'race')) return; const key = idKey(id); for (const [p, l] of legs) if (idKey(p.id) === key) l.like(n); }
@@ -168,14 +173,27 @@ export function boot() {
         [carrier, ...ch].forEach(p => { kid(p).speed = 0; });
         if (res.safe) { keep = carrier; out = ch; A.sfx('win'); say(nm(carrier) + ' بالأمان!', gone(out), carrier); }
         else { keep = ch[res.by]; out = [carrier, ...ch.filter(p => p !== keep)]; A.sfx('catch'); kid(keep).act = 'reach'; S.puff(c.g.position.x, c.g.position.z, 12, .5, 1.2); say('مسكة ' + nm(keep) + '!', gone(out), keep); }
-        await wait(550); if (g !== game) return; A.sfx('sad', res.safe ? .45 : .1); kid(keep).act = 'win'; out.forEach(p => { kid(p).act = 'sad'; kid(p).mood('sad'); }); seated().forEach(p => { if (p !== keep && !out.includes(p)) kid(p).act = 'cheer'; }); await wait(1700); if (g !== game) return;
+        await wait(550); if (g !== game) return; A.sfx('sad', res.safe ? .45 : .1); kid(keep).act = 'win'; out.forEach(p => { kid(p).act = 'sad'; kid(p).mood('sad'); }); seated().forEach(p => { if (p !== keep && !out.includes(p)) kid(p).act = 'cheer'; }); await wait(1100); if (g !== game) return;
+        await notice(g, out, res.safe ? 'وصول ' + nm(carrier) + ' للأمان' : 'مسكة ' + nm(keep)); if (g !== game) return;
         await settle(g, out, res.safe ? null : keep, keep);
     }
     /** انتهت الأهزوجة وما اختار، أو أقصاه الستريمر: صاحب الطاقية يطلع لحاله والطاقية تروح لغيره */
     async function timeUp(g) {
         const p = carrier, k = kid(p); canPick = false; show('picker', false); show('bar', false); A.stop(); A.sfx('catch'); A.sfx('sad', .3); phase = 'result'; walk = null; k.speed = 0; k.act = 'sad'; k.mood('sad');
-        seated().forEach(q => { kid(q).act = 'peek'; kid(q).tag.userData.draw('sit'); }); say(kicked ? 'إقصاء ' + nm(p) : 'انتهى الوقت!', kicked ? 'الطاقية تنتقل للاعب ثاني' : 'خروج ' + nm(p) + ': خلصت الأهزوجة بدون اختيار رقمين', p); await wait(2100); if (g !== game) return;
+        seated().forEach(q => { kid(q).act = 'peek'; kid(q).tag.userData.draw('sit'); }); say(kicked ? 'إقصاء ' + nm(p) : 'انتهى الوقت!', kicked ? 'الطاقية تنتقل للاعب ثاني' : 'خروج ' + nm(p) + ': خلصت الأهزوجة بدون اختيار رقمين', p); await wait(1100); if (g !== game) return;
+        await notice(g, [p], kicked ? 'بقرار من الستريمر' : 'خلصت الأهزوجة بدون اختيار ' + (need === 1 ? 'الرقم' : 'رقمين')); if (g !== game) return;
         await settle(g, [p], null, null);
+    }
+    /** بطاقة الإقصاء بنص الساحة: تبقى لين زر «التالي»، أو HOLD بس لو اللعب تلقائي أو كان هذا آخر إقصاء (ما بعده جولة) */
+    const HOLD = 2600;
+    async function notice(g, out, why) {
+        race = legs = null; say(''); const last = alive.length - out.length < 2, w = $('outs'); w.textContent = '';
+        $('outH').textContent = out.length > 1 ? 'إقصاء لاعبين' : 'إقصاء لاعب'; $('outWhy').textContent = why; $('left').textContent = alive.length - out.length;
+        for (const p of out) { const d = document.createElement('div'), n = document.createElement('span'); n.textContent = p.name; d.append(badge(p, 'run'), n); w.append(d); }
+        // الزر يطلع بعد شوي عشان اللي يكبّس بسرعة ما يضغطه بالغلط
+        let go = false; const t0 = Date.now(), nx = $('next'); nx.style.visibility = 'hidden'; nx.onclick = () => { go = true; }; show('next', !last && !auto); show('out', true);
+        while (g === game && !go) { const t = Date.now() - t0; if ((last || auto) && t >= HOLD) break; show('next', !last && !auto); if (t > 700) nx.style.visibility = ''; await wait(60); }
+        if (g !== game) return; show('out', false); matchAt += Math.max(0, Date.now() - t0 - HOLD);   // انتظار الستريمر ما ينحسب من مدة اللعب بالنقاط
     }
     /** يطلّع المقصيين ويجهّز الجولة الجاية. next = صاحب الطاقية الجاي (أو null: عشوائي غير skip) */
     async function settle(g, out, next, skip) {
@@ -260,6 +278,7 @@ export function boot() {
     if (window.TAQ_DEMO) SET.root.querySelector('.agps-golive').onclick = (e) => { e.preventDefault(); toast('الاتصال بالبث من الموقع نفسه، وهذا ملف تجربة'); };
     $('back').onclick = () => leave('بتنتهي المباراة وترجع للإعدادات', quit);
     $('kick').onclick = () => { if (phase === 'music' && picks.length < need) kicked = true; };
+    $('auto').onclick = () => setAuto(!auto); setAuto(auto);
     $('snd').onclick = () => { A.start(); A.mute(!A.muted); soundUI(); }; $('volDn').onclick = () => setVol(vol - 10); $('volUp').onclick = () => setVol(vol + 10); A.volume(vol); soundUI();
     const AGP = window.AymanGamesPlatform; if (AGP && AGP.events) {
         AGP.events.on('stream:likeReceived', (p) => { if (p && p.id) like(p.id, p.count ?? p.likeCount ?? 1); });
