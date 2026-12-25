@@ -309,20 +309,18 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         },
         // أكا AKA (نيون بنفسجي) — منح محدود. الأصل JPG 896×1152 بخلفية سوداء: فُرّغ
         // الأسود بشفافية التوهج نفسه، وبقي جسم الحلقة واللوح شبه صلبين عشان يبانون على
-        // أي خلفية. حافة الصورة تختفي تحت الحلقة (مركزها 452,518). لوح واحد: الاسم فوق
-        // والنقاط تحته بس (pointsOnly) بطلب صاحب المشروع.
+        // أي خلفية. حافة الصورة تختفي تحت الحلقة (مركزها 452,518). لوح واحد فيه الاسم
+        // بس (بدون نقاط ولا ترتيب) بطلب صاحب المشروع.
         'aka': {
             image: 'win-card-aka.webp',
             width: 896,
             height: 1152,
             photoHole: { x: 200, y: 266, w: 504, h: 504 },
             holeBleed: 6,
-            nameBox: { x: 202, y: 886, w: 510, h: 78 },
-            detailBox: { x: 202, y: 962, w: 510, h: 66 },
-            detailScale: 0.8,
-            pointsOnly: true,
+            nameBox: { x: 187, y: 890, w: 540, h: 136 },
+            nameScale: 1.2,
+            maxLines: 0,                                       // الاسم بس
             textColor: 'linear-gradient(180deg,#ffffff 0%,#f6e6ff 55%,#e3b8ff 100%)',
-            detailColor: 'linear-gradient(180deg,#f3dcff 0%,#d58bff 55%,#b44dff 100%)',
             fallbackBg: '#12052a',
             fallbackColor: '#e3b8ff'
         },
@@ -592,15 +590,6 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             .slice(0, 3);
     }
 
-    // سطر النقاط من أسطر اللعبة (tpl.pointsOnly): اللي فيه رقم أول («+14 نقطة»)، وإلا
-    // رسالة حالة النقاط («جارٍ احتساب النقاط»). السطر الثالث اسم اللعبة وممكن يكون فيه
-    // كلمة نقاط («توصيل النقاط»)، فما ينحسب رسالة.
-    function pointsLineOf(list) {
-        var isPts = function (l) { return /نقط|نقاط/.test(l); };
-        var hit = list.filter(function (l) { return isPts(l) && /[0-9٠-٩]/.test(l); })[0] || list.slice(0, 2).filter(isPts)[0];
-        return hit ? [hit] : [];
-    }
-
     // نص نقاط المنصة المكتسبة من pointsHtml الخاص باللعبة (نفس نص البطاقة
     // العادية: "+14 نقطة" / "تعذّر جلب النقاط الآن" / ...) بدون السطر الفرعي.
     function pointsLineFromHtml(html) {
@@ -685,15 +674,14 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             injectStyles();
 
             var name = playerName(player);
-            var nameStyle = boxStyle(tpl.nameBox, tpl) + 'font-size:' + nameFontSize(name) +
+            // nameScale (اختياري): يكبّر خط الاسم للوح طويل.
+            var nameStyle = boxStyle(tpl.nameBox, tpl) + 'font-size:' + (tpl.nameScale ? (parseFloat(nameFontSize(name)) * tpl.nameScale).toFixed(2) + 'cqw' : nameFontSize(name)) +
                 ';background-image:' + tpl.textColor + ';';
 
             var list = normalizeLines(lines);
             // lineOrder (اختياري، البطاقات المرفوعة): أي الأسطر تطلع وبأي ترتيب —
             // أرقام مواقعها [0 النقاط، 1 الترتيب، 2 اسم اللعبة] بأغلب الألعاب.
             if (Array.isArray(tpl.lineOrder)) list = tpl.lineOrder.map(function (i) { return list[i]; }).filter(Boolean);
-            // pointsOnly (اختياري): سطر النقاط بس، بأي ترتيب ترسله اللعبة.
-            if (tpl.pointsOnly) list = pointsLineOf(list);
             // maxLines (اختياري): يقص الأسطر الأخيرة — آخر سطر من 3 هو اسم اللعبة بكل الألعاب.
             // (بطاقة مرفوعة بدون كرت سفلي: maxLines = 0 → بدون أسطر.)
             if (typeof tpl.maxLines === 'number') list = list.slice(0, tpl.maxLines);
