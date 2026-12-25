@@ -136,6 +136,13 @@
     .person .btn{ flex:0 0 auto; }
     .av-wrap{ position:relative; width:46px; height:46px; flex:0 0 auto; }
     .av-wrap .av{ position:absolute; inset:0; }
+    /* بطاقات الستريمرز (AGPLiveCards من js/agp-live-streams.js — نفس بطاقات مكتبة الألعاب) */
+    .pcards{ display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:12px; margin-top:12px; direction:rtl; }
+    @media (max-width:640px){ .pcards{ grid-template-columns:1fr; } }
+    .pcards:empty{ display:none; }
+    .pinned{ margin-top:12px; max-width:460px; }
+    .pinned-x{ margin-top:10px; }
+    .pi .live-tag{ display:inline-block; }
     .live-tag{ font:700 10.5px 'IBM Plex Sans Arabic'; padding:2px 8px; border-radius:999px; background:rgba(239,68,68,.15); color:#fca5a5; margin-inline-start:6px; }
     .locked{ opacity:.55; pointer-events:none; }
     .lock-note{ font:500 12px 'IBM Plex Sans Arabic'; color:#fbbf24; padding:6px 0 0; }
@@ -174,6 +181,8 @@
 <script src="../../js/agp-remote-control.js"></script>
 <script src="../../js/agp-stream-overlay.js"></script>
 <script src="../../js/agp-challenge-lobby.js"></script>
+<script src="../../js/agp-premium-id.js"></script>
+<script src="../../js/agp-live-streams.js"></script>
 <script>
 (function () {
     'use strict';
@@ -339,6 +348,13 @@
     }
 
     /* ---- المنشئ: إعدادات المباراة + دعوة خصم ---- */
+    // الخصم المختار من صفحة «العب ضد ستريمر» (?to=<customId>): يطلع أول شي، والزر تحت «أرسل الدعوة».
+    function pinnedHtml() {
+        var u = state.toUser || { customId: state.to, name: '#' + state.to, tiktok: '' };
+        var o = inviteOpts(u);
+        pendingCards = [{ s: Object.assign({}, u, { kind: 'idle', line: u.busy ? 'في مباراة الحين' : 'اخترته من «العب ضد ستريمر»' }), o: Object.assign(o, { tag: 'خصمك' }) }];
+        return '<div class="pinned" data-pcards></div>' + (openOut() ? '' : '<button type="button" class="btn ghost pinned-x" data-act="clear-to">اختر خصم ثاني</button>');
+    }
     function renderHost() {
         var s = state.settings, locked = Boolean(openOut());
         var team = row('اسم فريقك', '<input class="txt" data-k="team1" maxlength="24" placeholder="' + esc(myName()) + '" value="' + esc(s.team1) + '">', { hint: 'فاضي = اسم حسابك' }) +
@@ -354,10 +370,11 @@
             '</div>' +
             (state.tab === 'search' ? '<input class="search" id="q" type="search" dir="auto" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="يوزر تيك توك أو ID البروفايل" value="' + esc(state.query) + '">' : '') +
             '<div class="plist" id="plist">' + (state.tab === 'live' ? liveHtml() : resultsHtml()) + '</div>';
-        $('main-grid').innerHTML =
+        $('main-grid').innerHTML = (state.to ? section('★', 'خصمك', pinnedHtml(), { full: true, hot: !openOut() }) : '') +
             section(1, 'فريقك', team + note) + section(2, 'المباراة', match + note) +
             section(3, 'الفئات', catsBlock(s.cats, 'data-cat') + '<div class="lock-note" style="color:#8a8596">خصمك يختار ' + PER_SIDE + ' فئات غير فئاتك لما يقبل، والأسئلة تطلع من فئاتكم الاثنين</div>' + note, { full: true }) +
-            section(4, 'ادعُ خصمك', opp, { full: true, note: 'ستريمر مربوط بتيك توك' });
+            (state.to ? '' : section(4, 'ادعُ خصمك', opp, { full: true, note: 'ستريمر مربوط بتيك توك' }));
+        paintCards();
         if (locked) Array.prototype.forEach.call($('main-grid').querySelectorAll('.sec'), function (el, k, all) { if (k < all.length - 1) el.classList.add('locked'); });
         updateCta();
     }
@@ -366,30 +383,53 @@
         var me = myTikTok().toLowerCase();
         return state.live.filter(function (u) { return u.tiktok && u.tiktok.toLowerCase() !== me; });
     }
-    function inviteBtn(customId, busy) {
-        if (busy) return '<span class="tag">في مباراة</span>';
-        var out = openOut(), sentHere = out && out.other.customId === customId;
-        return '<button type="button" class="btn' + (sentHere ? ' ok' : '') + '" data-invite="' + esc(customId) + '"' + (state.busy || state.gate ? ' disabled' : '') + '>' + (sentHere ? 'تم الإرسال ✓' : 'إرسال دعوة') + '</button>';
+    // البطاقات تنبني DOM (AGPLiveCards)، فالـHTML فيه مكان لها بس، وpaintCards() تعبّيه بعد الرسم.
+    var pendingCards = null;
+    function inviteOpts(u) {
+        var out = openOut(), sentHere = out && out.other.customId === u.customId;
+        if (u.busy) return { cls: 'vs', label: 'في مباراة', off: true, attrs: { 'data-busy': '1' } };
+        if (sentHere) return { cls: 'vs sent', label: 'تم الإرسال ✓', off: true, attrs: { 'data-sent': '1' } };
+        return { cls: 'vs', label: 'أرسل دعوة', off: Boolean(state.busy || state.gate || out), attrs: { 'data-invite': u.customId } };
     }
-    // القائمة 3 أقسام (js/agp-challenge-lobby.js): مباريات تنتظر خصم («دخول مباشر»)،
-    // فاضين بمكتبة الألعاب، ويلعبون الحين.
-    function lobbyData() { return { waiting: state.lobby.waiting, idle: state.lobby.idle, live: liveList() }; }
-    function lobbyCount() { return window.AGPChallengeLobby.count(lobbyData()); }
+    function cardsHtml(list, emptyMsg) {
+        pendingCards = list;
+        return list.length ? '<div class="pcards" data-pcards></div>' : '<div class="empty">' + emptyMsg + '</div>';
+    }
+    function paintCards() {
+        var host = $('main-grid').querySelector('[data-pcards]');
+        if (!host || !pendingCards || !window.AGPLiveCards) return;
+        host.innerHTML = '';
+        pendingCards.forEach(function (c) { host.appendChild(window.AGPLiveCards.build(c.s, c.o)); });
+        pendingCards = null;
+    }
+    function liveList() {
+        var me = myTikTok().toLowerCase();
+        return state.live.filter(function (u) { return u.tiktok && u.tiktok.toLowerCase() !== me; });
+    }
+    // ينتظرون خصم («دخول مباشر»)، بعدهم الفاضين، وآخر شي اللي يلعبون الحين (بدون تكرار).
+    function lobbyList() {
+        var me = myTikTok().toLowerCase(), seen = {}, list = [];
+        if (me) seen[me] = true;
+        function add(arr, kind) { (arr || []).forEach(function (x) { var k = String(x.tiktok || '').toLowerCase(); if (!k || seen[k]) return; seen[k] = true; list.push(Object.assign({}, x, { kind: kind })); }); }
+        add(state.lobby.waiting, 'wait'); add(state.lobby.idle, 'idle'); add(state.live, 'live');
+        return list;
+    }
+    function lobbyCount() { return lobbyList().length; }
     function liveHtml() {
         if (!state.liveLoaded) return '<div class="empty">جاري تحميل البثوث النشطة...</div>';
-        var d = lobbyData();
-        d.inviteBtn = inviteBtn; d.avatar = streamerAv; d.esc = esc; d.disabled = Boolean(state.busy || state.gate);
-        return window.AGPChallengeLobby.html(d) || '<div class="empty">ما فيه ستريمرز فاتحين بث على المنصة الحين — جرّب البحث بالـID أو يوزر تيك توك.</div>';
+        return cardsHtml(lobbyList().map(function (u) {
+            if (u.kind === 'wait') return { s: u, o: { attrs: { 'data-join': u.customId, 'data-game': u.game }, off: Boolean(state.busy || state.gate || openOut()) } };
+            return { s: u, o: inviteOpts(u) };
+        }), 'ما فيه ستريمرز فاتحين بث على المنصة الحين — جرّب البحث بالـID أو يوزر تيك توك.');
     }
     function resultsHtml() {
         if (state.query.trim().length < 2) return '<div class="empty">ابحث بيوزر تيك توك أو بالـID حق البروفايل.</div>';
-        if (!state.results.length) return '<div class="empty">ما لقينا ستريمر مربوط بهذا اليوزر أو الـID.</div>';
-        return state.results.map(function (u) {
-            return '<div class="person">' + av(u.avatar, u.name) +
-                '<div class="pi"><b>' + esc(u.name) + '</b><span><bdi>@' + esc(u.tiktok) + '</bdi> · ID <bdi>' + esc(u.customId) + '</bdi></span></div>' + inviteBtn(u.customId, u.busy) + '</div>';
-        }).join('');
+        return cardsHtml(state.results.filter(function (u) { return String(u.tiktok || '').toLowerCase() !== myTikTok().toLowerCase(); }).map(function (u) {
+            var o = inviteOpts(u); o.tag = u.busy ? 'مشغول' : 'متاح';
+            return { s: Object.assign({}, u, { kind: 'idle', line: u.busy ? 'في مباراة الحين' : 'ستريمر مربوط بتيك توك' }), o: o };
+        }), 'ما لقينا ستريمر مربوط بهذا اليوزر أو الـID.');
     }
-    function redrawList() { var el = $('plist'); if (el) el.innerHTML = state.tab === 'live' ? liveHtml() : resultsHtml(); }
+    function redrawList() { var el = $('plist'); if (el) { el.innerHTML = state.tab === 'live' ? liveHtml() : resultsHtml(); paintCards(); } }
 
     /* ---- الخصم: بعد القبول يجهّز فريقه ويضغط جاهز ---- */
     function renderGuest(inv) {
@@ -428,6 +468,15 @@
         b.style.background = cls === 'ok' ? 'linear-gradient(90deg,#059669,#34d399)' : '';
     }
     var presenceCtl = null;
+    // جاي من «العب ضد ستريمر» بخصم مختار (?to=<customId>) — نجيب اسمه وصورته بالبحث.
+    state.to = new URLSearchParams(location.search).get('to') || null;
+    state.toUser = null;
+    if (state.to && A && A.challengeSearch && A.getToken && A.getToken()) {
+        A.challengeSearch(state.to).then(function (r) {
+            state.toUser = ((r && r.results) || []).filter(function (x) { return String(x.customId) === String(state.to); })[0] || null;
+            if (state.to && !guestMode() && state.view === 'versus') renderHost();
+        }).catch(function () {});
+    }
     function updateCta() {
         if (presenceCtl) presenceCtl.ping();
         $('cta-wrap').classList.toggle('hidden', Boolean(state.gate));
@@ -439,7 +488,13 @@
             return;
         }
         var out = openOut();
-        setCta('الدخول للوبي', Boolean(out && out.status === 'ready') && !state.busy);
+        if (!out && state.to) {
+            var tn = state.toUser ? state.toUser.name : '#' + state.to;
+            setCta('أرسل الدعوة لـ' + tn, !state.busy && !(state.toUser && state.toUser.busy));
+            if (!msgLocked) setMsg(state.toUser && state.toUser.busy ? tn + ' في مباراة الحين — اختر خصم ثاني' : 'الإعدادات تنرسل مع الدعوة، وتقدر تلغيها لين يقبل');
+            return;
+        }
+        setCta(out ? 'الدخول للوبي' : 'اختر خصمك أول', Boolean(out && out.status === 'ready') && !state.busy);
         if (msgLocked) return;
         if (!out) setMsg('ادعُ خصمك من البثوث النشطة أو بالبحث');
         else if (out.status === 'pending') setMsg('بانتظار رد ' + out.other.name + ' على الدعوة');
@@ -462,6 +517,7 @@
             return;
         }
         var out = openOut();
+        if (!out && state.to) { state.busy = false; sendInvite(state.to); return; }
         if (!out) { state.busy = false; return; }
         A.challengeStart(out.id).then(function (r) {
             if (r && r.success) { state.handled[out.id] = true; location.href = matchUrl(r.matchId); return; }
@@ -490,9 +546,10 @@
         var gfo = e.target.closest('[data-gfo]');
         if (gfo) { state.guest.followersOnly = gfo.getAttribute('data-gfo') === '1'; renderMain(); return; }
         var inv = e.target.closest('[data-invite]');
-        if (inv && !inv.disabled) { sendInvite(inv.getAttribute('data-invite')); return; }
+        if (inv && !inv.disabled && inv.getAttribute('aria-disabled') !== 'true') { sendInvite(inv.getAttribute('data-invite')); return; }
         var jn = e.target.closest('[data-join]');
-        if (jn && !jn.disabled) { joinDirect(jn.getAttribute('data-join'), jn.getAttribute('data-game')); return; }
+        if (jn && !jn.disabled && jn.getAttribute('aria-disabled') !== 'true') { joinDirect(jn.getAttribute('data-join'), jn.getAttribute('data-game')); return; }
+        if (e.target.closest('[data-act="clear-to"]')) { state.to = null; state.toUser = null; state.tab = 'live'; renderHost(); return; }
         var b = e.target.closest('[data-act="withdraw"]');
         if (b && confirm('تنسحب من المباراة؟')) {
             A.challengeRespond(b.getAttribute('data-id'), false).then(function () { state.joined = null; poll(true); });

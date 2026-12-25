@@ -76,6 +76,9 @@
       '.agp-live-card.wait .agp-live-watch{background:linear-gradient(180deg,#10b981,#059669);box-shadow:0 6px 16px -8px rgba(5,150,105,.9),inset 0 1px 0 rgba(255,255,255,.25)}' +
       '.agp-live-card.idle .agp-live-avatar-img,.agp-live-card.idle .agp-live-avatar-ph{border-color:#34d399;box-shadow:0 0 0 3px rgba(52,211,153,.14)}' +
       '.agp-live-card.idle .agp-live-tag{background:#059669}' +
+      '.agp-live-card[role=button]{cursor:pointer}.agp-live-card.off{cursor:default}.agp-live-card.off .agp-live-watch{background:rgba(255,255,255,.08)!important;box-shadow:none!important;color:#a39cb5}' +
+      '.agp-live-card.vs .agp-live-watch{background:linear-gradient(180deg,#8a4fe8,#7a3fd4);box-shadow:0 6px 16px -8px rgba(122,63,212,.9),inset 0 1px 0 rgba(255,255,255,.25)}' +
+      '.agp-live-card.sent .agp-live-watch{background:linear-gradient(180deg,#10b981,#059669)!important}' +
       '.agp-live-card.idle .agp-live-watch{background:linear-gradient(180deg,#8a4fe8,#7a3fd4);box-shadow:0 6px 16px -8px rgba(122,63,212,.9),inset 0 1px 0 rgba(255,255,255,.25)}' +
       // بطاقات مميزة يمنحها الأدمن (card.style من السيرفر — backend/live-cards/live-card-styles-service.js).
       // شكل مستقل كلياً عن البطاقة العادية: خلفية بهالة ناعمة، إطار متدرّج رفيع، حلقة صورة تدور ببطء،
@@ -242,7 +245,12 @@
     return row;
   }
 
-  function buildLiveCard(s){
+  // opts (لصفحة «العب ضد ستريمر» وشاشات دعوة ألعاب البثين — AGPLiveCards.build):
+  //   pick(s): الضغط على البطاقة يناديها بدل فتح البث/الدخول · label: نص الزر · tag: نص وسم الصورة
+  //   attrs: خصائص data-* على البطاقة (الصفحة تمسك الضغط بنفسها) · off: الزر طافي (مثلاً «في مباراة»)
+  // و s.line يبدّل سطر اللعبة تحت اليوزر.
+  function buildLiveCard(s, opts){
+    opts = opts || {};
     var kind = s.kind || 'live';
     var card = document.createElement('a');
     card.className = 'agp-live-card' + (kind === 'live' ? '' : ' ' + kind);
@@ -255,7 +263,15 @@
     // توب 3 الأسبوع الحالي (مباشر): وسام على الصورة + شارة، والبطاقة العادية تاخذ إطار بلون الوسام.
     var rank = kind === 'live' && s.weekRank >= 1 && s.weekRank <= 3 ? Number(s.weekRank) : 0;
     if (rank) card.className += ' rk rk-' + rank;
-    if (kind === 'live') {
+    if (opts.cls) card.className += ' ' + opts.cls;
+    if (opts.attrs) {
+      Object.keys(opts.attrs).forEach(function(k){ card.setAttribute(k, opts.attrs[k]); });
+      card.setAttribute('role', 'button'); card.tabIndex = 0;
+      if (opts.off) { card.classList.add('off'); card.setAttribute('aria-disabled', 'true'); }
+    } else if (opts.pick) {
+      card.href = '#';
+      card.addEventListener('click', function(e){ e.preventDefault(); opts.pick(s); });
+    } else if (kind === 'live') {
       // الضغط يفتح بث الستريمر نفسه في تيك توك (تبويب جديد).
       card.href = 'https://www.tiktok.com/@' + encodeURIComponent(s.tiktok) + '/live';
       card.target = '_blank';
@@ -264,7 +280,8 @@
       card.href = '#';
       card.addEventListener('click', function(e){ e.preventDefault(); joinFromLibrary(s); });
     } else {
-      card.href = 'challenge.html';
+      // «تحدّاه» من المكتبة: صفحة «العب ضد ستريمر» تفتح على طول اختيار اللعبة لهذا الستريمر.
+      card.href = 'challenge.html?to=' + encodeURIComponent(s.customId || '');
     }
 
     var av = document.createElement('div');
@@ -287,7 +304,7 @@
     av.appendChild(img);
     var tag = document.createElement('span');
     tag.className = 'agp-live-tag';
-    tag.textContent = kind === 'wait' ? 'ينتظر' : kind === 'idle' ? 'فاضي' : 'LIVE';
+    tag.textContent = opts.tag || (kind === 'wait' ? 'ينتظر' : kind === 'idle' ? 'فاضي' : 'LIVE');
     av.appendChild(tag);
 
     var info = document.createElement('div');
@@ -301,7 +318,7 @@
     var game = document.createElement('div');
     game.className = 'agp-live-game';
     game.innerHTML = LIVE_ICON_GAME;
-    game.appendChild(document.createTextNode(kind === 'wait' ? (s.gameName || 'لعبة') + ' · ينتظر خصم' : kind === 'idle' ? 'فاتح مكتبة الألعاب' : (s.gameName || 'لعبة')));
+    game.appendChild(document.createTextNode(s.line ? s.line : kind === 'wait' ? (s.gameName || 'لعبة') + ' · ينتظر خصم' : kind === 'idle' ? 'فاتح مكتبة الألعاب' : (s.gameName || 'لعبة')));
     var meta = document.createElement('div');
     meta.className = 'agp-live-meta';
     var viewers = document.createElement('span');
@@ -341,7 +358,7 @@
     var watch = document.createElement('span');
     watch.className = 'agp-live-watch';
     watch.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z"/></svg>';
-    watch.appendChild(document.createTextNode(kind === 'wait' ? 'دخول مباشر' : kind === 'idle' ? 'تحدّاه' : 'شاهد'));
+    watch.appendChild(document.createTextNode(opts.label || (kind === 'wait' ? 'دخول مباشر' : kind === 'idle' ? 'تحدّاه' : 'شاهد')));
     // الشارات بسطر مستقل فوق الاسم — لو كانت بنفس سطر الاسم تقصّه وتغطيه.
     var badges = document.createElement('div');
     badges.className = 'agp-live-badges';
@@ -606,6 +623,9 @@
       renderLiveStreams(list);
     }).catch(function(){});
   }
+
+  // البطاقة نفسها لصفحات ثانية (challenge.html، شاشات دعوة بلنتي وأسرع إجابة).
+  window.AGPLiveCards = { build: function(s, opts){ ensureLiveStreamsStyles(); return buildLiveCard(s, opts); } };
 
   function mountLiveStreams(){
     if (document.querySelector('[data-live-streams]')) return true;
