@@ -250,19 +250,6 @@
     'stream-stats': 'broadcast', 'streamer-level': 'broadcast', cards: 'win-cards', redeem: 'codes', rewards: 'win-codes', coins: 'wallet',
     team: 'community', chat: 'community', friends: 'community' };
 
-  // شريط الجوال السفلي: 4 تبويبات بس، وكل تبويب يجمع الأقسام القريبة من بعض.
-  // أقسام التبويب المفتوح تطلع أزرار صغيرة فوق المحتوى (نفس #pfSideNav).
-  var MOBILE_TABS = [
-    { id: 'home', label: 'الرئيسية', icon: 'home', sections: ['overview', 'level', 'wallet', 'subscription', 'broadcast', 'win-codes', 'soon'] },
-    { id: 'items', label: 'مقتنياتي', icon: 'gift', sections: ['frames', 'win-cards', 'elim-cards', 'character', 'entrance', 'codes'] },
-    { id: 'community', label: 'المجتمع', icon: 'users', sections: ['community', 'teams', 'remote'] },
-    { id: 'account', label: 'حسابي', icon: 'user', sections: ['account', 'platforms', 'permissions', 'support'] }
-  ];
-  function tabOf(secId) {
-    for (var i = 0; i < MOBILE_TABS.length; i++) if (MOBILE_TABS[i].sections.indexOf(secId) >= 0) return MOBILE_TABS[i].id;
-    return 'home';
-  }
-
   function sectionVisible(sec) {
     if (sec.mode !== 'both' && sec.mode !== S.mode) return false;
     if (sec.owner && !S.owner) return false;
@@ -374,6 +361,7 @@
 
   function renderSideNav() {
     var nav = $('#pfSideNav');
+    var keep = nav.scrollLeft;   // إعادة الرسم (شارة جديدة مثلاً) ما ترجّع الشريط السفلي لأوله
     nav.innerHTML = '';
     var vis = visibleSections();
     orderedGroups().forEach(function (g) {
@@ -382,64 +370,35 @@
       var grp = h('div', { class: 'pf-side-group' }, [h('div', { class: 'pf-side-label', text: g.label })]);
       items.forEach(function (s) {
         var locked = sectionLocked(s);
-        var badge = sectionBadge(s);
+        var badge = null;
+        // العدّاد بس على شي يحتاج إجراء: ردود الدعم الجديدة
+        if (s.id === 'support' && S.unread > 0) badge = h('span', { class: 'pf-side-count num', title: 'ردود جديدة من فريق الدعم', text: S.unread > 99 ? '99+' : String(S.unread) });
+        if (s.id === 'community' && commCount() > 0) badge = h('span', { class: 'pf-side-count num', title: 'رسائل جديدة وطلبات صداقة', text: commCount() > 99 ? '99+' : String(commCount()) });
+        if (s.id === 'codes' && pendingGrants() > 0) badge = h('span', { class: 'pf-side-count num', title: 'أكواد وصلتك ما استرديتها', text: String(pendingGrants()) });
+        if (s.id === 'account' && S.emailUnverified) badge = h('span', { class: 'pf-side-dot', title: 'الإيميل غير مؤكد' });
+        if (s.id === 'subscription' && S.subAlert) badge = h('span', { class: 'pf-side-dot' + (S.subAlert.expired ? ' red' : ''), title: S.subAlert.expired ? 'اشتراكك منتهي' : 'اشتراكك قرب ينتهي' });
         if (locked) badge = icon('lock', 'pf-side-lock');
         var a = h('a', {
           href: '#' + s.id,
           class: 'pf-side-item' + (s.id === S.section ? ' on' : ''),
           'aria-current': s.id === S.section ? 'page' : null,
-          'data-sec': s.id,
-          'data-tab': tabOf(s.id)
+          'data-sec': s.id
         }, [h('span', { class: 'pf-side-ic' }, icon(s.icon)), h('span', { class: 'pf-side-txt', text: s.label }), badge]);
         grp.appendChild(a);
       });
       nav.appendChild(grp);
     });
-    renderTabbar(vis);
+    nav.scrollLeft = keep;
     updateNavHints();
   }
 
-  // شارة القسم (عدّاد أو نقطة) — نفسها بالقائمة الجانبية، ونقطة على تبويبه بالشريط السفلي
-  function sectionBadge(s) {
-    var badge = null;
-    // العدّاد بس على شي يحتاج إجراء: ردود الدعم الجديدة
-    if (s.id === 'support' && S.unread > 0) badge = h('span', { class: 'pf-side-count num', title: 'ردود جديدة من فريق الدعم', text: S.unread > 99 ? '99+' : String(S.unread) });
-    if (s.id === 'community' && commCount() > 0) badge = h('span', { class: 'pf-side-count num', title: 'رسائل جديدة وطلبات صداقة', text: commCount() > 99 ? '99+' : String(commCount()) });
-    if (s.id === 'codes' && pendingGrants() > 0) badge = h('span', { class: 'pf-side-count num', title: 'أكواد وصلتك ما استرديتها', text: String(pendingGrants()) });
-    if (s.id === 'account' && S.emailUnverified) badge = h('span', { class: 'pf-side-dot', title: 'الإيميل غير مؤكد' });
-    if (s.id === 'subscription' && S.subAlert) badge = h('span', { class: 'pf-side-dot' + (S.subAlert.expired ? ' red' : ''), title: S.subAlert.expired ? 'اشتراكك منتهي' : 'اشتراكك قرب ينتهي' });
-    return badge;
-  }
-
-  /* شريط التبويبات السفلي (الجوال بس — يبان بالـCSS تحت 700px). الضغط على تبويب
-     يفتح أول قسم فيه، أو يبقى على القسم الحالي لو هو من نفس التبويب. */
-  function renderTabbar(vis) {
-    var bar = $('#pfTabbar');
-    if (!bar) {
-      bar = h('nav', { id: 'pfTabbar', class: 'pf-tabbar', 'aria-label': 'أقسام البروفايل' });
-      document.body.appendChild(bar);
-    }
-    bar.innerHTML = '';
-    var cur = tabOf(S.section), shown = 0;
-    MOBILE_TABS.forEach(function (t) {
-      var secs = vis.filter(function (s) { return t.sections.indexOf(s.id) >= 0 && (s.mode === 'both' || s.mode === S.mode); });
-      if (!secs.length) return;
-      shown++;
-      var target = t.id === cur ? S.section : secs[0].id;
-      var alert = secs.some(function (s) { return !sectionLocked(s) && sectionBadge(s); });
-      bar.appendChild(h('a', {
-        href: '#' + target, 'data-sec': target, 'data-tabbar': t.id,
-        class: 'pf-tab' + (t.id === cur ? ' on' : ''),
-        'aria-current': t.id === cur ? 'page' : null
-      }, [h('span', { class: 'pf-tab-ic' }, [icon(t.icon), alert ? h('span', { class: 'pf-tab-dot' }) : null]), h('span', { class: 'pf-tab-txt', text: t.label })]));
-      if (t.id === cur) document.body.classList.toggle('pf-tab-single', secs.length < 2);
-    });
-    bar.hidden = shown < 2;
-    document.body.setAttribute('data-pf-tab', cur);
-    document.body.classList.toggle('pf-has-tabbar', shown >= 2);
-  }
-
   /* ===================================================== التنقل */
+
+  // الشريط السفلي (الجوال والآيباد الطولي): القسم المفتوح دايم بنص الشريط
+  function centerActive() {
+    var active = document.querySelector('.pf-side-item.on');
+    if (active && active.scrollIntoView && window.innerWidth < 900) active.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
 
   function go(sectionId, opts) {
     opts = opts || {};
@@ -463,8 +422,7 @@
       body.appendChild(emptyNote('تعذّر عرض هذا القسم.'));
       var AGP = window.AymanGamesPlatform; if (AGP && AGP.log) AGP.log('profile: section render failed', e);
     }
-    var active = document.querySelector('.pf-side-item.on');
-    if (active && active.scrollIntoView && window.innerWidth < 900) active.scrollIntoView({ block: 'nearest', inline: 'center' });
+    centerActive();
     setTimeout(updateNavHints, 350);
     if (opts.scroll && window.innerWidth < 900) c.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -3477,8 +3435,6 @@
     var c = $('#pfContent');
     document.body.classList.add('pf-state');
     $('#pfSideNav').innerHTML = '';
-    if ($('#pfTabbar')) $('#pfTabbar').hidden = true;
-    document.body.classList.remove('pf-has-tabbar');
     c.innerHTML = '';
     if (kind === 'login') {
       $('#pfName').textContent = 'سجّل دخولك';
@@ -3502,8 +3458,6 @@
   function showRestricted() {
     document.body.classList.add('pf-state');
     $('#pfSideNav').innerHTML = '';
-    if ($('#pfTabbar')) $('#pfTabbar').hidden = true;
-    document.body.classList.remove('pf-has-tabbar');
     $('#pfHeroActions').innerHTML = '';
     var chips = $('#pfChips');
     chips.innerHTML = '';
@@ -3575,6 +3529,8 @@
 
   function init() {
     wireChrome();
+    // عرض الأزرار يتغيّر بعد تحميل الخط — نعيد التوسيط
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', function () { if (S.p) { centerActive(); updateNavHints(); } });
     if (!window.AGPAuth) { showState('error'); return; }
     var params = new URLSearchParams(window.location.search);
     var customId = params.get('id');
@@ -3592,13 +3548,7 @@
       var modeBtn = e.target.closest('[data-mode]');
       if (modeBtn && S.p) { setMode(modeBtn.getAttribute('data-mode')); return; }
       var secLink = e.target.closest('[data-sec]');
-      if (secLink && S.p) {
-        e.preventDefault();
-        var fromTab = secLink.hasAttribute('data-tabbar');
-        go(secLink.getAttribute('data-sec'), { scroll: !fromTab && !secLink.classList.contains('pf-side-item') });
-        if (fromTab) window.scrollTo({ top: 0, behavior: 'smooth' });
-        return;
-      }
+      if (secLink && S.p) { e.preventDefault(); go(secLink.getAttribute('data-sec'), { scroll: true }); return; }
       var av = e.target.closest('#pfAvatar.editable');
       if (av) { openEditModal('photo'); return; }
       var out = e.target.closest('[data-logout]');
