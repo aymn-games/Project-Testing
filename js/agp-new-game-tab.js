@@ -1,89 +1,131 @@
 /**
- * تبويب «لعبة جديدة» — تبويب صغير لاصق بطرف الشاشة اليمين بمكتبة الألعاب (games.html).
+ * نافذة إعلان بمكتبة الألعاب (games.html) — نافذة بنص الشاشة، مرة وحدة لكل جهاز.
  *
- *  - مكتوب فيه «لعبة جديدة، جربوها» واسم اللعبة. الضغط عليه يرجّع الصفحة فوق لبطاقة اللعبة
- *    (.gl-card[data-game-id] — js/agp-games-library.js) ويلمّعها شوي. لو البطاقة مخفية بتصنيف
- *    أو بحث، يرجع لـ«كل الألعاب» ويمسح البحث أول.
- *  - زر ✕ صغير يقفله. بعد الضغط عليه أو قفله ما يطلع مرة ثانية بنفس الجهاز
- *    (localStorage 'agp:notice:<NOTICE_KEY>'). لعبة جديدة ثانية = غيّر GAME_ID وNOTICE_KEY.
+ *  الحين: اعتذار عن التقطيع والتعليق وقت التحديثات (MESSAGE)، بدون ألعاب.
+ *  شلنا إعلان «رجعت لعبة، ونزلت لعبة» (الذيب ونطحة).
+ *  - GAMES فاضية = تطلع رسالة MESSAGE وزر «تمام» بس.
+ *  - كل لعبة بـGAMES سطر فيه زر «جربها» يسكّر النافذة وينزل لبطاقتها ويلمّعها.
+ *    اللعبة اللي بطاقتها مو موجودة بالمكتبة (لسا ما نزلت) سطرها ما يطلع، ولو ولا وحدة موجودة ما تطلع النافذة.
+ *  - تطلع للكل مرة وحدة، وتنحسب انشافت من أول ما تطلع (localStorage 'agp:notice:<NOTICE_KEY>').
+ *  - «تمام» أو Esc يسكّرها بس.
+ *  إعلان ثاني = غيّر MESSAGE أو GAMES، وCHIP وTITLE وNOTICE_KEY (مفتاح جديد = تطلع للكل من جديد).
+ *  ما تبي أي إعلان = خلّ ENABLED = false.
  *
- * للمعاينة بدون ما ينحفظ: games.html?notice=new-game-tab-preview
+ * للمعاينة بدون ما ينحفظ: games.html?notice=preview
  */
 (function () {
     'use strict';
 
-    var GAME_ID = 'kashfha';
-    var GAME_NAME = 'اكشفها';
-    var NOTICE_KEY = 'new-game-tab-kashfha';
+    var ENABLED = true;
+    var NOTICE_KEY = 'updates-lag-1';
+    var CHIP = 'تحديثات شغّالة الحين';
+    var TITLE = 'معليش لو كان فيه تقطيع أو تعليق 🙏';
+    var MESSAGE = 'فيه تحديثات جالسة تصير، وما راح تطوّل بإذن الله.';
+    // إعلان ألعاب: { id, icon, name, tag, desc } لكل لعبة. فاضية = رسالة بس
+    var GAMES = [];
+    var BTN = 'جربها';
+    var CLOSE = 'تمام';
     var FONT = '"IBM Plex Sans Arabic",system-ui,sans-serif';
-    var preview = /[?&]notice=new-game-tab-preview\b/.test(location.search);
+    var preview = /[?&]notice=preview\b/.test(location.search);
     var STORE = 'agp:notice:' + NOTICE_KEY;
 
     function seen() { try { return localStorage.getItem(STORE) === '1'; } catch (e) { return false; } }
     function markSeen() { if (preview) return; try { localStorage.setItem(STORE, '1'); } catch (e) {} }
-    function card() { return document.querySelector('.gl-card[data-game-id="' + GAME_ID + '"]'); }
-
-    var CSS = '' +
-        '.agp-ngt{position:fixed;right:0;top:46%;z-index:9000;direction:rtl;display:flex;align-items:center;' +
-        'font:700 14px/1.3 ' + FONT + ';color:#fff;animation:agpNgtIn .45s cubic-bezier(.2,1,.3,1) .6s both;transition:transform .25s ease,opacity .25s ease}' +
-        '.agp-ngt.is-out{transform:translateX(110%);opacity:0}' +
-        '.agp-ngt-go{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 14px 10px 12px;' +
-        'border-radius:16px 0 0 16px;background:linear-gradient(135deg,#7c3aed,#a855f7);' +
-        'box-shadow:0 12px 30px -10px rgba(124,58,237,.85),inset 0 1px 0 rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.18);border-right:none}' +
-        '.agp-ngt-go:hover{filter:brightness(1.08)}' +
-        '.agp-ngt-dot{width:8px;height:8px;flex:none;border-radius:50%;background:#fde68a;box-shadow:0 0 10px #fde68a;animation:agpNgtPulse 1.4s ease-in-out infinite}' +
-        '.agp-ngt-txt{display:flex;flex-direction:column;gap:2px}' +
-        '.agp-ngt-txt small{font:600 11.5px/1.2 ' + FONT + ';color:#ede9fe;opacity:.9}' +
-        '.agp-ngt-arr{font-size:16px;line-height:1;opacity:.9}' +
-        '.agp-ngt-x{all:unset;cursor:pointer;position:absolute;top:-8px;left:-8px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;' +
-        'font:700 11px/1 ' + FONT + ';color:#e9e3f8;background:#1d1730;border:1px solid rgba(255,255,255,.2);box-shadow:0 4px 10px rgba(0,0,0,.4)}' +
-        '.agp-ngt-x:hover{background:#2a2045}' +
-        '.agp-ngt :focus-visible{outline:2px solid #fde68a;outline-offset:2px}' +
-        // لمعة البطاقة لما يوصل لها
-        '.gl-card.agp-ngt-hl{outline:3px solid #c4b5fd;outline-offset:4px;animation:agpNgtHl 1.1s ease-in-out 2}' +
-        '@keyframes agpNgtIn{from{transform:translateX(110%)}to{transform:none}}' +
-        '@keyframes agpNgtPulse{0%,100%{opacity:.45;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}' +
-        '@keyframes agpNgtHl{0%,100%{box-shadow:0 0 0 0 rgba(167,139,250,0)}50%{box-shadow:0 0 0 10px rgba(167,139,250,.35)}}' +
-        '@media (max-width:640px){.agp-ngt{top:auto;bottom:88px;font-size:13px}.agp-ngt-go{padding:8px 12px 8px 10px}}' +
-        '@media (prefers-reduced-motion:reduce){.agp-ngt,.agp-ngt-dot,.gl-card.agp-ngt-hl{animation:none}}';
-
-    function goToCard() {
-        var c = card();
-        if (!c) return;
-        // البطاقة مخفية بتصنيف أو بحث؟ رجّع «كل الألعاب» وامسح البحث
+    function card(id) { return document.querySelector('.gl-card[data-game-id="' + id + '"]'); }
+    function ready() { return GAMES.filter(function (g) { return card(g.id); }); }
+    function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    // «جربها»: تنزل لبطاقة اللعبة وتلمّعها (ولو مخفية بتصنيف أو بحث ترجع «كل الألعاب»)
+    function goToCard(id) {
+        var c = card(id); if (!c) return;
         if (c.hidden) {
-            var all = document.querySelector('.lib-cat[data-cat="all"]');
-            if (all) all.click();
-            var q = document.getElementById('gl-q');
-            if (q && q.value) { q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true })); }
+            var all = document.querySelector('.lib-cat[data-cat="all"]'); if (all) all.click();
+            var q = document.getElementById('gl-q'); if (q && q.value) { q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true })); }
         }
         c.scrollIntoView({ behavior: 'smooth', block: 'center' });
         c.classList.remove('agp-ngt-hl'); void c.offsetWidth; c.classList.add('agp-ngt-hl');
         setTimeout(function () { c.classList.remove('agp-ngt-hl'); }, 2600);
     }
 
+    var CSS = '' +
+        '.agp-ngt{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;direction:rtl;' +
+        'background:rgba(6,4,14,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font:600 15px/1.6 ' + FONT + ';color:#fff;animation:agpNgtFade .3s ease both;transition:opacity .25s ease}' +
+        '.agp-ngt.is-out{opacity:0}' +
+        '.agp-ngt *{box-sizing:border-box}' +
+        '.agp-ngt-box{position:relative;width:min(460px,100%);padding:30px 26px 24px;border-radius:26px;text-align:center;overflow:hidden;' +
+        'background:radial-gradient(120% 80% at 50% 0%,rgba(168,85,247,.35),transparent 60%),linear-gradient(180deg,#1f1536,#140d24);' +
+        'border:1px solid rgba(196,181,253,.28);box-shadow:0 30px 80px -20px rgba(0,0,0,.8),0 0 60px -20px rgba(168,85,247,.6);animation:agpNgtPop .45s cubic-bezier(.2,1.3,.4,1) both}' +
+        '.agp-ngt-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 13px;border-radius:999px;font-size:13px;font-weight:700;color:#fde7f3;' +
+        'background:linear-gradient(90deg,rgba(244,114,182,.25),rgba(167,139,250,.25));border:1px solid rgba(244,114,182,.55)}' +
+        '.agp-ngt-dot{width:7px;height:7px;border-radius:50%;background:#fde68a;box-shadow:0 0 10px #fde68a;animation:agpNgtPulse 1.4s ease-in-out infinite}' +
+        '.agp-ngt-box h2{margin:14px 0 16px;font:800 25px/1.3 ' + FONT + ';color:#fff}' +
+        '.agp-ngt-msg{margin:0 0 20px;font:600 16.5px/1.85 ' + FONT + ';color:#e2dcef;text-wrap:pretty}' +
+        '.agp-ngt-list{display:flex;flex-direction:column;gap:10px;margin:0 0 16px}' +
+        '.agp-ngt-row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;text-align:right;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03));border:1px solid rgba(196,181,253,.2)}' +
+        '.agp-ngt-ico{flex:0 0 auto;display:grid;place-items:center;width:54px;height:54px;border-radius:16px;font-size:32px;line-height:1;background:rgba(168,85,247,.18);box-shadow:inset 0 0 0 1px rgba(196,181,253,.25)}' +
+        '.agp-ngt-txt{flex:1 1 auto;min-width:0}' +
+        '.agp-ngt-txt b{display:flex;align-items:center;gap:7px;font:800 17px/1.35 ' + FONT + ';color:#fff}' +
+        '.agp-ngt-tag{font-size:11.5px;font-weight:800;padding:2px 9px;border-radius:999px;color:#14231a;background:#6ee7b7}' +
+        '.agp-ngt-tag.is-new{color:#2a1204;background:#fbbf24}' +
+        '.agp-ngt-txt small{display:block;margin-top:2px;color:#cfc6e8;font-size:13px;font-weight:600;line-height:1.5}' +
+        '.agp-ngt-go{all:unset;cursor:pointer;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 16px;border-radius:13px;' +
+        'font:800 15px/1 ' + FONT + ';color:#fff;background:linear-gradient(135deg,#7c3aed,#a855f7);box-shadow:0 10px 24px -10px rgba(124,58,237,.9),inset 0 1px 0 rgba(255,255,255,.22);transition:transform .15s,filter .2s}' +
+        '.agp-ngt-go:hover{filter:brightness(1.08)}.agp-ngt-go:active{transform:scale(.97)}' +
+        '.agp-ngt-close{all:unset;cursor:pointer;display:block;width:100%;min-height:46px;border-radius:14px;font:700 15px/46px ' + FONT + ';color:#e9e3fb;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}' +
+        '.agp-ngt-close:hover{background:rgba(255,255,255,.12)}' +
+        '.agp-ngt-go:focus-visible,.agp-ngt-close:focus-visible{outline:2px solid #fde68a;outline-offset:3px}' +
+        '.gl-card.agp-ngt-hl{outline:3px solid #c4b5fd;outline-offset:4px;animation:agpNgtHl 1.1s ease-in-out 2}' +
+        '@keyframes agpNgtHl{0%,100%{box-shadow:0 0 0 0 rgba(167,139,250,0)}50%{box-shadow:0 0 0 10px rgba(167,139,250,.35)}}' +
+        '@keyframes agpNgtFade{from{opacity:0}}' +
+        '@keyframes agpNgtPop{from{opacity:0;transform:translateY(16px) scale(.94)}}' +
+        '@keyframes agpNgtPulse{0%,100%{opacity:.45;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}' +
+        '@media (prefers-reduced-motion:reduce){.agp-ngt,.agp-ngt-box,.agp-ngt-dot,.gl-card.agp-ngt-hl{animation:none}}' +
+        '@media (max-width:380px){.agp-ngt-box{padding:24px 14px 16px}.agp-ngt-row{flex-wrap:wrap}.agp-ngt-go{width:100%}}';
+
     function show() {
-        if (document.querySelector('.agp-ngt') || !card()) return;
+        var list = ready();
+        if (document.querySelector('.agp-ngt') || (GAMES.length && !list.length)) return;
         var style = document.createElement('style');
         style.textContent = CSS;
         document.head.appendChild(style);
-        var tab = document.createElement('div');
-        tab.className = 'agp-ngt';
-        tab.innerHTML =
-            '<button type="button" class="agp-ngt-go" aria-label="لعبة جديدة: ' + GAME_NAME + '، جربوها">' +
-              '<span class="agp-ngt-dot" aria-hidden="true"></span>' +
-              '<span class="agp-ngt-txt">لعبة جديدة، جربوها<small>' + GAME_NAME + '</small></span>' +
-              '<span class="agp-ngt-arr" aria-hidden="true">↑</span>' +
-            '</button>' +
-            '<button type="button" class="agp-ngt-x" aria-label="إغلاق">✕</button>';
-        function hide() {
+        var box = document.createElement('div');
+        box.className = 'agp-ngt';
+        box.setAttribute('role', 'dialog');
+        box.setAttribute('aria-modal', 'true');
+        box.setAttribute('aria-labelledby', 'agp-ngt-title');
+        if (MESSAGE) box.setAttribute('aria-describedby', 'agp-ngt-msg');
+        box.innerHTML =
+            '<div class="agp-ngt-box">' +
+              '<span class="agp-ngt-chip"><span class="agp-ngt-dot" aria-hidden="true"></span>' + CHIP + '</span>' +
+              '<h2 id="agp-ngt-title">' + TITLE + '</h2>' +
+              (MESSAGE ? '<p class="agp-ngt-msg" id="agp-ngt-msg">' + esc(MESSAGE) + '</p>' : '') +
+              (list.length ? '<div class="agp-ngt-list">' + list.map(function (g) {
+                  return '<div class="agp-ngt-row">' +
+                      '<span class="agp-ngt-ico" aria-hidden="true">' + g.icon + '</span>' +
+                      '<span class="agp-ngt-txt"><b>' + esc(g.name) + ' <span class="agp-ngt-tag' + (g.tag === 'جديدة' ? ' is-new' : '') + '">' + esc(g.tag) + '</span></b><small>' + esc(g.desc) + '</small></span>' +
+                      '<button type="button" class="agp-ngt-go" data-id="' + esc(g.id) + '" aria-label="' + BTN + ' ' + esc(g.name) + '">' + BTN + '</button>' +
+                  '</div>';
+              }).join('') + '</div>' : '') +
+              '<button type="button" class="agp-ngt-close">' + CLOSE + '</button>' +
+            '</div>';
+        var prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        function onKey(e) { if (e.key === 'Escape') close(); }
+        // أي زر يسكّر النافذة، وما تطلع مرة ثانية. «جربها» بعدها ينزل لبطاقة اللعبة
+        function close(id) {
             markSeen();
-            tab.classList.add('is-out');
-            setTimeout(function () { tab.remove(); style.remove(); }, 300);
+            document.removeEventListener('keydown', onKey);
+            document.body.style.overflow = prevOverflow;
+            box.classList.add('is-out');
+            setTimeout(function () { box.remove(); if (!id) style.remove(); else setTimeout(function () { style.remove(); }, 2700); }, 250);
+            if (id) setTimeout(function () { goToCard(id); }, 120);
         }
-        tab.querySelector('.agp-ngt-go').addEventListener('click', function () { goToCard(); hide(); });
-        tab.querySelector('.agp-ngt-x').addEventListener('click', hide);
-        document.body.appendChild(tab);
+        Array.prototype.forEach.call(box.querySelectorAll('.agp-ngt-go'), function (b) { b.addEventListener('click', function () { close(b.getAttribute('data-id')); }); });
+        box.querySelector('.agp-ngt-close').addEventListener('click', function () { close(); });
+        document.addEventListener('keydown', onKey);
+        document.body.appendChild(box);
+        // نحسبها انشافت من أول ما تطلع، فلو سكّر الصفحة بدون ضغط ما ترجع له
+        markSeen();
+        (box.querySelector('.agp-ngt-go') || box.querySelector('.agp-ngt-close')).focus();
     }
 
     // فيه نافذة إعلان مفتوحة (الشخصيات، تنبيه المكتبة، ...)؟ التبويب ينتظر لين تنقفل
@@ -94,11 +136,11 @@
     }
 
     function init() {
-        if (!preview && seen()) return;
+        if (!preview && (!ENABLED || seen())) return;
         // البطاقات تنبني بـjs/agp-games-library.js — ننتظرها، وننتظر لين تنقفل أي نافذة إعلان
         var tries = 0;
         (function wait() {
-            if (card() && !modalOpen()) return show();
+            if ((GAMES.length ? ready().length : document.querySelector('.gl-card')) && !modalOpen()) return show();
             if (++tries < 600) setTimeout(wait, 500);   // لين 5 دقايق
         }());
     }

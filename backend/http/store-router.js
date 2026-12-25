@@ -7,6 +7,7 @@
 'use strict';
 
 var storeService = require('../store/store-service');
+var premiumIdService = require('../premium-id/premium-id-service');
 var response = require('./response');
 
 var sendJson = response.sendJson;
@@ -47,6 +48,10 @@ var routes = [
   { method: 'GET', path: '/api/store', requireAuth: false, handler: function (req, res, body, user) {
     send(res, storeService.getPublicStore(user));
   } },
+  // البحث عن آيدي مميز متوفر قبل الشراء: ?id=<رقم> أو ?tier=<1-5>
+  { method: 'GET', path: '/api/store/premium-ids', requireAuth: false, handler: function (req, res, body, user) {
+    send(res, premiumIdService.lookup(clientKey(req, user), { id: getQueryParam(req, 'id'), tier: getQueryParam(req, 'tier') }));
+  } },
   { method: 'POST', path: '/api/store/coupon', requireAuth: false, handler: function (req, res, body, user) {
     send(res, storeService.checkCoupon(body.code, clientKey(req, user)));
   } },
@@ -64,6 +69,9 @@ var routes = [
   { method: 'POST', path: '/api/store/paylink/webhook', requireAuth: false, handler: function (req, res, body) {
     return storeService.handlePaylinkWebhook(body).then(function (r) { sendJson(res, 200, r); }, function () { sendJson(res, 200, { success: true }); });
   } },
+  { method: 'POST', path: '/api/store/zero/webhook', requireAuth: false, handler: function (req, res, body) {
+    return storeService.handleZeroWebhook(body).then(function (r) { sendJson(res, 200, r); }, function () { sendJson(res, 200, { success: true }); });
+  } },
   { method: 'GET', path: '/api/store/orders', requireAuth: true, handler: function (req, res, body, user) {
     send(res, storeService.listMyOrders(user));
   } },
@@ -72,6 +80,12 @@ var routes = [
   } },
   { method: 'GET', path: '/api/store/streamer-stats', requireAuth: false, handler: function (req, res, body, user) {
     send(res, storeService.getStreamerStats(getQueryParam(req, 's'), getQueryParam(req, 't'), user));
+  } },
+  { method: 'GET', path: '/api/store/affiliate', requireAuth: false, handler: function (req, res, body, user) {
+    send(res, storeService.getAffiliateStats(getQueryParam(req, 'c'), getQueryParam(req, 't'), user));
+  } },
+  { method: 'GET', path: '/api/admin/store/orders', requireAuth: true, requireAdmin: true, handler: function (req, res) {
+    send(res, storeService.adminListOrders({ q: getQueryParam(req, 'q'), status: getQueryParam(req, 'status'), before: getQueryParam(req, 'before') }));
   } },
   { method: 'GET', path: '/api/admin/store/data', requireAuth: true, requireAdmin: true, handler: function (req, res) {
     send(res, storeService.adminGetData());

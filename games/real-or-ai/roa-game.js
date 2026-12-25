@@ -722,4 +722,39 @@
         });
     }
     if (DEMO) toast('وضع المعاينة — أصوات تجريبية');
+
+    // ---------- اللوبي وشاشة الفوز الموحّدين (js/agp-screens.js) ----------
+    // #lobby و#final القديمة باقية (مخفية بصرياً) والمنطق كله عليها؛ هنا بس نعكس حالتها على الشاشات الموحّدة.
+    var SC = window.AGPScreens, LOB = null, WIN1 = null, WINT = null, WPTS = null, lobKey = '';
+    if (SC) {
+        SC.watchPoints(function (v) { WPTS = v; if (WIN1 && WIN1.isOpen()) WIN1.setPoints(v); if (WINT && WINT.isOpen()) WINT.setPoints(v); });
+        var syncLob = function () {
+            var on = !$('#lobby').hidden;
+            if (!LOB) { if (!on) return; LOB = SC.mountLobby({ title: 'حقيقية ولا ذكاء؟', keyword: cfg.keyword, max: '∞', startLabel: 'ابدأ المباراة',
+                onStart: function () { $('#btnLobbyStart').click(); }, onKick: function (id) { kickLobby(id); },
+                onExit: function () { SC.askExit('ترجع للإعدادات؟', function () { $('#btnSettings').click(); }); } }); }
+            LOB.show(on); if (!on) return;
+            var key = cfg.keyword + '|' + S.lobby.join('|'); if (key === lobKey) return; lobKey = key;
+            if (LOB.setKeyword) LOB.setKeyword(cfg.keyword);
+            LOB.render(S.lobby.map(function (n) { var d = S.lobbyData[n] || {}; return { id: n, name: n, avatar: d.avatarUrl || null, frame: d.frame && d.frame.imageFilename ? d.frame : null }; }));
+            LOB.setStart(S.lobby.length > 0);
+        };
+        var hideWin = function () { if (WIN1) WIN1.hide(); if (WINT) WINT.hide(); $('#final').style.display = ''; };
+        var syncWin = function () {
+            if ($('#final').hidden || S.phase !== 'end') return hideWin();
+            if ((WIN1 && WIN1.isOpen()) || (WINT && WINT.isOpen())) return;
+            var r = ranking(), top = r.length ? r[0].score : 0, ws = r.filter(function (x) { return x.score === top && top > 0; });
+            if (!ws.length) return; // ما أحد جاوب صح: تبقى الشاشة القديمة
+            $('#final').style.display = 'none'; var v = $('#winVid video'); if (v) v.pause();
+            var h = { game: 'حقيقية ولا ذكاء؟', onAgain: function () { hideWin(); $('#btnSame').click(); }, onNew: function () { hideWin(); $('#btnAgain').click(); }, onExit: function () { $('#btnLib').click(); } };
+            var P = function (w) { var p = S.players[w.name] || {}; return { id: p.id || w.name, name: w.name, avatar: p.avatar || null, winCard: p.winCard || null, winVideo: p.winVideo || null }; };
+            var total = Object.keys(S.players).length;
+            if (ws.length === 1) { if (!WIN1) WIN1 = SC.mountWin(h); WIN1.show({ player: P(ws[0]), total: total, points: DEMO ? null : WPTS, line2: top + ' إجابة صح' }); }
+            else { if (!WINT) WINT = SC.mountTeamWin(h); WINT.show({ team: { name: 'الفائزون', color: '#a78bfa' }, players: ws.map(P), mvpId: null, points: DEMO ? null : WPTS, sub: 'تعادل · ' + top + ' إجابة صح' }); }
+        };
+        var mo = new MutationObserver(function () { syncLob(); syncWin(); });
+        mo.observe($('#lobby'), { attributes: true, attributeFilter: ['hidden'] }); mo.observe($('#final'), { attributes: true, attributeFilter: ['hidden'] });
+        mo.observe($('#lbGrid'), { childList: true });
+        syncLob(); syncWin();
+    }
 })();

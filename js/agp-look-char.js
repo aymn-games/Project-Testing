@@ -629,7 +629,7 @@ function faceGroup(hc, x, y, out) { const g = new THREE.Group(); g.position.set(
 
 /**
  * يبني الوجه ويرجع { eyes, mouth, brows, mood(k) }:
- * - eyes: [عين، لمعة، عين، لمعة] (أو [عين، عين] بالخفيف/الظل) — الألعاب تصغّر scale.y للرمشة (userData.sy).
+ * - eyes: [عين، لمعة، عين، لمعة] (أو [عين، عين] بالظل) — الألعاب تصغّر scale.y للرمشة (userData.sy).
  *   الرموش قطع داخل العين نفسها فتنرمش معها.
  * - mouth: مجموعة الفم اللي الألعاب تغيّر scale.x/y حقها (الضحكة تفتحه).
  * - mood(k): الحواجب (ترتفع بالخوف والحزن وتنزل بالتركيز) والفم مقلوب بالحزن.
@@ -639,17 +639,18 @@ function buildFace(hc, G, C, o) {
     const eyes = [], brows = [];
     // الوجه (look.face — MafiaLooks.FACES): 1 رموش كثيفة · 2 أحمر شفايف · 4 ظل عيون · 8 خدود · 16 نمش · 32 شامة
     const F = shadow || o.special ? 0 : C.face | 0;
-    const hi = !shadow && !lite;
+    const hi = !shadow && !lite, tex = !shadow;   // الخفيف: نفس العين الملوّنة واللمعة، بس بمثلثات أقل وبدون رموش
     if (hi && !G.eyeT) G.eyeT = planarSphere(0.155, 40, 26);
+    if (lite && !shadow && !G.eyeL) G.eyeL = planarSphere(0.155, 16, 12);
     const eyeM = shadow ? mat('#ff0000', { emissive: '#ff0000', emissiveIntensity: 1 })
-        : hi ? S('#ffffff', { roughness: 0.25, map: eyeTex(C.hair) }) : S('#2a2130', { roughness: 0.35 });
+        : tex ? S('#ffffff', { roughness: 0.25, map: eyeTex(C.hair) }) : S('#2a2130', { roughness: 0.35 });
     const shineM = new THREE.MeshBasicMaterial({ color: '#ffffff' });
     const lashM = S('#1a1220', { roughness: 0.6 });
     const browM = S('#' + new THREE.Color(C.hair).multiplyScalar(0.78).getHexString(), { roughness: 0.6 });
     mats.push(eyeM, lashM, browM);
     [-1, 1].forEach((s) => {
         const x = s * EYE_X;
-        const e = onFace(mesh(hi ? G.eyeT : G.eye, eyeM, x, EYE_Y, faceZ(x, EYE_Y, -0.02))); hc.add(e);
+        const e = onFace(mesh(hi ? G.eyeT : tex ? G.eyeL : G.eye, eyeM, x, EYE_Y, faceZ(x, EYE_Y, -0.02))); hc.add(e);
         const ey = girl || o.special ? 1.22 : 1.1;   // عيون الولد أقصر شوي (أرجل)
         e.scale.set(1, ey, 0.3); e.userData.sy = ey; eyes.push(e);
         if (hi) {
@@ -662,8 +663,8 @@ function buildFace(hc, G, C, o) {
                 f.position.set(s * Math.cos(a) * R * 0.96, Math.sin(a) * R * 0.96 + 0.02, R * 0.5);
                 f.rotation.z = -s * (0.9 + j * 0.25); f.scale.z = 2.5; e.add(f);
             });
-            const sh = new THREE.Mesh(G.shine, shineM); sh.position.set(x + 0.055, EYE_Y + 0.07, faceZ(x + 0.055, EYE_Y + 0.07, 0.022)); sh.scale.setScalar(1.15); hc.add(sh); sh.userData.sy = 1.15; eyes.push(sh);
         }
+        if (tex) { const sh = new THREE.Mesh(G.shine, shineM); sh.position.set(x + 0.055, EYE_Y + 0.07, faceZ(x + 0.055, EYE_Y + 0.07, 0.022)); sh.scale.setScalar(1.15); hc.add(sh); sh.userData.sy = 1.15; eyes.push(sh); }
         if (shadow) return;
         // الحاجب: كبسولة مقوّسة بلون الشعر أغمق، تلف حول محورها مع المزاج
         const bg = faceGroup(hc, s * 0.34, BROW_Y, 0.004);

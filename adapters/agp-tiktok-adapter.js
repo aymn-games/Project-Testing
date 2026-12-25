@@ -287,6 +287,15 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         _giftCallback = (typeof callback === 'function') ? callback : null;
     };
 
+    /**
+     * «تجربة حية» (rc-sim.html — للأدمن): رسالة بث وهمية بنفس شكل رسائل الخادم
+     * ({type:'comment'|'gift'|'like'|'follow', payload}) تمر بنفس مسار الرسائل الحقيقية
+     * (كلمة الدخول، فلتر المتابعين، الأحداث). ما تفتح أي اتصال.
+     */
+    AGP.services.TikTokService._simulate = function (envelope) {
+        if (envelope && envelope.type && envelope.payload) handleSocketMessage(JSON.stringify(envelope));
+    };
+
     AGP.log('AGP TikTok Adapter attached to AGP.services.TikTokService (WebSocket bridge — backend decides mock vs. real).');
 
 }(window.AymanGamesPlatform));

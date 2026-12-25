@@ -31,7 +31,7 @@
  *    this file with an "mc-" prefix instead of "er-"). Nothing in the
  *    shared js/agp-game-shell.js or in any other game is modified.
  *
- * Points: the same shared general system (window.AGPAuth.reportRoundCompletion),
+ * Points: the same shared general system (window.AGPAuth.reportMatchPoints),
  * the 1st place reported with won:true.
  */
 
@@ -1863,13 +1863,15 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var durationMs = _startedAt ? (Date.now() - _startedAt) : 0;
         var pointsPromise = Promise.resolve(null);
 
-        if (window.AGPAuth && typeof window.AGPAuth.reportRoundCompletion === 'function') {
-            var participants = AGP.gameManager.getPlayers().map(function (p) {
-                return { tiktokUsername: tiktokUsernameFor(p), won: Boolean(winnerIds[p.id]) };
-            }).filter(function (p) { return p.tiktokUsername; });
-            if (participants.length) {
-                pointsPromise = window.AGPAuth.reportRoundCompletion(participants, durationMs).catch(function () { return null; });
-            }
+        // نظام نقاط المنصة الموحّد (CLAUDE.md): reportMatchPoints تستخرج يوزر تيك توك من id وتتجاهل لاعبين كيك/تويتش،
+        // وما ترمي خطأ أبداً (ترجع null).
+        if (window.AGPAuth && typeof window.AGPAuth.reportMatchPoints === 'function') {
+            pointsPromise = window.AGPAuth.reportMatchPoints({
+                players: AGP.gameManager.getPlayers(),
+                winnerIds: Object.keys(winnerIds),
+                teamGame: false,
+                durationMs: durationMs
+            });
         }
 
         AGP.events.emit('game:roundEnded', { id: GAME_ID });
@@ -1973,6 +1975,14 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         el('mc-home-btn').onclick = homeNavigate;
 
         overlay.style.display = 'flex';
+        // شاشة الفوز الموحّدة (js/agp-screens.js — mirrorWin): القديمة تبقى شغّالة مخفية وأزرارها هي اللي تنضغط
+        if (window.AGPScreens && AGPScreens.mirrorWin && winners[0]) {
+            var _wp = winners[0], _rest = winners.slice(1).map(playerLabel);
+            AGPScreens.mirrorWin({ overlay: overlay, game: GAME_NAME, again: 'mc-replay-same-btn', neu: 'mc-new-match-btn', exit: 'mc-home-btn',
+                player: { id: _wp.id, name: playerLabel(_wp), avatar: _wp.avatarUrl || _wp.avatar || null, winCard: _wp.winCard || null, winVideo: _wp.winVideo || null },
+                total: AGP.gameManager.getPlayers().length, points: AGPScreens.awarded(pointsResult, [_wp.id]),
+                line2: scoreOf(_wp) + ' نقطة' + (_rest.length ? ' · الثاني: ' + _rest[0] : '') });
+        }
 
         window.setTimeout(function () {
             winners.slice(0, 12).forEach(function (w, i) {

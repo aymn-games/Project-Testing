@@ -23,6 +23,10 @@
 <script src="../../js/agp-player-card.js"></script>
 <script src="../../js/agp-elim-card.js"></script>
 <script src="../../js/agp-win-card.js"></script>
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="../../js/agp-screens.js"></script>
 <script src="../../assets/tiktok-gifts/tiktok-gifts.js"></script>
 <script src="rr-platform.js"></script>
 <script src="./support.js"></script>
@@ -369,7 +373,7 @@ input::placeholder{color:#6f6a7c}
       </div>
     </sc-if>
 
-    <sc-if value="{{ winOpen }}" hint-placeholder-val="{{ false }}">
+    <sc-if value="{{ false }}" hint-placeholder-val="{{ false }}">
       <div style="position:absolute;inset:0;z-index:55;padding-top:80px;box-sizing:border-box;overflow:hidden;background:rgba(8,4,16,.45);backdrop-filter:blur(14px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;font-family:'Zain','IBM Plex Sans Arabic',sans-serif;animation:fade .3s ease">
         <sc-if value="{{ hasWinner }}" hint-placeholder-val="{{ true }}">
           <sc-if value="{{ hasWinVideo }}" hint-placeholder-val="{{ false }}">
@@ -661,7 +665,16 @@ class Component extends DCLogic {
       supOn:!!(c.supOn&&c.supType), supType:(c.supType&&c.supType.id)||null, supCount:Math.max(1,Math.min(10,+c.supCount||1)), supUsed:{}, supPick:false,setOpen:false,setOpenOut:false,tab:'settings',q:'',filter:'all',warn:null,autoJoin:(()=>{ try{ return localStorage.getItem('rr-autojoin')==='1'; }catch(e){ return false; } })(),joinPop:null,
       exitOpen:false,exitOpenOut:false,toast:null,hold:false,logo:false,scale:Math.min(innerWidth/1920,innerHeight/1080),narrow:innerWidth<820}; }
 
-  componentDidMount(){ this.fit=()=>this.setState({scale:Math.min(innerWidth/1920,innerHeight/1080),narrow:innerWidth<820}); addEventListener('resize',this.fit);
+  // شاشة الفوز الموحّدة (js/agp-screens.js) — بدل شاشة القالب القديمة
+  mountWinScr(){ const V=()=>this.renderVals(); this.WIN=AGPScreens.mountWin({ game:'الروليت الروسي', onAgain:()=>V().replaySame(), onNew:()=>V().newMatch(), onExit:()=>V().toLibrary() }); }
+  componentDidUpdate(){ this.syncWin(); }
+  syncWin(){ const W=this.WIN; if(!W) return; const s=this.state, open=s.phase==='win', name=open?((this.P(s.winner)||{}).name||""):'';
+    if(!open||!name){ if(W.isOpen()) W.hide(); this._wk=null; return; }
+    const key=(s.winRun||0)+':'+name;
+    if(this._wk!==key){ this._wk=key; this._wp=s.pts; const p=this.reg.player(name), vid=(this.reg.winVideo&&this.reg.winVideo(name))||RR_WIN_VIDEO;
+      W.show({ player:{id:p.id,name:name,avatar:p.avatarUrl||null,winCard:p.winCard||null,winVideo:vid}, total:this.participants?this.participants.size:1, points:s.pts }); }
+    else if(this._wp!==s.pts){ this._wp=s.pts; W.setPoints(s.pts); } }
+  componentDidMount(){ this.mountWinScr(); this.fit=()=>this.setState({scale:Math.min(innerWidth/1920,innerHeight/1080),narrow:innerWidth<820}); addEventListener('resize',this.fit);
     this.startMatch(); this.everIn=new Set(this.state.players.map(p=>p.name));
     // بطاقات الإقصاء المملوكة تُحمَّل مسبقاً حتى تظهر بدون تأخير
     this.state.players.forEach(p=>{ try{ window.AymanGamesPlatform.elimCard?.preloadFor(this.reg.player(p.name)); }catch(e){} });

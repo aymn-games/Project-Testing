@@ -1828,14 +1828,15 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var durationMs = _startedAt ? (Date.now() - _startedAt) : 0;
         var pointsPromise = Promise.resolve(null);
 
-        if (window.AGPAuth && typeof window.AGPAuth.reportRoundCompletion === 'function') {
-            var winnerIds = winners.map(function (w) { return w.id; });
-            var participants = AGP.gameManager.getPlayers().map(function (p) {
-                return { tiktokUsername: tiktokUsernameFor(p), won: winnerIds.indexOf(p.id) !== -1 };
-            }).filter(function (p) { return p.tiktokUsername; });
-            if (participants.length) {
-                pointsPromise = window.AGPAuth.reportRoundCompletion(participants, durationMs).catch(function () { return null; });
-            }
+        // نظام نقاط المنصة الموحّد (CLAUDE.md): reportMatchPoints تستخرج يوزر تيك توك من id وتتجاهل لاعبين كيك/تويتش،
+        // وما ترمي خطأ أبداً (ترجع null).
+        if (window.AGPAuth && typeof window.AGPAuth.reportMatchPoints === 'function') {
+            pointsPromise = window.AGPAuth.reportMatchPoints({
+                players: AGP.gameManager.getPlayers(),
+                winnerIds: winners.map(function (w) { return w.id; }),   // الفائزين حسب «عدد الفائزين» بالإعدادات
+                teamGame: false,
+                durationMs: durationMs
+            });
         }
 
         _over = true;
@@ -1927,6 +1928,14 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         el('sl-home-btn').onclick = homeNavigate;
 
         overlay.style.display = 'flex';
+        // شاشة الفوز الموحّدة (js/agp-screens.js — mirrorWin): القديمة تبقى شغّالة مخفية وأزرارها هي اللي تنضغط
+        if (window.AGPScreens && AGPScreens.mirrorWin && winners[0]) {
+            var _wp = winners[0], _rest = winners.slice(1).map(playerLabel);
+            AGPScreens.mirrorWin({ overlay: overlay, game: GAME_NAME, again: 'sl-replay-same-btn', neu: 'sl-new-match-btn', exit: 'sl-home-btn',
+                player: { id: _wp.id, name: playerLabel(_wp), avatar: _wp.avatarUrl || _wp.avatar || null, winCard: _wp.winCard || null, winVideo: _wp.winVideo || null },
+                total: AGP.gameManager.getPlayers().length, points: AGPScreens.awarded(pointsResult, [_wp.id]),
+                line2: 'وصل 100 أول واحد' + (_rest.length ? ' · بعده: ' + _rest.join('، ') : '') });
+        }
         window.setTimeout(function () {
             winners.forEach(function (w, i) { spawnConfetti(el('sl-trophy-card-' + i), i === 0 ? 28 : 20); });
         }, 120);

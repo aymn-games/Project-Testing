@@ -18,6 +18,13 @@
 <script src="js/agp-apple-emoji.js"></script>
 <!-- الشاشات العريضة (فوق 1920، أو آيباد/متصفح يعرض الصفحة بعرض كبير): تكبير متناسق لكل الصفحة بدل ما تصغر وتبقى بالنص -->
 <script src="store/store-scale.js"></script>
+<script>
+/* جهاز ضعيف أو توفير بيانات أو «تقليل الحركة»: نسخة أخف (بدون حركات ولا ظلال كبيرة) */
+(function () {
+  var n = navigator, c = n.connection || {}, mq = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if (mq || c.saveData || (n.deviceMemory ? n.deviceMemory <= 4 || n.hardwareConcurrency <= 4 : n.hardwareConcurrency <= 2)) document.documentElement.classList.add('pf-lite');
+})();
+</script>
 <!--
   صفحة البروفايل: هيكل ثابت هنا، وكل المحتوى ينبني من js/agp-profile-page.js.
   الشكل (بطلب صاحب المنصة): زجاج سميك بهوية ألعاب أيمن.
@@ -87,7 +94,7 @@
   .pf-ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 
   /* المسرح: توهجات ثابتة خلف الزجاج */
-  body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;transition:background .5s var(--ease);
+  body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;transform:translateZ(0);
     background:
       radial-gradient(42vw 34vw at 88% 6%,rgba(90,42,168,.20),transparent 70%),
       radial-gradient(36vw 30vw at 8% 28%,rgba(142,47,120,.09),transparent 70%),
@@ -104,11 +111,11 @@
   /* كتلة الزجاج المشتركة */
   .pf-top,.pf-side,.pf-titlerow,.pf-panel,.pf-tool,.pf-lock{
     background:var(--glass-1);border:1px solid var(--edge);box-shadow:var(--lift);
-    -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+}
 
   /* ---------------------------------------------------------- الشريط العلوي */
   .pf-top{position:sticky;top:0;z-index:50;height:var(--top-h);display:flex;align-items:center;justify-content:space-between;gap:16px;
-    padding:0 var(--canvas-pad);border-width:0 0 1px;border-radius:0;background:rgba(6,5,11,.78)}
+    padding:0 var(--canvas-pad);border-width:0 0 1px;border-radius:0;background:rgba(8,6,14,.97)}
   .pf-brand{display:flex;align-items:center;gap:14px;height:100%}
   .pf-brand img{display:block;height:36px;width:auto}
   .pf-brand-sep{width:1px;height:22px;background:var(--edge-hi)}
@@ -186,7 +193,7 @@
   /* الـID: زر زجاجي */
   .pf-meta > .pf-meta-btn{color:var(--ink);font-weight:800;letter-spacing:.02em;
     background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.02) 60%),rgba(255,255,255,.04);border-color:rgba(255,255,255,.18);
-    box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 6px 14px -8px rgba(0,0,0,.8);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+    box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 6px 14px -8px rgba(0,0,0,.8)}
   .pf-meta > .pf-meta-btn .pf-ic{color:var(--accent)}
   .pf-meta > .pf-meta-btn:hover{border-color:rgba(var(--accent-rgb),.6);background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.03) 60%),rgba(var(--accent-rgb),.12)}
   /* توثيق تيك توك: شارة بألوان تيك توك */
@@ -197,7 +204,8 @@
   .pf-meta > span.pf-tt-badge{gap:7px;font-weight:800;color:#fff;border:1px solid transparent;
     background:linear-gradient(rgba(12,10,18,.92),rgba(12,10,18,.92)) padding-box,linear-gradient(90deg,#25f4ee,#fe2c55) border-box}
   .pf-tt-badge img{width:16px;height:16px;display:block}
-  .pf-tt-badge .pf-ic{width:14px;height:14px;color:#25f4ee}
+  .pf-tt-seal{display:inline-flex}
+  .pf-tt-seal svg{width:17px;height:17px;display:block}
   .pf-meta > a.pf-tt-badge.off{color:var(--ink-3);background:rgba(255,255,255,.04);border:1px dashed rgba(255,255,255,.2)}
   .pf-meta > .pf-tt-badge.off img{opacity:.55}
   .pf-titlerow-end{display:flex;flex-direction:column;align-items:flex-end;gap:12px}
@@ -222,7 +230,7 @@
   .pf-content-title{display:flex;align-items:center;gap:10px;margin:6px 4px 14px;font-family:var(--font-head);font-size:calc(20px * var(--pf-fs));font-weight:800}
   .pf-content-title::before{content:"";width:6px;height:22px;border-radius:6px;background:linear-gradient(var(--accent),var(--orchid))}
   .pf-content-body{display:flex;flex-direction:column;gap:var(--gap)}
-  .pf-anim > *{animation:pf-in .45s var(--ease) both}
+  .pf-anim > *{animation:pf-in .24s var(--ease) both}
   .pf-anim > *:nth-child(2){animation-delay:.05s}
   .pf-anim > *:nth-child(3){animation-delay:.1s}
   .pf-anim > *:nth-child(4){animation-delay:.15s}
@@ -414,8 +422,8 @@
   body.pf-loading .pf-meta::before{content:"";display:block;width:240px;height:28px;border-radius:999px;background:var(--glass-2)}
 
   /* ---------------------------------------------------------- نوافذ التعديل وتأكيد الإيميل */
-  .agp-ed-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,5,8,.6);
-    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;transition:opacity .25s var(--ease)}
+  .agp-ed-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,5,8,.82);
+;opacity:0;transition:opacity .25s var(--ease)}
   .agp-ed-overlay.open{opacity:1}
   .agp-ed-sheet{direction:rtl;width:100%;max-width:460px;max-height:calc(100dvh - 32px);overflow:auto;border-radius:var(--r-xl);
     background:linear-gradient(165deg,rgba(40,30,62,.94),rgba(14,11,22,.96));border:1px solid var(--edge-hi);box-shadow:0 1px 0 rgba(255,255,255,.1) inset,0 40px 90px -30px rgba(0,0,0,.95);
@@ -455,9 +463,9 @@
   .agp-ed-actions{display:flex;gap:10px;margin-top:8px}
   .agp-ed-actions .agp-ed-btn{flex:1}
   .agp-ed-toast{position:fixed;top:84px;left:50%;transform:translateX(-50%);z-index:1100;max-width:calc(100vw - 32px);padding:12px 20px;border-radius:16px;font-size:calc(14px * var(--pf-fs));font-weight:700;
-    background:rgba(20,40,30,.85);border:1px solid rgba(126,224,166,.4);color:var(--mint);font-family:var(--font);text-align:center;
-    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 18px 40px -18px rgba(0,0,0,.8);animation:pf-in .35s var(--ease) both}
-  .agp-ed-toast.bad{background:rgba(48,18,26,.85);border-color:rgba(240,138,160,.4);color:var(--rose)}
+    background:rgba(16,34,25,.98);border:1px solid rgba(126,224,166,.4);color:var(--mint);font-family:var(--font);text-align:center;
+;box-shadow:0 18px 40px -18px rgba(0,0,0,.8);animation:pf-in .35s var(--ease) both}
+  .agp-ed-toast.bad{background:rgba(48,18,26,.98);border-color:rgba(240,138,160,.4);color:var(--rose)}
 
   /* ---------------------------------------------------------- طبقة الأحجام المدمجة
      كل شي أصغر: أقسام أقل ارتفاعاً، أزرار 38px، وقوائم صفوف بدل لوحات كبيرة */
@@ -610,7 +618,7 @@
   .pf-modebar{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .pf-modebar button{position:relative;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 14px;border-radius:var(--r-md);cursor:pointer;text-align:right;
     color:var(--ink-3);background:var(--glass-1);border:1px solid var(--edge);box-shadow:var(--lift-sm);
-    -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);transition:transform .2s var(--ease),border-color .3s,background .3s,color .3s,box-shadow .3s}
+;transition:transform .2s var(--ease),border-color .3s,background .3s,color .3s,box-shadow .3s}
   .pf-modebar button:hover{color:var(--ink);border-color:var(--edge-hi)}
   .pf-modebar button:active{transform:scale(.98)}
   .pf-modebar-ic{flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--edge)}
@@ -631,8 +639,8 @@
   /* كل الشاشة تتلوّن بالوضع: شارة بأعلى بطاقة الحساب، وحواف الأقسام، وحركة عند التبديل */
   .pf-panel,.pf-side,.pf-titlerow{border-color:rgba(var(--accent-rgb),.14)}
   .pf-side-label{color:rgba(var(--accent-rgb),.85)}
-  body.pf-switching .pf-content,body.pf-switching .pf-side{animation:pf-swap .6s var(--ease) both}
-  @keyframes pf-swap{0%{opacity:.25;transform:translateY(8px);filter:saturate(.4)}100%{opacity:1;transform:none;filter:none}}
+  body.pf-switching .pf-content{animation:pf-swap .3s var(--ease) both}
+  @keyframes pf-swap{0%{opacity:.25;transform:translateY(8px)}100%{opacity:1;transform:none}}
 
   /* المقتنيات: معاينة وصوت وحركة */
   .pf-item-art{position:relative}
@@ -789,7 +797,7 @@
   .pf-plats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
   .pf-plat{--pc:255,255,255;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:var(--r-lg);
     background:linear-gradient(165deg,rgba(var(--pc),.14),rgba(255,255,255,.02) 55%),var(--glass-1);border:1px solid rgba(var(--pc),.28);box-shadow:var(--lift-sm);
-    -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);transition:transform .25s var(--ease),border-color .25s}
+;transition:transform .25s var(--ease),border-color .25s}
   .pf-plat:hover{transform:translateY(-3px);border-color:rgba(var(--pc),.5)}
   .pf-plat::after{content:"";position:absolute;width:140px;height:140px;inset-inline-end:-50px;top:-60px;border-radius:50%;background:radial-gradient(closest-side,rgba(var(--pc),.22),transparent);pointer-events:none}
   .pf-plat-tiktok{--pc:254,44,85}
@@ -874,25 +882,13 @@
     .pf-side-ic{width:24px;height:24px;border-radius:7px}
     .pf-side-ic .pf-ic{width:13px;height:13px}
     .pf-side-count{min-width:18px;height:18px;line-height:18px;font-size:calc(10.5px * var(--pf-fs));padding:0 5px}
-    /* أسهم السحب: تلاشي بطرف الشريط + زر دائري، تظهر بس لو فيه أقسام بذاك الاتجاه */
-    .pf-nav-hint{position:absolute;top:0;bottom:0;z-index:3;width:56px;display:flex;align-items:center;padding:0 7px;border:0;cursor:pointer;color:#fff;
-      opacity:0;pointer-events:none;transition:opacity .25s var(--ease)}
-    .pf-nav-hint span{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;
-      background:rgba(var(--accent-rgb),.35);border:1px solid rgba(var(--accent-rgb),.7);box-shadow:0 4px 14px -4px rgba(var(--accent-rgb),.8)}
-    .pf-nav-hint svg{width:16px;height:16px}
-    .pf-nav-more{left:0;justify-content:flex-start;border-radius:14px 0 0 14px;background:linear-gradient(to right,rgba(10,8,17,.98) 45%,rgba(10,8,17,0))}
-    .pf-nav-back{right:0;justify-content:flex-end;border-radius:0 14px 14px 0;background:linear-gradient(to left,rgba(10,8,17,.98) 45%,rgba(10,8,17,0))}
-    .pf-side.can-more .pf-nav-more,.pf-side.can-back .pf-nav-back{opacity:1;pointer-events:auto}
-    .pf-side.can-more .pf-nav-more span{animation:pf-nudge 1.6s ease-in-out infinite}
-    @keyframes pf-nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(-4px)}}
-    @media (prefers-reduced-motion:reduce){.pf-side.can-more .pf-nav-more span{animation:none}}
   }
   @media (max-width:700px){
     :root{--top-h:54px;--pad:13px;--ctl:36px;--ctl-sm:30px}
     body{font-size:calc(13.5px * var(--pf-fs))}
     /* الجوال: نخفف البلور للأداء ونعوّضه بتعبئة أعتم */
-    .pf-modebar button,.pf-plat,.pf-side{-webkit-backdrop-filter:none;backdrop-filter:none}
-    .pf-panel,.pf-tool,.pf-lock,.pf-titlerow{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(160deg,rgba(20,15,32,.92),rgba(9,7,15,.95))}
+    .pf-modebar button,.pf-plat,.pf-side{}
+    .pf-panel,.pf-tool,.pf-lock,.pf-titlerow{;background:linear-gradient(160deg,rgba(20,15,32,.92),rgba(9,7,15,.95))}
     .pf-top{padding:0 12px}
     .pf-brand img{height:28px}
     .pf-brand-sep,.pf-brand-t{display:none}
@@ -911,8 +907,8 @@
     .pf-meta > span:not(.pf-pill),.pf-meta-btn,.pf-meta .pf-pill,.pf-meta > .pf-tt-badge{height:22px;padding:0 8px;font-size:calc(11px * var(--pf-fs));gap:4px}
     .pf-meta > a.pf-coin-chip{height:22px;padding:0 8px 0 3px;font-size:calc(11px * var(--pf-fs));gap:4px}
     .pf-coin-chip-ic{width:16px;height:16px}
-    .pf-meta > span:not(.pf-pill):nth-child(3){display:none} /* تاريخ الانضمام موجود بـ«حسابي» */
-    .pf-tt-badge img{width:13px;height:13px}
+    .pf-tt-badge img{width:14px;height:14px}
+    .pf-tt-seal svg{width:14px;height:14px}
     .pf-titlerow-end{width:100%;flex-direction:row;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap}
     .pf-mode{padding:3px;border-radius:12px}
     .pf-mode::before{top:3px;bottom:3px;right:3px;width:calc(50% - 3px);border-radius:9px}
@@ -997,7 +993,7 @@
   /* «مجتمعي»: الشات والأصدقاء */
   .pf-menu-anchor{position:relative;display:inline-flex;flex:none}
   .pf-menu{position:fixed;z-index:1000;max-height:70vh;overflow-y:auto;min-width:180px;padding:6px;border-radius:14px;display:flex;flex-direction:column;gap:2px;
-    background:rgba(18,12,26,.97);border:1px solid var(--edge-hi);box-shadow:0 24px 50px -16px rgba(0,0,0,.9);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+    background:rgba(18,12,26,.97);border:1px solid var(--edge-hi);box-shadow:0 24px 50px -16px rgba(0,0,0,.9)}
   .pf-menu button{height:34px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:var(--ink);font:inherit;font-size:calc(13.5px * var(--pf-fs));font-weight:700;text-align:start;cursor:pointer;white-space:nowrap}
   .pf-menu button:hover,.pf-menu button:focus-visible{background:rgba(255,255,255,.07);outline:none}
   .pf-menu button.danger{color:#ff8a9a}
@@ -1205,7 +1201,10 @@
     .pf-side-ic .pf-ic{width:17px;height:17px}
     .pf-side-txt{flex:none;overflow:visible;font-size:12px;line-height:1.3}
     .pf-side-count,.pf-side-dot,.pf-side-lock{position:absolute;top:3px;inset-inline-start:calc(50% + 9px);margin:0}
-    .pf-nav-hint{display:none}   /* سحب مخفي: بدون أسهم ولا شريط تمرير */
+    .pf-side{transform:translateZ(0)}
+    #pfSideNav{-webkit-overflow-scrolling:touch;touch-action:pan-x}
+    .pf-side-item{transition:none}
+    body .pf-ch-ed .le-bar{bottom:calc(76px + env(safe-area-inset-bottom))}
   }
   @media (min-width:600px) and (max-width:899px){
     .pf-side-item{min-width:84px;padding-inline:10px}
@@ -1216,6 +1215,12 @@
     .pf-nav{gap:2px}
     .pf-nav a{padding:0 11px}
   }
+  /* سلاسة اللمس، ورسم بطاقات المقتنيات لما توصلها بس */
+  a,button,[role="button"]{touch-action:manipulation}
+  .pf-items > .pf-item{content-visibility:auto;contain-intrinsic-size:auto 230px}
+  /* الأجهزة الضعيفة */
+  .pf-lite *,.pf-lite *::before,.pf-lite *::after{animation:none !important;transition:none !important}
+  .pf-lite .pf-panel,.pf-lite .pf-tool,.pf-lite .pf-lock,.pf-lite .pf-titlerow,.pf-lite .pf-plat,.pf-lite .pf-modebar button,.pf-lite .pf-side{box-shadow:none !important}
 </style>
 </head>
 <body class="pf-loading" data-pf-mode="player">
@@ -1285,18 +1290,8 @@
 
 <script src="auth/auth-client.js"></script>
 <script src="js/agp-frame-picker.js"></script>
-<script src="js/agp-stream-stats.js"></script>
-<script src="js/agp-profile-card.js"></script>
 <!-- التحكم عن بعد: نافذة الستريمر (المفتاح العام + المتحكمين)، وزر «لوحة التحكم» للمتحكم — تحتاج نواة AGP فقط -->
-<script src="js/agp-core.js"></script>
-<script src="js/agp-player-card.js"></script>
-<script src="js/agp-entrance.js"></script>
 <!-- معاينة بطاقات الإقصاء والفوز بشكلها بالألعاب، مع صوت البطاقة -->
-<script src="js/agp-elim-card.js"></script>
-<script src="js/agp-win-card.js"></script>
-<script src="js/agp-remote-control.js"></script>
-<script src="games/mafia/mafia-looks.js"></script>
-<script src="js/agp-look-editor.js"></script>
 <script src="js/agp-premium-id.js"></script>
 <script src="js/agp-profile-page.js"></script>
 </body>
