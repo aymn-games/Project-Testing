@@ -14,6 +14,12 @@
 <script src="../../js/agp-stream-overlay.js"></script>
 <script src="../../js/agp-live-presence.js" data-game="color-match"></script>
 <link rel="stylesheet" href="cm-host.css">
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="../../js/agp-settings-theme.js"></script>
+<script>try { if (!localStorage.getItem('agp-theme')) throw 0; } catch (e) { document.documentElement.setAttribute('data-agps-theme', 'dark'); }</script>
+<script src="../../js/agp-screens.js"></script>
 <script src="cm-net.js"></script>
 <script src="cm-sfx.js"></script>
 <!-- بطاقات الإطارات والدخوليات باللوبي (نفس «برا السالفة»): agp-player-card + agp-entrance -->
@@ -375,7 +381,7 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
     // ---------------------------------------------------------------- المرسم ثلاثي الأبعاد (لو فشل، اللعبة تكمل بالواجهة العادية)
     try {
         import('./cm-scene.js').then(function (mod) {
-            try { S.stage3d = mod.createStage($('stage'), function () { return { G: S.G, room: S.room, side: sidePanel() }; }, { gfx: new URLSearchParams(location.search).get('gfx') || 'auto' }); document.body.classList.add('has3d'); }
+            try { S.stage3d = mod.createStage($('stage'), function () { return { G: S.G, room: S.room, side: sidePanel() }; }, { gfx: new URLSearchParams(location.search).get('gfx') || (NET.setup() || {}).gfx || 'auto' }); document.body.classList.add('has3d'); }
             catch (e) { no3d(e); }
         }).catch(no3d);
     } catch (e) { no3d(e); }
@@ -430,6 +436,7 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
         $('play').classList.toggle('hide', !inGame);
         $('setBtn').classList.toggle('hide', inGame);   // الإعدادات من اللوبي بس (مثل «برا السالفة»)
         if (inGame) renderPlay(); else { hideWin(); renderLobby(); }
+        syncULob();
     }
 
     // ---------------------------------------------------------------- اللوبي
@@ -499,6 +506,25 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
         var ok = list.length >= 1;
         $('startBtn').disabled = !ok;
         $('startTxt').textContent = ok ? (R.matches ? 'ابدأ جولة جديدة' : 'ابدأ المباراة') : 'بانتظار اللاعبين';
+    }
+    // ---- لوبي الباركود الموحّد (js/agp-screens.js) فوق اللوبي القديم؛ المنطق كله على عناصره ----
+    var ULOB = null, ulobKey = '';
+    function syncULob() {
+        var SC = window.AGPScreens, R = S.room; if (!SC || !R || !S.code) return;
+        var on = !$('lobby').classList.contains('hide');
+        if (!ULOB) { ULOB = SC.mountLobby({ title: 'طابق اللون', max: String(R.settings.maxPlayers), startLabel: 'ابدأ المباراة',
+            join: { code: S.code, url: location.origin + '/', link: function () { return joinUrl(); } },
+            onStart: function () { $('startBtn').click(); },
+            onKick: function (id) { net.send({ t: 'kick', id: id }); },
+            onExit: function () { SC.askExit('ترجع للإعدادات؟', function () { $('setBtn').click(); }); } });
+            ULOB.root.style.zIndex = '60'; }   // فوق هيدر اللعبة
+        ULOB.show(on); if (!on) return;
+        var key = S.code + '|' + R.settings.maxPlayers + '|' + R.players.map(function (p) { return p.id + p.name + (p.av ? p.av.length : 0) + (hasFrame(p) ? p.frame.imageFilename : ''); }).join(',');
+        if (key !== ulobKey) { ulobKey = key; ULOB.setJoin(S.code, location.origin + '/'); ULOB.setMax(String(R.settings.maxPlayers));
+            ULOB.render(R.players.map(function (p) { return { id: p.id, name: p.name, avatar: picUrl(p), frame: hasFrame(p) ? p.frame : null }; })); }
+        ULOB.setStart(!$('startBtn').disabled);
+        var sb = ULOB.root.querySelector('.agps-start');   // «ابدأ جولة جديدة» بعد أول مباراة (نص الزر قبل أيقونته)
+        if (sb && sb.firstChild && sb.firstChild.nodeType === 3) sb.firstChild.nodeValue = R.matches ? 'ابدأ جولة جديدة' : 'ابدأ المباراة';
     }
     addEventListener('resize', function () { if (S.room && !S.room.started) renderLobby(); });
     $('roster').addEventListener('click', function (e) { var b = e.target.closest('[data-kick]'); if (b) net.send({ t: 'kick', id: b.getAttribute('data-kick') }); });

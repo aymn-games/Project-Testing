@@ -48,6 +48,7 @@
         function shut() { d.classList.add('out'); removeEventListener('keydown', key); setTimeout(function () { d.remove(); }, 260); if (back && back.focus) back.focus({ preventScroll: true }); }
         function key(e) { if (e.key === 'Escape') shut(); }
         d.onclick = function (e) { if (e.target === d || e.target.closest('.n')) shut(); else if (e.target.closest('.y')) go(); };
+        d.style.zIndex = '2147482000';   // فوق أي لوبي/فوز مرفوع فوق هيدر لعبته (9000–100000)
         addEventListener('keydown', key); document.body.appendChild(d); d.querySelector('.n').focus({ preventScroll: true });
     }
 
