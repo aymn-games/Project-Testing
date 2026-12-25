@@ -307,7 +307,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             fallbackBg: '#160a33',
             fallbackColor: '#f6cf8a'
         },
-        // عزوز الزعيم — منح محدود. 490×485. «عزوز» مطبوعة باللوح، فـprintedName
+        // عزوز الثاني — منح محدود. 490×485. «عزوز» مطبوعة باللوح، فـprintedName
         // يخفي اسم الفايز فوقها (يبقى كـtitle)، وما فيه كرت سفلي للأسطر.
         'azooz-boss': {
             image: 'win-card-azooz-boss.png',
@@ -319,7 +319,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             maxLines: 0,
             printedName: true,
             fallbackBg: '#111216',
-            fallbackColor: '#ffffff'
+            fallbackColor: '#ffffff',
+            sound: 'win-card-azooz-boss.mp3'                   // من صاحب المشروع، 10.9 ثانية بمستوى 40%
         },
         // حتحت — منح محدود. تصميم تحت البحر (فارس + «حتحت» فوق الحلقة، الحلقة
         // ظاهرة كاملة)، الأصل JPG 1184×1680: فُرّغت الفتحة الداكنة داخل الحلقة
