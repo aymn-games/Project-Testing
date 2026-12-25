@@ -105,46 +105,16 @@ applyZoom(); addEventListener('resize', applyZoom);
 const pickOne = a => a[Math.floor(Math.random() * a.length)];
 function banner(html, ms = 2600) { const el = $('#banner'); el.innerHTML = html; el.classList.add('in'); clearTimeout(banner.t); banner.t = setTimeout(() => el.classList.remove('in'), ms); }
 function updateCount() { $('#count').textContent = G.phase === 'lobby' ? G.players.length : G.alive.length; $('#countLbl').textContent = G.phase === 'lobby' ? 'بالسوق' : 'باقين'; }
-// لوبي الدخول — نفس روليت الإقصاء (games/elimination-roulette/lobby.html + er-platform.js frameCard):
-// 5 بطاقات بالصف (2 بالجوال)، ارتفاع الصف 54 (78 لو فيه إطار)، صاحب الإطار ببطاقة الإطار المشتركة
-// (js/agp-player-card.js) بعرض خانته، والباقي كبسولة صورة + اسم. وكل بطاقة فيها × لإقصاء اللاعب.
-const KICK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>';
-const FRAME_W_RATIO = 4.96, X_SIZE = 24; // نفس er-platform.js
-const PCard = () => window.AymanGamesPlatform && window.AymanGamesPlatform.playerCard;
-const hasFrame = p => !!(PCard() && p.frame && p.frame.imageFilename);
-const kickBtn = p => `<button class="kick" type="button" data-kick="${esc(p.id)}" aria-label="إقصاء ${esc(p.name)}">${KICK_SVG}</button>`;
-function lobbyCard(p) {
-    if (hasFrame(p)) return `<div class="lcell"><div class="fw" data-fid="${esc(p.id)}"></div></div>`;
-    return `<div class="lcell"><div class="pl">${avatarHtml(p)}<span class="ln">${esc(p.name)}</span>${kickBtn(p)}</div></div>`;
-}
-// بطاقة الإطار تنرسم بعد ما نعرف عرض خانتها، وزر × يجي على طرف لوح الاسم
-function fillFramed(list) {
-    list.querySelectorAll('.fw[data-fid]').forEach(box => {
-        const p = G.players.find(x => String(x.id) === box.dataset.fid), w = Math.floor(box.clientWidth); if (!p || !w) return;
-        box.innerHTML = PCard().renderHtml({ id: p.id, name: p.name, avatarUrl: p.avatar || (G.scene && G.scene.portrait(p.id)) || null, frame: p.frame },
-            { showFrame: true, basePath: '../../', size: Math.max(20, Math.floor(w / FRAME_W_RATIO)) }) + kickBtn(p);
-        const plate = box.querySelector('[data-agp-pcard-name="1"]'), x = box.querySelector('.kick');
-        if (plate) { const ph = plate.clientHeight; if (ph) { plate.style.fontSize = Math.max(9, Math.min(14, Math.round(ph * .65))) + 'px'; plate.style.lineHeight = '1.2'; }
-            plate.style.width = `calc(${plate.style.width} - ${X_SIZE}px)`;
-            const b = box.getBoundingClientRect(), r = plate.getBoundingClientRect();
-            x.style.left = Math.round(r.right - b.left) + 'px'; x.style.top = Math.round(r.top - b.top + r.height / 2 - X_SIZE / 2) + 'px'; }
-        else { x.style.left = '0px'; x.style.top = '0px'; }
-    });
-    PCard() && PCard().fitAllNames(list);
-}
+// لوبي الدخول وشاشة الفوز: الشاشات الموحّدة (js/agp-screens.js — نفس روليت الإقصاء، docs/SETTINGS_LOBBY_STYLE.md)
+const SCR = window.AGPScreens; let LOB = null, WIN = null;
 function kickPlayer(id) {
     if (G.phase !== 'lobby') return;
     G.players = G.players.filter(p => String(p.id) !== String(id)); G.scene && G.scene.setPlayers(G.players); renderLobby();
 }
-function showLobby(on) { $('#lobby').classList.toggle('hide', !on); document.body.classList.toggle('inlobby', !!on); }
+function showLobby(on) { if (LOB) LOB.show(!!on); document.body.classList.toggle('inlobby', !!on); }
 function renderLobby() {
-    const list = $('#roster'), framed = G.players.some(hasFrame), narrow = innerWidth < 720;
-    list.style.setProperty('--cols', narrow ? 'repeat(2,minmax(0,1fr))' : 'repeat(5,minmax(0,1fr))');
-    list.style.setProperty('--rowH', framed ? '78px' : '54px'); list.style.setProperty('--gap', framed ? '6px 10px' : '10px');
-    list.innerHTML = G.players.length ? G.players.map(lobbyCard).join('') : '<div class="lempty">بانتظار انضمام اللاعبين…</div>';
-    if (framed) fillFramed(list);
-    $('#lobbyCount').textContent = G.players.length;
-    $('#startBtn').disabled = G.players.length < 2; if ($('#rules').classList.contains('in')) updateRulesCount(); $('#lobbyMax').textContent = G.settings.maxPlayers; updateCount();
+    if (LOB) { LOB.render(G.players); LOB.setMax(G.settings.maxPlayers); LOB.setStart(G.players.length >= 2); }
+    if ($('#rules').classList.contains('in')) updateRulesCount(); updateCount();
 }
 
 // ---------- اللاعبين (الحد الأقصى ومن يمكنه الانضمام من الإعدادات)
@@ -415,34 +385,15 @@ function feed(p, losers, secs) { const box = $('#feed'), row = document.createEl
     row.innerHTML = avatarHtml(p, 'sm') + '<span class="fx">☆</span><b class="w"></b><em>أسقط</em><b class="l"></b><span class="ft"></span>';
     row.querySelector('.w').textContent = p.name; row.querySelector('.l').textContent = losers.map(x => x.name).join(' و'); row.querySelector('.ft').textContent = secs;
     box.appendChild(row); while (box.children.length > 8) box.firstChild.remove(); box.classList.add('in'); SFX.stamp(); }
-// ---------- شاشة الفوز — نفس روليت الإقصاء: بطاقة الفوز المملوكة (js/agp-win-card.js) لو الفائز يملكها،
-// وإلا بطاقة الفائز (تاج + WINNER + صورته + اسمه + نقاطه). والأزرار: الخروج / مباراة جديدة / إعادة بنفس اللاعبين
-const CROWN_SVG = '<svg width="60" height="40" viewBox="0 0 60 40"><polygon points="6,36 4,15 15,25 30,5 45,25 56,15 54,36" stroke-width="1.5"/><circle cx="6" cy="13" r="4" stroke-width="1.5"/><circle cx="30" cy="4" r="4.5" stroke-width="1.5"/><circle cx="54" cy="13" r="4" stroke-width="1.5"/><rect x="6" y="32" width="48" height="6" rx="1.5" stroke-width="1.5"/></svg>';
-function ptsLine() { const v = G.pts; return v === 'pending' ? 'جارٍ احتساب النقاط' : typeof v === 'number' ? `+${v} نقطة` : 'النقاط للحسابات الموثّقة في الموقع'; }
-function renderChamp() {
-    const p = G.champ; if (!p) return;
-    const W = window.AymanGamesPlatform && window.AymanGamesPlatform.winCard, n = G.players.length, place = `المركز الأول من ${n} لاعب`;
-    const owned = { name: p.name, avatarUrl: p.avatar || null, winCard: p.winCard || null };
-    if (W && p.winCard && W.canShow(owned)) { $('#champCard').innerHTML = `<div class="owc">${W.renderHtml(owned, [ptsLine(), place, 'بلدة الكاوبوي'], { pop: false })}</div>`; return; }
-    const pts = typeof G.pts === 'number' ? [`+${G.pts}`, 'نقطة'] : [G.pts === 'pending' ? '…' : '🏆', ptsLine()];
-    $('#champCard').innerHTML = `<div class="tw"><div class="crown">${CROWN_SVG}</div><div class="tcard"><div class="shine"></div><div class="in">
-        <span class="wl">WINNER</span>${avatarHtml(p)}<span class="wn">${esc(p.name)}</span><span class="wx">${place}</span>
-        <div class="wp"><b>${pts[0]}<small>${esc(pts[1])}</small></b></div></div></div></div>`;
-}
+// ---------- شاشة الفوز الموحّدة (SCR.mountWin): MVP ← حلقة الفائز أو بطاقة فوزه من المتجر ← الأزرار
 async function crown(p) {
     document.body.classList.remove('match'); document.body.classList.add('champ'); G.phase = 'champ'; G.scene.champion(p.id); bars('');
     G.champ = p; G.pts = null; SFX.bell(); SFX.victory();
     // نقاط المنصة (قاعدة إلزامية لكل لعبة) — بدون أثر بصفحة التجربة لأن ما فيه حساب
-    const real = G.players.filter(x => String(x.id).indexOf('tiktok:') === 0), A = window.AGPAuth;
-    if (real.length && A && typeof A.reportMatchPoints === 'function') {
-        G.pts = 'pending';
-        try { A.reportMatchPoints({ players: real.map(x => ({ id: x.id, name: x.name })), winnerIds: [p.id], teamGame: false, durationMs: Date.now() - G.startedAt }).then(res => {
-            if (G.champ !== p) return; const u = String(p.id).indexOf('tiktok:') === 0 ? String(p.id).slice(7) : p.name;
-            const aw = res && res.success && Array.isArray(res.awarded) ? res.awarded.find(a => a.tiktokUsername === u) : null; G.pts = aw ? aw.added : null; renderChamp(); }, () => { G.pts = null; renderChamp(); }); } catch (e) { G.pts = null; }
-    }
-    renderChamp(); await sleep(1600); if (G.champ === p) $('#champ').classList.add('in');
+    SCR.reportPoints(G.players, [p.id], G.startedAt, false, v => { if (G.champ !== p) return; G.pts = v; if (WIN && WIN.isOpen()) WIN.setPoints(v); });
+    await sleep(1600); if (G.champ === p && WIN) WIN.show({ player: p, alt: G.scene.portrait ? G.scene.portrait(p.id) : null, total: G.players.length, points: G.pts });
 }
-function closeChamp() { $('#champ').classList.remove('in'); document.body.classList.remove('champ'); G.champ = null; }
+function closeChamp() { if (WIN) WIN.hide(); document.body.classList.remove('champ'); G.champ = null; }
 // إعادة بنفس اللاعبين: نفس اللاعبين يبدأون من جديد (تبويب الشرح ← القرعة)
 async function replay() {
     closeChamp(); G.phase = 'lobby'; bars(''); grade(''); G.scene.setPlayers([]); G.scene.lobby(); G.scene.setPlayers(G.players); renderLobby();
@@ -470,7 +421,7 @@ function hookStream() {
 // ---------- تشغيل
 (async function boot() {
     let scene = null;
-    document.body.classList.add('gfx-' + (G.settings.quality || 'mid')); // «ضعيفة» تشيل كمان مؤثرات الصفحة الثقيلة (CSS)
+    document.body.classList.add('gfx-' + ['low', 'low', 'mid', 'high'][window.AGPGfx ? AGPGfx.tierOf(G.settings.quality) : 2]); // «ضعيفة» تشيل كمان مؤثرات الصفحة الثقيلة (CSS)
     try { scene = await mountDuel($('#stage'), { quality: G.settings.quality, onEvent: (e, d, dur) => {
         const many = G.active && G.active.length > 1; // كل المبارزات سوا: بدون وميض الشاشة عشان ما تومض كثير
         if (e === 'bang') { SFX.bang(); if (!many) flash('#fff8e0', 140); }
@@ -500,12 +451,14 @@ function hookStream() {
     if (!scene) { $('#fallback').hidden = false; return; }
     G.scene = scene; G.phase = 'lobby';
     const demo = !window.CDPlatform || window.CDPlatform.demo; // وضع التجربة (?demo=1): بوتات + لوحة التجربة
-    G.bots = demo; if (demo) { for (let i = 0; i < 8; i++) addBot(); $('#demo').hidden = false; } else $('#addBot').hidden = true;
-    $('#kwWord').textContent = G.settings.keyword || 'دخول';
-    $('#roster').addEventListener('click', e => { const b = e.target.closest('[data-kick]'); if (b) kickPlayer(b.dataset.kick); });
+    G.bots = demo; if (demo) { for (let i = 0; i < 8; i++) addBot(); $('#demo').hidden = false; }
+    const LIB = window.CDPlatform ? CDPlatform.libraryUrl : '../../games.html', leave = () => SCR.askExit('بترجع لمكتبة الألعاب', () => { location.href = LIB; });
+    LOB = SCR.mountLobby({ title: 'بلدة الكاوبوي', keyword: G.settings.keyword || 'دخول', max: G.settings.maxPlayers, startLabel: 'ابدأ المواجهات',
+        alt: p => G.scene.portrait ? G.scene.portrait(p.id) : null, onKick: kickPlayer, onStart: openRules, onExit: leave });
+    WIN = SCR.mountWin({ game: 'بلدة الكاوبوي', onAgain: replay, onNew: newMatch, onExit: () => { location.href = LIB; } });
     showLobby(true); addEventListener('resize', () => { if (G.phase === 'lobby') renderLobby(); });
     $('#loading').classList.add('hide');
-    $('#startBtn').onclick = openRules; $('#rulesGo').onclick = startMatch; $('#addBot').onclick = addBot; $('#againBtn').onclick = replay; $('#newBtn').onclick = newMatch; $('#exitBtn').onclick = () => { location.href = window.CDPlatform ? CDPlatform.libraryUrl : '../../games.html'; };
+    $('#rulesGo').onclick = startMatch;
     // لوحة التجربة: اكتب بدال أي راعي من أول مبارزة نشطة
     const send = (slot, inp) => { const d = G.active && (G.active.find(x => !x.done) || G.active[0]), p = d && (slot ? d.b : d.a); if (!p || !inp.value.trim()) return; answer(p.id, inp.value.trim()); inp.value = ''; };
     [['#inA', 0], ['#inB', 1]].forEach(([s, i]) => { const inp = $(s); inp.addEventListener('keydown', e => { if (e.key === 'Enter') send(i, inp); }); inp.nextElementSibling.onclick = () => send(i, inp); });
@@ -583,7 +536,7 @@ function attachRemote() {
                 if (k === 'keyword' && !String(v).trim()) return 'اكتب كلمة الدخول';
                 if (k === 'maxPlayers' && v < G.players.length) return 'فيه ' + G.players.length + ' لاعب باللوبي — ما يصير الحد أقل';
                 G.settings[k] = v; G.settings = Object.assign(G.settings, CDSettings.save(G.settings));
-                if (k === 'keyword') $('#kwWord').textContent = G.settings.keyword;
+                if (k === 'keyword' && LOB) LOB.setKeyword(G.settings.keyword);
                 if (k === 'sound') $('#hVol').hidden = !v;
                 if (k === 'trick' && $('#rules').classList.contains('in')) renderRules();
                 renderLobby();

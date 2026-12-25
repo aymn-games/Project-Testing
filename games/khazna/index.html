@@ -25,6 +25,12 @@
 <script src="../../js/agp-player-card.js"></script>
 <script src="../../js/agp-entrance.js"></script>
 <script src="../../js/agp-win-card.js"></script>
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="../../js/agp-settings-theme.js"></script>
+<script>try { if (!localStorage.getItem('agp-theme')) throw 0; } catch (e) { document.documentElement.setAttribute('data-agps-theme', 'dark'); }</script>
+<script src="../../js/agp-screens.js"></script>
 <script src="khazna-platform.js"></script>
 <script src="./support.js"></script>
     <script src="../../js/agp-apple-emoji.js"></script>
@@ -674,6 +680,26 @@ class Component extends DCLogic {
     reel:[], reelIdx:1, reelAnim:false, reelDur:0, spinning:false, settled:false, fly:false, phase:'pre', clocks:[12,9,7], answers:{}, order:[], decided:false, outcome:null,
     help:false, rules:false, drawer:false, dTab:0, q:'', filt:'all', mini:false, miniNew:[], confirm:null, pts:'pending', ansTime:30, roundTime:0, left:0 };
   // ---------- المنصة: الاتصال بالبث والشات ----------
+  // لوبي روليت الإقصاء وشاشة الفوز الموحّدين (js/agp-screens.js) فوق شاشات القالب؛ المنطق كله نفس دوال المكوّن.
+  // «ما فيه فائز» (كل اللاعبين طلعوا) تبقى شاشة القالب.
+  componentDidUpdate(){ this.syncScr(); }
+  syncScr(){ const SC=window.AGPScreens; if(!SC) return; const s=this.state;
+    const lobOn=s.screen==='lobby'&&!s.intro;
+    if(lobOn&&!this.LOB){ this.LOB=SC.mountLobby({ title:'الخزنة', keyword:s.keyword, max:'∞', startLabel:'ابدأ المباراة',
+      onStart:()=>this.closeLobby(),
+      onKick:id=>this.setState(x=>({players:x.players.filter(p=>p.id!==id)})),
+      onExit:()=>SC.askExit('ترجع للإعدادات وتنحذف قائمة اللاعبين؟',()=>this.setState({screen:'setup',players:[]})) }); this.LOB.root.style.zIndex='60'; }
+    if(this.LOB){ this.LOB.show(lobOn);
+      if(lobOn){ this.LOB.setKeyword(s.keyword); const key=s.keyword+'|'+s.players.map(p=>p.id+(p.avatar||'')+(p.frame?p.frame.imageFilename:'')).join(',');
+        if(this._lk!==key){ this._lk=key; this.LOB.render(s.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar||null,frame:p.frame||null}))); }
+        this.LOB.setStart(s.players.length>0); } else this._lk=null; }
+    const W=s.screen==='winner'&&s.winId?s.players.find(p=>p.id===s.winId):null;
+    if(W&&!this.WIN){ this.WIN=SC.mountWin({ game:'الخزنة', onAgain:()=>this.replaySame(), onNew:()=>this.newMatch(), onExit:()=>this.leave() }); }
+    if(!this.WIN) return;
+    if(!W){ if(this.WIN.isOpen()) this.WIN.hide(); this._wk=null; return; }
+    const key=(s.winRun||0)+':'+W.id;
+    if(this._wk!==key){ this._wk=key; this._wp=s.pts; this.WIN.show({ player:{id:W.id,name:W.name,avatar:W.avatar||null,winCard:W.winCard||null}, total:s.players.length, points:s.pts }); }
+    else if(this._wp!==s.pts){ this._wp=s.pts; this.WIN.setPoints(s.pts); } }
   componentDidMount(){ KZ_SHARED.watch(()=>({keyword:this.state.keyword}),p=>this.setState({keyword:p.keyword})); this.fit=()=>this.setState({scale:Math.min(innerWidth/1920,innerHeight/1080)}); this.fit(); addEventListener('resize',this.fit);
     this.refreshLive=()=>this.setState({liveRun:(this.state.liveRun||0)+1}); addEventListener('storage',this.refreshLive); addEventListener('agp:stream-connected',this.refreshLive);
     this.unsub=KZ.onComment(p=>this.chatIn(p)); this.unsubSt=KZ.onStatus((st,msg)=>this.onStatus(st,msg)); this.attachRemote(); }
@@ -698,7 +724,11 @@ class Component extends DCLogic {
     RC.attach({game:'khazna',page:'الخزنة',connect:()=>KZ.connect(),board,
       status:()=>{ const s=S(); return s.screen==='lobby'?'باللوبي '+s.players.length+' · كلمة الدخول «'+s.keyword+'»':s.screen==='setup'?(this.saved()?'🟢 متصل بالبث':'🔴 غير متصل بالبث — الستريمر يبدأ البث ونتصل تلقائياً'):''; },
       commands:[
-        {names:['ابدأ','ابدا'],label:'ابدأ — افتح اللوبي',tone:'primary',icon:'▶',when:on('setup'),run:()=>{ this.connect(); const s=S(); return s.err?{ok:false,msg:s.err}:s.pop==='error'?{ok:false,msg:s.popErr}:'جارٍ فتح اللوبي'; }},
+        {names:['ابدأ','ابدا'],label:'ابدأ — افتح اللوبي',tone:'primary',icon:'▶',when:on('setup'),run:()=>{
+          // setState هنا ما يتطبّق على طول (React 18)، فنفحص نفس شروط connect قبلها بدل ما نقرا الخطأ من الحالة القديمة
+          if(!String(this.state.keyword||'').trim()) return {ok:false,msg:'لازم تكتب الكلمة المفتاحية'};
+          if(!this.saved()) return {ok:false,msg:'لازم تكون في بث مباشر عشان نقدر نتصل'};
+          this.connect(); return 'جارٍ الاتصال بالبث وفتح اللوبي'; }},
         {names:['ابدأ المباراة'],label:'ابدأ المباراة',tone:'primary',icon:'▶',when:()=>S().screen==='lobby'&&!S().intro,run:()=>{ if(!S().players.length) return {ok:false,msg:'ما فيه لاعبين باللوبي'}; this.closeLobby(); return 'بدأت المباراة'; }},
         {names:['يلا','ابدأ الجولة'],label:'يلا نبدأ',desc:'يقفل الشرح ويفتح العجلة',tone:'primary',icon:'▶',when:()=>!!S().intro,run:()=>{ this.introStart(); return 'العجلة جاهزة'; }},
         {names:['طرد','اطرد'],args:'<اسم>',label:'طرد لاعب',tone:'danger',when:()=>S().screen==='lobby'&&S().players.length>0,pick:()=>S().players.map(p=>p.name),run:arg=>{ const p=find(arg,S().players); if(!p) return {ok:false,msg:'ما لقيت هاللاعب'}; this.setState(x=>({players:x.players.filter(y=>y.id!==p.id)})); return 'انطرد '+p.name; }},

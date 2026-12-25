@@ -3,7 +3,7 @@
  *
  *  - فوق: شارات الفئات الخمس الحقيقية (js/agp-premium-id.js) بلمعانها وحركتها، والفردي بالنص أكبر.
  *  - تحت: وش هو الآيدي المميز، وين يطلع (البروفايل، التوب، بطاقة البث، صورة البروفايل)،
- *    وزرين: «احصل على آيديك» (المتجر store.html) و«عندي كود» (redeem.html)، و✕ للإغلاق.
+ *    وزرين: «احصل على آيديك» (المتجر frames.html#ids) و«عندي كود» (redeem.html)، و✕ للإغلاق.
  *  - مرة وحدة لكل مستخدم للأبد: localStorage 'agp:notice:<KEY>:<user id|guest>' (اللي شافها زائر
  *    ما تطلع له بعد ما يسجّل دخول)، ومسجّل الدخول ينحفظ بحسابه بالسيرفر (GET/POST /api/notices/seen —
  *    backend/notices/seen-notices.js) فما تطلع له بأي جهاز ثاني.
@@ -16,7 +16,7 @@
     'use strict';
 
     var NOTICE_KEY = 'premium-id-launch-2026-12';
-    var STORE_URL = 'store.html';
+    var STORE_URL = 'frames.html#ids';
     var REDEEM_URL = 'redeem.html';
     var FONT = '"Readex Pro","IBM Plex Sans Arabic",system-ui,sans-serif';
     var A = window.AGPAuth;
@@ -160,7 +160,7 @@
         var tries = 0;
         (function check() {
             if (window.__agpNoticesDismissed) return;
-            if (document.querySelector('.agp-sn-bg, .agp-ln-bg, .agp-sr-bg, .agp-cn-bg, .agp-pa-bg, .agp-chn-bg, .agp-un-bg')) { if (++tries < 1200) setTimeout(check, 500); return; }
+            if (document.querySelector('.agp-sn-bg, .agp-ln-bg, .agp-sr-bg, .agp-cn-bg, .agp-pa-bg, .agp-chn-bg, .agp-un-bg, .agp-ngt')) { if (++tries < 1200) setTimeout(check, 500); return; }
             fn();
         }());
     }

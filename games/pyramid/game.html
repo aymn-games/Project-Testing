@@ -25,6 +25,12 @@
 <script src="../../js/agp-win-card.js"></script>
 <script src="../../js/agp-entrance.js"></script>
 <script src="pyr-platform.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
+<script src="../../js/agp-settings-theme.js"></script>
+<script src="../../js/agp-screens.js"></script>
+<script>try { if (!localStorage.getItem('agp-theme')) throw 0; } catch (e) { document.documentElement.setAttribute('data-agps-theme', 'dark'); }</script>
 <style>
 /* هوية ألعاب أيمن بألوان روليت الإقصاء: بنفسجي #7a9392/#849c9a على أسود بنفسجي، مع سماوي وذهبي للفائز */
 :root{--accent:#7a9392;--accent2:#bcd0cc;--violet:#849c9a;--cyan:#b8cdc9;--gold:#dcd0bd;--bg:#2d4c4d;--glass:rgba(41,72,73,.72);--line:rgba(169,190,187,.16);--muted:#94aba9;--agp-accent:#7a9392;--z:1}
@@ -115,39 +121,6 @@ body.picking #hints{opacity:1;transform:translate(-50%,0)}
 #qToast.in{opacity:1;transform:none}
 
 /* ---- لوبي الدخول + تبويب الشرح + شاشة الفوز: نفس قالب بلدة الكاوبوي/روليت الإقصاء بالبنفسجي ---- */
-#lobby{position:fixed;top:calc(74px * var(--z));left:0;right:0;bottom:0;z-index:7;display:flex;flex-direction:column;align-items:center;background:linear-gradient(180deg,rgba(45,76,77,.25),rgba(45,76,77,.6));transition:opacity .4s}
-#lobby.hide{opacity:0;pointer-events:none}
-#lobby .lwrap{width:100%;max-width:1080px;height:100%;padding:0 clamp(12px,2.5vw,32px);display:flex;flex-direction:column}
-#lobby .ltitle{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:clamp(6px,1.2vh,12px) 0 clamp(12px,2.4vh,24px);text-align:center}
-#lobby .lg{font:600 clamp(14px,1.4vw,18px) "IBM Plex Sans Arabic";color:#e9d6b0}
-#lobby .lh{padding:0 .1em .14em;font:700 clamp(32px,4.2vw,56px)/1.25 "IBM Plex Sans Arabic";color:#f4ead6;text-shadow:0 2px 8px rgba(0,0,0,.35)}
-#lobby .lsec{flex:1;min-height:0;display:flex;flex-direction:column;border-radius:26px;background:rgba(18,51,53,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1.5px solid rgba(122,147,146,.45);box-shadow:0 20px 60px rgba(0,0,0,.35),0 0 50px rgba(122,147,146,.18);overflow:hidden;position:relative}
-#lobby .lsec::before{content:"";position:absolute;top:-100px;left:50%;width:460px;height:200px;margin-left:-230px;border-radius:50%;background:rgba(122,147,146,.22);filter:blur(44px);pointer-events:none}
-#lobby .lsh{position:relative;flex-shrink:0;display:flex;flex-direction:column;gap:14px;padding:clamp(16px,2vw,24px) clamp(18px,2.2vw,28px);border-bottom:1px solid rgba(255,255,255,.06)}
-#lobby .lrow{display:flex;justify-content:space-between;align-items:center;gap:12px}
-#lobby .lname{display:flex;align-items:center;gap:10px;font:700 clamp(18px,1.7vw,22px) "IBM Plex Sans Arabic";color:var(--accent2)}
-#lobby .lname i{width:12px;height:12px;border-radius:50%;background:var(--violet);box-shadow:0 0 14px var(--violet)}
-#lobby .lcnt{display:flex;align-items:baseline;gap:4px;padding:6px 14px;border-radius:999px;background:rgba(122,147,146,.12);border:1px solid rgba(122,147,146,.35)}
-#lobby .lcnt b{font:700 20px "IBM Plex Sans Arabic";color:var(--accent2)}#lobby .lcnt>span{font:500 13px "IBM Plex Sans Arabic";color:var(--muted)}
-#lobby .lkw{display:flex;flex-direction:column;gap:8px}
-#lobby .lkw span{font:500 13px "IBM Plex Sans Arabic";color:var(--muted)}
-#lobby .lkw b{text-align:center;padding:10px 22px;border-radius:999px;background:rgba(122,147,146,.12);border:1.5px dashed var(--violet);font:700 clamp(24px,3vw,36px)/1.2 "IBM Plex Sans Arabic";color:#cfe1dc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#lobby .lbody{position:relative;flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:clamp(12px,1.6vw,20px)}
-#lobby .lbody::-webkit-scrollbar{display:none}
-#roster{display:grid;grid-template-columns:var(--cols,repeat(5,minmax(0,1fr)));grid-auto-rows:var(--rowH,54px);align-items:center;gap:var(--gap,10px)}
-.lempty{grid-column:1/-1;min-height:140px;display:grid;place-items:center;border-radius:18px;border:1.5px dashed rgba(255,255,255,.1);color:var(--muted);font:500 14px "IBM Plex Sans Arabic";text-align:center;padding:20px}
-.lcell{position:relative;min-width:0;height:100%;display:flex;align-items:center;animation:lrise .4s cubic-bezier(.2,1.3,.4,1) both}
-@keyframes lrise{from{opacity:0;transform:translateY(14px)}}
-.lcell .pl{width:100%;min-width:0;display:flex;align-items:center;gap:10px;height:54px;padding:0 8px 0 7px;border-radius:999px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07)}
-.lcell .pl .av{width:40px;height:40px;font-size:16px;border-width:1.5px}
-.lcell .ln{flex:1;min-width:0;font:600 14px "IBM Plex Sans Arabic";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lcell .fw{width:100%;min-width:0;display:flex;align-items:center;position:relative}
-.kick{flex:none;width:30px;height:30px;border:0;background:transparent;padding:0;color:#d0a293;cursor:pointer;display:grid;place-items:center;opacity:.75}
-.kick:hover{opacity:1}.kick svg{width:14px;height:14px}
-.lcell .fw .kick{position:absolute;z-index:3;width:24px;height:24px;border-radius:50%;background:rgba(18,51,53,.55)}
-#lobby .lfoot{flex-shrink:0;display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;padding:clamp(10px,2vh,18px) 0 clamp(16px,3vh,28px)}
-.lstart{width:100%;max-width:400px;height:clamp(52px,6.5vh,62px);border:none;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(90deg,#6d8786,#849c9a);color:#fff;font:700 clamp(17px,1.6vw,20px) "IBM Plex Sans Arabic";box-shadow:0 10px 34px rgba(122,147,146,.45)}
-.lstart[disabled]{opacity:.5;cursor:default}.lstart svg{width:20px;height:20px}
 .lbot{height:clamp(40px,5vh,48px);padding:0 16px;border-radius:999px;border:1px solid rgba(122,147,146,.45);background:rgba(255,255,255,.04);color:#c2d5d1;font:600 14px "IBM Plex Sans Arabic";cursor:pointer;white-space:nowrap}
 .lbot.fill{border-color:rgba(184,205,201,.4);color:#c9dcd7}
 body.inlobby #counter{display:none}
@@ -161,29 +134,6 @@ body.inlobby #counter{display:none}
 .rrow b{color:var(--cyan)}
 .rcount{margin:14px 0;font:500 15px "IBM Plex Sans Arabic";color:var(--muted)}
 .gbtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:0;cursor:pointer;border-radius:14px;background:linear-gradient(90deg,#6d8786,#849c9a);color:#fff;font:700 20px "IBM Plex Sans Arabic";padding:13px 28px;box-shadow:0 8px 26px rgba(122,147,146,.45);width:100%}
-#champ{position:fixed;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;background:rgba(18,51,53,.3);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .6s}
-#champ.in{opacity:1;pointer-events:auto}
-#champ .cw{margin:auto 0;text-align:center;display:flex;flex-direction:column;align-items:center;zoom:var(--z)}
-#champ .ct{margin:0 0 6px;font:800 29px/1.3 "IBM Plex Sans Arabic";text-shadow:0 2px 12px rgba(0,0,0,.65)}
-#champ .ccards{display:flex;gap:16px;justify-content:center;margin:34px 0 30px}
-.tw{position:relative;width:210px;display:flex;flex-direction:column;align-items:center}
-.tw .crown{position:absolute;top:4px;left:50%;transform:translateX(-50%);z-index:3}
-.tw .crown svg{display:block;fill:#dcd0bd;stroke:#89765d;stroke-linejoin:round}
-.tcard{position:relative;width:210px;height:300px;margin-top:36px;border-radius:22px;overflow:hidden;background:linear-gradient(165deg,rgba(47,78,79,.85),rgba(19,52,54,.92));border:1.5px solid rgba(220,208,189,.6);box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 40px rgba(220,208,189,.2);animation:pop .45s cubic-bezier(.2,1,.3,1) both}
-.tcard .shine{position:absolute;top:0;left:0;width:60%;height:100%;background:linear-gradient(75deg,transparent 40%,rgba(255,255,255,.14) 50%,transparent 60%);animation:shine 2.6s ease-in-out .6s infinite}
-@keyframes shine{0%{transform:translateX(-120%)}60%,100%{transform:translateX(260%)}}
-.tcard .in{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;height:100%;padding:18px 14px 16px}
-.tcard .wl{font-size:15px;letter-spacing:3px;font-weight:800;color:var(--gold);margin-bottom:12px;direction:ltr}
-.tcard .av{width:84px;height:84px;border-color:var(--gold);font-size:34px}
-.tcard .wn{margin-top:12px;font-size:18px;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tcard .wx{margin-top:4px;font-size:13px;font-weight:600;color:#c2d5d1}
-.tcard .wp{margin-top:auto;width:100%;padding-top:10px;border-top:1px solid rgba(220,208,189,.25)}
-.tcard .wp b{display:block;font-weight:800;color:var(--gold);font-size:20px}.tcard .wp small{display:block;font-size:12px;font-weight:500;margin-top:4px;color:rgba(220,208,189,.85)}
-.owc{width:240px;max-width:100%;line-height:0}
-#champ .cbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:620px}
-.cb{flex:1;min-width:170px;white-space:nowrap;height:46px;padding:0 20px;border-radius:999px;font:700 15px "IBM Plex Sans Arabic";cursor:pointer;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff}
-.cb.pri{border:none;background:linear-gradient(90deg,#6d8786,#849c9a);box-shadow:0 8px 22px rgba(122,147,146,.4)}
-.cb.sec{border:1px solid rgba(122,147,146,.55);background:rgba(122,147,146,.16);color:#c2d5d1}
 body.champ #hints,body.champ #rpill,body.champ #feed,body.champ #timer{display:none}
 /* لوحة التجربة — صفوف RTL: العنوان يمين والتحكم يسار (CLAUDE.md) */
 #demo[hidden]{display:none}
@@ -268,6 +218,9 @@ body.inlobby #demo,body.champ #demo{display:none}
 @keyframes bubIn{0%{opacity:0;transform:translateY(12px) scale(.6)}100%{opacity:1;transform:none}}
 @keyframes bubStem{from{transform:scaleY(0)}}
 @media (max-aspect-ratio:1/1){.bub .n{font-size:15px;max-width:110px}.bub .num{font-size:20px}}
+.lob{z-index:20}   /* اللوبي الموحّد (js/agp-screens.js) فوق المشهد والهيدر */
+#demoFill .lbot{height:30px;font-size:12px;padding:0 10px}
+body.inlobby #demo{z-index:21}   /* وضع التجربة: أزرار تعبئة البوتات فوق اللوبي */
 </style>
 </head>
 <body class="inlobby">
@@ -306,20 +259,6 @@ body.inlobby #demo,body.champ #demo{display:none}
 <div id="qToast"></div>
 <div id="flash"></div>
 
-<div id="lobby">
-  <div class="lwrap">
-    <div class="ltitle"><span class="lg">الهرم</span><span class="lh">لوبي الدخول</span></div>
-    <section class="lsec">
-      <div class="lsh">
-        <div class="lrow"><span class="lname"><i></i><span>اللاعبين</span></span><span class="lcnt"><b id="lobbyCount">0</b><span>/ <span id="lobbyMax">56</span> لاعب</span></span></div>
-        <div class="lkw"><span>كلمة الدخول · اكتبها في الشات</span><b id="kwWord">دخول</b></div>
-      </div>
-      <div class="lbody"><div id="roster"></div></div>
-    </section>
-    <div class="lfoot"><button class="lstart" id="startBtn" type="button">ابدأ الهرم<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></button><span id="demoFill"></span></div>
-  </div>
-</div>
-
 <div id="rules" class="ovl"><div class="rcard">
   <span class="chipg">الهرم</span>
   <h2>من يصل للقمة؟</h2>
@@ -328,17 +267,12 @@ body.inlobby #demo,body.champ #demo{display:none}
   <button class="gbtn" id="rulesGo" type="button">ابدأ</button>
 </div></div>
 
-<div id="champ"><div class="cw">
-  <h2 class="ct">🏆 الفائز في لعبة "الهرم"</h2>
-  <div class="ccards" id="champCard"></div>
-  <div class="cbtns"><button class="cb" id="exitBtn" type="button">الخروج</button><button class="cb pri" id="newBtn" type="button">مباراة جديدة</button><button class="cb sec" id="againBtn" type="button">إعادة بنفس اللاعبين</button></div>
-</div></div>
-
 <div id="demo" class="open" hidden>
   <button id="demoToggle" type="button">🧪 لوحة التجربة</button>
   <div class="panel">
     <div class="row"><span class="agp-shell-row-label">البوتات تختار تلقائياً</span><input type="checkbox" id="botsTgl" checked></div>
     <div class="row"><span class="agp-shell-row-label">اختر رقم لأول بوت بدون رقم</span><span><input type="text" id="inNum" inputmode="numeric" maxlength="2" placeholder="1"> <button type="button" id="inGo">اختر</button></span></div>
+    <div class="row" id="demoFill" style="flex-wrap:wrap;gap:6px"></div>
     <div class="row"><span class="agp-shell-row-label">إنهاء الوقت الآن</span><button type="button" id="endNow">⏭</button></div>
   </div>
 </div>

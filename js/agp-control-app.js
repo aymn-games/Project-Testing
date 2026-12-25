@@ -56,7 +56,28 @@
 
     // ---------- البداية: مين الستريمر؟ ----------
 
+    // ---------- «تجربة حية» (rc-sim.html?…): الجوال داخل إطار بنفس الموقع ----------
+    // control.html?sim=1 داخل iframe: بدل الخادم، الأوامر تروح للصفحة الأم (rc-sim.html)
+    // وهي توصلها لشاشة اللعبة اللي جنبها وترجّع وصف الشاشة والنتيجة بنفس شكل رسائل الخادم.
+    var SIM = qs('sim') === '1' && window.parent !== window;
+    function simBoot() {
+        stopped = true; // ما نفتح اتصال خادم أبداً
+        S.streamerId = 'sim'; S.connected = true; S.online = false;
+        S.streamer = { name: 'تجربة حية' };
+        window.addEventListener('message', function (e) {
+            if (e.source !== window.parent || e.origin !== location.origin) return;
+            var m = e.data;
+            if (!m || m.rcsim !== 1) return;
+            if (m.t === 'state') { setState(m.s); render(); }
+            else if (m.t === 'online') { S.online = !!m.on; render(); }
+            else if (m.t === 'res') { if (m.msg) toast(m.msg, m.ok !== false); }
+        });
+        render();
+        window.parent.postMessage({ rcsim: 1, t: 'hello' }, location.origin);
+    }
+
     function boot() {
+        if (SIM) { simBoot(); return; }
         if (!A || !A.getToken || !A.getToken()) {
             fatal('سجّل دخولك أولاً', 'لوحة التحكم تفتح من حسابك بالموقع (الموثّق بيوزر تيك توك اللي أعطاه الستريمر الصلاحية).',
                 '<a class="btn" href="login.html?next=' + encodeURIComponent('control.html' + location.search) + '">تسجيل الدخول</a>');
@@ -123,6 +144,7 @@
         retryT = setTimeout(function () { retryT = 0; connect(); }, d);
     }
     function send(obj) {
+        if (SIM) { window.parent.postMessage(Object.assign({ rcsim: 1 }, obj), location.origin); return true; }
         if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify(obj)); return true; } catch (e) {} }
         return false;
     }

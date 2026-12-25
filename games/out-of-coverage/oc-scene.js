@@ -209,10 +209,11 @@ let FONTS_OK = 0;
 try { document.fonts && document.fonts.ready.then(() => { FONTS_OK = 1; }); } catch (e) { }
 
 // ---------------------------------------------------------------- المسرح
-// opts.gfx = إعداد «الرسومات» (auto · low · mid · high)، opts.level = المستوى الفعلي (oc-gfx.js يحسبه لـ auto).
+// opts.gfx = إعداد «الرسومات» (auto · min · low · mid · high)، opts.level = المستوى الفعلي (oc-gfx.js يحسبه لـ auto).
 // ضعيف: بدون ظلال ولا توهّج وشخصيات خفيفة · متوازن: الوضع العادي · قوي: دقة أعلى وظلال لأعداد أكبر.
 // بس «تلقائي» ينزل لوضع الأداء لحاله لو طاحت الإطارات؛ المستوى اللي يختاره المذيع يثبت.
 const GFX = {
+    min: { dpr: .6, shadows: false, bloom: false, liteAbove: 0, shadowMax: 0, shadowMap: 512 },   // «ضعيفة جداً»: ضعيفة بدقة 0.6
     low: { dpr: 1, shadows: false, bloom: false, liteAbove: 0, shadowMax: 0, shadowMap: 512 },
     mid: { dpr: 1.5, shadows: true, bloom: true, liteAbove: 20, shadowMax: 30, shadowMap: 1024 },
     high: { dpr: 2, shadows: true, bloom: true, liteAbove: 40, shadowMax: 60, shadowMap: 2048 }
@@ -220,7 +221,7 @@ const GFX = {
 export function createStage(container, getFrame, opts) {
     opts = opts || {};
     const level = GFX[opts.level] ? opts.level : 'mid', Q = GFX[level], autoGfx = !opts.gfx || opts.gfx === 'auto';
-    const r = new THREE.WebGLRenderer({ antialias: level !== 'low', powerPreference: 'high-performance' });
+    const r = new THREE.WebGLRenderer({ antialias: level !== 'low' && level !== 'min', powerPreference: 'high-performance' });
     r.setPixelRatio(Math.min(devicePixelRatio || 1, Q.dpr));
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;   // تعريض هادي: ألوان ناعمة بدون حرق بالأبيض
@@ -1187,13 +1188,13 @@ export function createStage(container, getFrame, opts) {
         if (pf.s >= 2) { const fps = pf.n / pf.s; pf.n = 0; pf.s = 0; if (fps < 22) goLite(); }
     }
     function goLite() {
-        lite = true; moonL.castShadow = false; r.shadowMap.enabled = false; r.setPixelRatio(0.8); resize();
+        lite = true; moonL.castShadow = false; r.shadowMap.enabled = false; r.setPixelRatio(Math.min(0.8, Q.dpr)); resize();
         lamps.forEach((l, i) => { if (i % 2) l.visible = false; });
         scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { m.needsUpdate = true; }); });
     }
     function resize() { const w = container.clientWidth || 1, h = container.clientHeight || 1; r.setSize(w, h, false); if (composer) composer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
     const ro = new ResizeObserver(resize); ro.observe(container); resize();
-    if (level === 'low') goLite();   // «ضعيف»: وضع الأداء من البداية
+    if (level === 'low' || level === 'min') goLite();   // «ضعيف»: وضع الأداء من البداية
     raf = requestAnimationFrame(frame);
 
     const proj = new THREE.Vector3();

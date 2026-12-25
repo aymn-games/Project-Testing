@@ -46,7 +46,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     ];
 
     function iconUrl(gift) {
-        return BASE_URL + gift.file;
+        return gift.url || (BASE_URL + gift.file);
     }
 
     function byId(id) {
@@ -56,9 +56,68 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         return null;
     }
 
+    /*
+     * القائمة الكاملة (~760 هدية، نفس اللي يستخدمها فيرو): من كتالوج هدايا السيرفر
+     * GET /api/tiktok/gifts (backend/platforms/tiktok/gift-catalog.js) — يحتاج تسجيل دخول.
+     * تنحفظ بالمتصفح فتطلع على طول بالمرة الجاية، وتتحدث بالخلفية مرة كل 12 ساعة بالكثير.
+     * بدون دخول أو لو فشل الطلب: تبقى الهدايا المحلية فوق بس.
+     * معرّف الهدية = اسمها الإنجليزي (rose, galaxy...) عشان giftMatches بالألعاب تطابق اسم الهدية اللي توصل من البث.
+     * لما توصل قائمة جديدة: LIST تتحدث بمكانها، وينطلق الحدث agp:tiktok-gifts-updated.
+     */
+    var CACHE_KEY = 'agp:tiktok-gifts:v1';
+    var REFRESH_MS = 12 * 60 * 60 * 1000;
+    var LOCAL_COUNT = LIST.length;
+
+    function slug(name) {
+        return String(name || '').toLowerCase().replace(/['’]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    }
+
+    function mergeServer(gifts) {
+        var have = {}, added = [];
+        LIST.length = LOCAL_COUNT;
+        LIST.forEach(function (g) { have[g.id] = true; });
+        // أسماء ثانية لهدايا موجودة محلياً، عشان ما تطلع مكررة
+        ['heart-in-your-hands', 'ice-cream-cone', 'doughnut', 'i-love-ksa', 'love-ksa', 'ksa-in-my-heart', 'universe', 'hat-mustache'].forEach(function (k) { have[k] = true; });
+        (gifts || []).forEach(function (g) {
+            if (!g || typeof g.image !== 'string' || !/^https:\/\//.test(g.image)) return;
+            var id = slug(g.name), coins = Number(g.diamonds) || 0;
+            if (!id || coins <= 0 || have[id]) return;   // الموجود محلياً (بصورته المحفوظة) يبقى زي ما هو
+            have[id] = true;
+            added.push({ id: id, label: g.nameAr || g.name, coins: coins, url: g.image });
+        });
+        Array.prototype.push.apply(LIST, added);
+        LIST.sort(function (x, y) { return x.coins - y.coins; });
+        return added.length;
+    }
+
+    function readCache() {
+        try { var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); return c && Array.isArray(c.gifts) ? c : null; } catch (e) { return null; }
+    }
+
+    var cached = readCache();
+    if (cached) mergeServer(cached.gifts);
+
+    function refresh(force) {
+        var A = window.AGPAuth;
+        if (!A || !A.getToken || !A.getToken() || !A.request) return;
+        if (!force && cached && Date.now() - (cached.at || 0) < REFRESH_MS) return;
+        A.request('/api/tiktok/gifts').then(function (r) {
+            if (!r || !r.success || !Array.isArray(r.gifts) || !r.gifts.length) return;
+            var slim = r.gifts.map(function (g) { return { name: g.name, nameAr: g.nameAr, diamonds: g.diamonds, image: g.image }; });
+            cached = { at: Date.now(), gifts: slim };
+            try { localStorage.setItem(CACHE_KEY, JSON.stringify(cached)); } catch (e) {}
+            mergeServer(slim);
+            try { window.dispatchEvent(new CustomEvent('agp:tiktok-gifts-updated')); } catch (e) {}
+        }).catch(function () {});
+    }
+    // auth-client.js ممكن ينحمّل بعد هذا الملف: نطلب بعد ما تكتمل الصفحة
+    if (document.readyState === 'complete') setTimeout(refresh, 0);
+    else window.addEventListener('load', function () { setTimeout(refresh, 0); });
+
     AGP.tiktokGifts = {
         list: LIST,
         iconUrl: iconUrl,
-        byId: byId
+        byId: byId,
+        refresh: refresh
     };
 })(window.AymanGamesPlatform);

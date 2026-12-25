@@ -377,6 +377,53 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             replay: true,
             follow: { ms: 4032, frames: [[0, 0, 0], [33.33, 0, 0], [34.38, -0.17, 0], [36.46, -0.17, 0], [37.5, -0.34, 0], [48.96, -0.34, 0], [50, -0.51, -0.34], [51.04, -1.02, -0.68], [52.08, -1.86, -1.19], [53.12, -2.37, -2.2], [54.17, -2.54, -3.22], [55.21, -2.37, -4.41], [56.25, -2.03, -5.25], [57.29, -1.69, -5.76], [58.33, -1.69, -6.1], [59.38, -1.69, -6.61], [60.42, -1.86, -6.78], [61.46, -2.03, -6.95], [62.5, -2.37, -6.78], [63.54, -2.2, -5.93], [64.58, -1.53, -4.92], [65.62, -2.88, -3.9], [66.67, -4.07, -2.37], [67.71, -1.36, -0.68], [68.75, 1.69, 0.34], [69.79, -0.34, -0.34], [70.83, -1.69, -1.02], [71.88, -0.34, -0.17], [72.92, 0.68, -0.17], [73.96, -0.68, -0.51], [75, -0.68, -0.34], [76.04, 0.51, 0], [77.08, 0.34, 0], [78.12, 0, -0.17], [79.17, 0.34, 0], [80.21, 0, 0], [81.25, -0.17, 0], [100, -0.17, 0]] }
         },
+        // أندروميدا (هلال وشمس وغيوم بنفسجية) — منح محدود. مقطع صاحب المشروع
+        // (LiveNebula) كما هو: كل الحركة حركة المقطع المعتمد بلقطاته، بدون أي حركة مضافة، وانشال الأخضر بس.
+        // video: MP4 (854×480، 6 ثواني، 1.5MB) النص الفوقي ألوانه والنص التحتي شفافيته،
+        // ويرسمه agp-ec-video. الدوائر تتحرك بالمقطع، فـtracks = مكان الدائرة بكل لقطة
+        // (إزاحة x بالبكسل من لقطة from)، والصورة تنتقل بنفس لحظة رسم اللقطة، فما
+        // تنفصل عن دائرتها. image = أول لقطة (تطلع لين يبدأ المقطع، وللقوائم).
+        // الصوت صوت المقطع مخفّض 10 dB.
+        'andromeda': {
+            durationMs: 6000,
+            image: 'elim-card-andromeda.webp',
+            video: 'elim-card-andromeda.mp4',
+            fps: 30,
+            width: 854,
+            height: 480,
+            actorHole: { x: 518.6, y: 77.8, w: 168.1, h: 168 },   // right circle
+            targetHole: { x: 167.2, y: 77.8, w: 168.1, h: 168 },  // left circle (the bolt strikes it)
+            holeBleed: 3.5,
+            textBox: { x: 191, y: 304, w: 471, h: 71 },
+            textColor: 'linear-gradient(180deg,#ffffff 0%,#f3e4ff 45%,#ffd58a 100%)',
+            textFilter: 'drop-shadow(0 .1cqw .2cqw rgba(8,0,30,1)) drop-shadow(0 0 .7cqw rgba(20,0,60,.9))',
+            fontScale: 1.75,
+            avatarBg: '#150a2e',
+            sound: 'elim-card-andromeda.mp3',
+            tracks: {
+                target: { from: 58, dx: [0, -6.2, -6.2, -21.8, -31.6, -31.6, -53.8, -66.7, -66.7, -96.1, -112.5, -112.5, -148.6, -168.6, -168.6, -211.3, -234.4, -234.4, -283.8, -310, -310, -366.5, -366.5] },
+                actor: { from: 87, dx: [0, -0.4, -0.9, -0.9, -3.6, -5.3, -5.3, -11.6, -15.6, -15.6, -24.9, -30.7, -30.7, -44, -51.2, -51.2, -66.3, -74.3, -74.3, -90.7, -99.2, -99.2, -115.2, -122.8, -122.8, -137, -143.2, -143.2, -154.8, -159.7, -159.7, -167.2, -170.4, -170.4, -174.4, -175.3, -175.3, -176.6, -176.6] }
+            }
+        },
+        // سيلفر (قرصان ودفّة وأعلام سوداء) — منح محدود. WebP متحرك (1248×728، 8 ثواني)
+        // من مقطع Grok بخلفية خضراء: فُرّغ الأخضر والدائرتين، والشخصية بس تتحرك وباقي
+        // التصميم ثابت. لقطات الضحك مرتبة على ضربات الصوت (كل فتحة فم على «ها»)، فأي
+        // تغيير بالصوت يحتاج ترتيب جديد للقطات. الشريط مكتوب فيه Silver، فالبطاقة بدون
+        // جملة (الصورتين بس) بطلب صاحب المشروع. الصوت مقطعه كامل (7.6 ثانية، -16 LUFS).
+        'silver': {
+            durationMs: 7600,
+            image: 'elim-card-silver.webp',
+            width: 1248,
+            height: 728,
+            actorHole: { x: 810, y: 214, w: 336, h: 316 },   // right circle
+            targetHole: { x: 102, y: 212, w: 338, h: 316 },  // left circle
+            holeBleed: 8,
+            avatarBg: '#0e0f16',
+            // ظهور واختفاء بزوم (agp-ec-show)، وقبل النهاية صورة اللي انقصى تحمر بخفة وتصغر.
+            show: { targetOutMs: 6400, outMs: 7400 },
+            sound: 'elim-card-silver.mp3',
+            replay: true
+        },
         // الزنبق الأحمر (تاج وفراشات وزنبق أحمر) — منح محدود. الأصل JPG 1080×607
         // بخلفية سوداء: فُرّغت الخلفية والدائرتين، وكُبّرت بنفس النسبة على
         // 1642×958. «عملية إقصاء» مطبوعة باللوح الأوسط فبدون جملة. التاج على
@@ -440,6 +487,10 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '.agp-elimcard-avatar img{width:100%;height:100%;object-fit:cover;display:block;}',
             '.agp-elimcard-avatar-fallback{width:100%;height:100%;display:flex;align-items:center;justify-content:center;',
             'color:#e9c77b;font-weight:800;font-size:6cqw;}',
+            // بطاقات الفيديو (tpl.video): الصورتين تنقص عند حافة المقطع مثل الدوائر.
+            '.agp-ec-clip{position:absolute;inset:0;z-index:1;overflow:hidden;}',
+            'agp-ec-video{position:absolute;inset:0;z-index:2;display:block;pointer-events:none;}',
+            'agp-ec-video canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}',
             '.agp-elimcard-text{position:absolute;z-index:3;display:flex;align-items:center;justify-content:center;',
             'text-align:center;font-family:"Cairo","Noto Kufi Arabic",sans-serif;font-weight:900;line-height:1.1;',
             'white-space:nowrap;overflow:hidden;-webkit-background-clip:text;background-clip:text;color:transparent;',
@@ -520,6 +571,18 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '@keyframes agp-ec-ignite{0%{opacity:0;transform:translateY(1.5%);filter:brightness(1.5) saturate(1.2)}35%{opacity:1}100%{opacity:1;transform:none;filter:none}}',
             // fx.outroMs — ظهور واختفاء البطاقة نفسها (البطاقة تختفي مع نهاية صوتها).
             '.agp-ec-io{animation:agp-ec-in .65s cubic-bezier(.2,1.25,.4,1) both,agp-ec-out .45s cubic-bezier(.45,0,.55,1) var(--out,2450ms) forwards;}',
+            // tpl.show — زوم للبطاقة بالظهور والاختفاء، وصورة كل لاعب تدخل بزوم داخل حلقتها.
+            // بالنهاية صورة اللي انقصى (الثانية) تحمر بخفة وتصغر لين تختفي، ثم البطاقة.
+            '.agp-ec-show{animation:agp-ec-show-in .5s cubic-bezier(.2,.7,.3,1) both,agp-ec-show-out .45s cubic-bezier(.5,0,.8,.4) var(--out) forwards;}',
+            '@keyframes agp-ec-show-in{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}',
+            '@keyframes agp-ec-show-out{from{opacity:1;transform:none}to{opacity:0;transform:scale(.6)}}',
+            '.agp-ec-show>.agp-elimcard-avatar>*{animation:agp-ec-show-in .45s cubic-bezier(.2,.7,.3,1) .3s both;}',
+            '.agp-ec-show>.agp-elimcard-avatar:nth-child(2)>*{border-radius:50%;animation:agp-ec-show-in .45s cubic-bezier(.2,.7,.3,1) .3s both,agp-ec-show-gone .6s cubic-bezier(.5,0,.8,.4) calc(var(--tout) + .25s) forwards;}',
+            '@keyframes agp-ec-show-gone{0%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:scale(.2)}}',
+            '.agp-ec-show>.agp-elimcard-avatar:nth-child(2)::after{content:"";position:absolute;inset:0;border-radius:50%;opacity:0;',
+            'background:radial-gradient(circle,rgba(255,40,40,.12),rgba(225,20,30,.32));animation:agp-ec-show-red .95s ease-in-out var(--tout);}',
+            '@keyframes agp-ec-show-red{0%{opacity:0}30%,65%{opacity:1}100%{opacity:0}}',
+            '@media (prefers-reduced-motion:reduce){.agp-ec-show,.agp-ec-show>.agp-elimcard-avatar>*,.agp-ec-show>.agp-elimcard-avatar::after{animation:none!important}}',
             '@keyframes agp-ec-in{0%{opacity:0;transform:scale(.86);filter:blur(6px) brightness(1.6)}60%{opacity:1;transform:scale(1.03);filter:blur(0) brightness(1.12)}100%{opacity:1;transform:scale(1);filter:none}}',
             '@keyframes agp-ec-out{0%{opacity:1;transform:scale(1);filter:none}25%{opacity:1;transform:scale(1.03)}100%{opacity:0;transform:scale(.9) translateY(-3%);filter:blur(5px)}}',
             // tpl.shatter — صورة اللي انقصى: ومضة حمرا ورجفة مع العضة (--hit)، تبهت
@@ -637,6 +700,93 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         return out;
     }
 
+    // بطاقات الفيديو (tpl.video): <agp-ec-video key> يشغّل المقطع من أوله أول ما تنحط
+    // البطاقة بالصفحة، ويرسم كل لقطة بشفافيتها (WebGL) ويحط الصورتين بمكان الدائرتين
+    // بنفس اللقطة. لو ما اشتغل الفيديو أو WebGL تبقى أول لقطة ثابتة (tpl.image).
+    var VS = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
+    var FS = 'precision mediump float;varying vec2 v;uniform sampler2D t;void main(){' +
+        'float a=texture2D(t,vec2(v.x,.5+v.y*.5)).r;a=clamp((a-.03)/.94,0.,1.);' +
+        'vec3 c=texture2D(t,vec2(v.x,min(v.y*.5,.499))).rgb;gl_FragColor=vec4(min(c,vec3(a)),a);}';
+
+    function glPainter(canvas) {
+        var gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
+        if (!gl) return null;
+        var prog = gl.createProgram();
+        [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].forEach(function (d) {
+            var sh = gl.createShader(d[0]);
+            gl.shaderSource(sh, d[1]); gl.compileShader(sh); gl.attachShader(prog, sh);
+        });
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+        gl.useProgram(prog);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+        var p = gl.getAttribLocation(prog, 'p');
+        gl.enableVertexAttribArray(p);
+        gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
+        gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+        [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(function (k) { gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); });
+        [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(function (k) { gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); });
+        return {
+            draw: function (video) {
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, video);
+                gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+            },
+            free: function () { var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
+        };
+    }
+
+    function startVideoCard(el) {
+        var tpl = CARD_TEMPLATES[el.getAttribute('key')];
+        if (!tpl || !tpl.video) return null;
+        var card = el.parentNode, canvas = document.createElement('canvas'), video = document.createElement('video');
+        canvas.width = tpl.width; canvas.height = tpl.height;
+        var painter = glPainter(canvas), still = el.querySelector('img'), stopped = false, url = null;
+        if (!painter) return null;
+        var src = ASSETS_BASE + tpl.video;
+        if (_blobs[src]) src = url = URL.createObjectURL(_blobs[src]);
+        video.muted = true; video.playsInline = true; video.preload = 'auto';
+        var slot = tpl.actorHole.w + tpl.holeBleed * 2;
+        var place = function (who, n) {
+            var t = tpl.tracks && tpl.tracks[who], av = card.querySelector('[data-ec-who="' + who + '"] .agp-elimcard-avatar');
+            if (!t || !av) return;
+            var dx = n <= t.from ? 0 : t.dx[Math.min(n - t.from, t.dx.length - 1)];
+            av.style.transform = 'translateX(' + (dx / slot * 100).toFixed(3) + '%)';
+        };
+        var paint = function (time) {
+            if (stopped) return;
+            try { painter.draw(video); } catch (e) { return; }
+            var n = Math.floor(time * tpl.fps + 0.5) + 1; // رقم اللقطة من 1
+            place('target', n); place('actor', n);
+            if (still) { el.appendChild(canvas); still.remove(); still = null; }
+        };
+        if (video.requestVideoFrameCallback) {
+            var onFrame = function (now, meta) { paint(meta.mediaTime); if (!stopped) video.requestVideoFrameCallback(onFrame); };
+            video.requestVideoFrameCallback(onFrame);
+        } else {
+            var tick = function () {
+                if (stopped) return;
+                if (video.readyState >= 2) paint(Math.floor(video.currentTime * tpl.fps + 0.001) / tpl.fps);
+                requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+        }
+        video.src = src;
+        var p = video.play();
+        if (p && p.catch) p.catch(function () {});
+        return function () {
+            stopped = true; video.pause(); video.removeAttribute('src'); video.load(); painter.free();
+            if (url) URL.revokeObjectURL(url);
+        };
+    }
+
+    if (window.customElements && !customElements.get('agp-ec-video')) {
+        customElements.define('agp-ec-video', class extends HTMLElement {
+            connectedCallback() { if (!this._stop) this._stop = startVideoCard(this); }
+            disconnectedCallback() { if (this._stop) { this._stop(); this._stop = null; } }
+        });
+    }
+
     // صوت خاص لكل بطاقة (اختياري: tpl.sound) — نسخة Audio وحدة لكل ملف.
     var _audio = {};
     function audioFor(tpl) {
@@ -652,6 +802,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         // replay: نحمّلها Blob بس (لو انفتحت بـImage تبدأ حركتها قبل الظهور).
         if (tpl.replay) loadBlob(tpl);
         else new Image().src = asset(tpl.image);
+        if (tpl.video) loadBlob({ image: tpl.video });
         if (tpl.fire) [tpl.fire.core, tpl.fire.flames].forEach(function (f) { new Image().src = ASSETS_BASE + f; });
         audioFor(tpl);
     }
@@ -802,7 +953,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     }
     function replaySrc(tpl, key) {
         var src = ASSETS_BASE + tpl.image, now = Date.now(), cur = _replay[src];
-        if (cur && cur.key === key && now - cur.last < REPLAY_GAP_MS) { cur.last = now; return cur.url; }
+        // tpl.show: حركة الظهور ما تنعاد لو انرسمت الشاشة من جديد (تعليق بالشات، أو إقفال النافذة).
+        var same = cur && cur.key === key && now - cur.last < (tpl.show ? tpl.durationMs + REPLAY_GAP_MS : REPLAY_GAP_MS);
+        if (same) { cur.last = now; return cur.url; }
         var url = _blobs[src] ? URL.createObjectURL(_blobs[src]) : src + (src.indexOf('?') < 0 ? '?' : '&') + 'r=' + now;
         if (cur && /^blob:/.test(cur.url)) {
             var old = cur.url;
@@ -953,13 +1106,18 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             // من غيرها بنفس الخانة — تتكبر حول منتصفها بدون ما تغيّر مكان اللعبة لها.
             var z = Number(tpl.zoom) || 1;
             var zoomCss = z > 1 ? 'width:' + (z * 100).toFixed(1) + '%;margin-inline:' + (-(z - 1) * 50).toFixed(1) + '%;' : '';
-            return '<div class="agp-elimcard' + (io ? (tpl.fx.fire ? ' agp-ec-rise' : ' agp-ec-io') : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' + zoomCss +
+            return '<div class="agp-elimcard' + (io ? (tpl.fx.fire ? ' agp-ec-rise' : ' agp-ec-io') : '') + (tpl.show ? ' agp-ec-show' : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' + zoomCss +
                 (io ? '--out:' + tpl.fx.outroMs + 'ms;' : '') +
+                (tpl.show ? '--out:' + tpl.show.outMs + 'ms;--tout:' + tpl.show.targetOutMs + 'ms;' : '') +
                 (tpl.petal ? '--p1:' + tpl.petal[0] + ';--p2:' + tpl.petal[1] + ';' : '') + '">' +
-                avatarHtml(actor, tpl.actorHole, tpl) +
-                burnTarget +
-                '<img class="agp-elimcard-frame' + (tpl.up && tpl.up.glow ? ' agp-ec-upglow' : '') + '" src="' + escapeHtml(frameSrc) + '" alt=""' +
-                (tpl.up && tpl.up.glow ? ' style="--agp-ec-ug:' + tpl.up.glow + ';"' : '') + '>' +
+                (tpl.video
+                    ? '<div class="agp-ec-clip" data-ec-who="actor">' + avatarHtml(actor, tpl.actorHole, tpl) + '</div>' +
+                        '<div class="agp-ec-clip" data-ec-who="target">' + burnTarget + '</div>' +
+                        '<agp-ec-video key="' + escapeHtml(actor.elimCard.cardKey) + '"><img class="agp-elimcard-frame" src="' + escapeHtml(asset(tpl.image)) + '" alt=""></agp-ec-video>'
+                    : avatarHtml(actor, tpl.actorHole, tpl) +
+                        burnTarget +
+                        '<img class="agp-elimcard-frame' + (tpl.up && tpl.up.glow ? ' agp-ec-upglow' : '') + '" src="' + escapeHtml(frameSrc) + '" alt=""' +
+                        (tpl.up && tpl.up.glow ? ' style="--agp-ec-ug:' + tpl.up.glow + ';"' : '') + '>') +
                 glowHtml +
                 textHtml +
                 (tpl.fx ? fxHtml(actor.elimCard.cardKey, tpl) : '') +
@@ -997,6 +1155,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
          * entirely (iOS takes over the audio session on any play() call).
          * @returns {boolean} true if a card sound was started
          */
+        /** عنصر الصوت نفسه (المتجر يعرف منه متى بدأ ومتى خلص)، أو null. */
+        soundEl: function (actor) {
+            var tpl = templateFor(actor);
+            return (tpl && tpl.sound && audioFor(tpl)) || null;
+        },
         playSound: function (actor, volume) {
             var tpl = templateFor(actor);
             var a = tpl && audioFor(tpl);
