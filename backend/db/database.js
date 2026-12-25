@@ -848,6 +848,8 @@ ensureColumn('user_characters', 'look', 'TEXT');
 ensureColumn('user_frames', 'name_font', 'TEXT');
 ensureColumn('user_frames', 'name_color', 'TEXT');
 ensureColumn('user_frames', 'name_size', 'INTEGER');
+// شكل الاسم (حدود/توهج/بارز/مائل) — للإطارات اللي بـNAME_SHAPE_FRAME_FILES. NULL = عادي.
+ensureColumn('user_frames', 'name_shape', 'TEXT');
 ensureColumn('users', 'tiktok_username', 'TEXT');
 ensureColumn('users', 'tiktok_verified', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('users', 'tiktok_verification_code', 'TEXT');
@@ -1067,6 +1069,8 @@ migrateSingleCardTable('user_win_cards');
     { image_filename: 'frame-cerberus.webp', display_name_ar: 'ذئاب الجحيم (منح محدود)' },
     // إطار متحرك (WebP) — منح محدود، ضمن باكج «كوين هارت».
     { image_filename: 'frame-andromeda.webp', display_name_ar: 'كوين هارت (منح محدود)' },
+    // منح محدود، ضمن «باكج عزوز الثاني» (غير باكج «عزوز» القديم، المفتاح azooz).
+    { image_filename: 'frame-azooz-boss.png', display_name_ar: 'عزوز الثاني (منح محدود)' },
     // إطار ثابت — منح محدود، ضمن باكج «سيلفر».
     { image_filename: 'frame-silver.png', display_name_ar: 'سيلفر (منح محدود)' },
     // التصميم الأصلي لإطار حتحت (قبل تصميم تحت البحر) — إطار مستقل.
@@ -1102,6 +1106,8 @@ migrateSingleCardTable('user_win_cards');
     { name: 'ذئاب الجحيم (منح محدود)', frameImage: 'frame-cerberus.webp', cardKey: 'cerberus' },
     // الثلاث قطع متحركة: إطار + بطاقة إقصاء (فيديو بصوت) + بطاقة فوز.
     { name: 'كوين هارت', frameImage: 'frame-andromeda.webp', cardKey: 'andromeda' },
+    // إطار + بطاقة إقصاء (فيديو بصوت) + بطاقة فوز.
+    { name: 'باكج عزوز الثاني', frameImage: 'frame-azooz-boss.png', cardKey: 'azooz-boss' },
     // قطعتين: إطار الاسم + بطاقة إقصاء متحركة بصوت.
     { name: 'سيلفر (منح محدود)', frameImage: 'frame-silver.png', cardKey: 'silver', noWinCard: true },
     // حتحت1 = تصاميم حتحت الأصلية: إطار + بطاقة فوز (ما كان لها بطاقة إقصاء).
