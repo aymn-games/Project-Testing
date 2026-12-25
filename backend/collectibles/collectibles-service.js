@@ -769,7 +769,8 @@ var WIN_CARD_CATALOG = [
   { key: 'spider', displayNameAr: 'بطاقة الفوز — سبايدر (منح محدود)', imageFilename: 'assets/win-cards/win-card-spider.webp', limited: true },
   { key: 'cerberus', displayNameAr: 'بطاقة الفوز — ذئاب الجحيم (منح محدود)', imageFilename: 'assets/win-cards/win-card-cerberus.webp', limited: true },
   { key: 'andromeda', displayNameAr: 'بطاقة الفوز — كوين هارت (منح محدود)', imageFilename: 'assets/win-cards/win-card-andromeda.webp', limited: true },
-  { key: 'hathat1', displayNameAr: 'بطاقة الفوز — حتحت1 (منح محدود)', imageFilename: 'assets/win-cards/win-card-hathat1.png', limited: true }
+  { key: 'hathat1', displayNameAr: 'بطاقة الفوز — حتحت1 (منح محدود)', imageFilename: 'assets/win-cards/win-card-hathat1.png', limited: true },
+  { key: 'aka', displayNameAr: 'بطاقة الفوز — أكا AKA (منح محدود)', imageFilename: 'assets/win-cards/win-card-aka.webp', limited: true }
 ];
 
 // الثابتة + المرفوعة من صفحة التصاميم (مفتاحها 'up-<id>'، «منح محدود»).
