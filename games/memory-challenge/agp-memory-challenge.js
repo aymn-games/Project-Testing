@@ -31,7 +31,7 @@
  *    this file with an "mc-" prefix instead of "er-"). Nothing in the
  *    shared js/agp-game-shell.js or in any other game is modified.
  *
- * Points: the same shared general system (window.AGPAuth.reportRoundCompletion),
+ * Points: the same shared general system (window.AGPAuth.reportMatchPoints),
  * the 1st place reported with won:true.
  */
 
@@ -1863,13 +1863,15 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var durationMs = _startedAt ? (Date.now() - _startedAt) : 0;
         var pointsPromise = Promise.resolve(null);
 
-        if (window.AGPAuth && typeof window.AGPAuth.reportRoundCompletion === 'function') {
-            var participants = AGP.gameManager.getPlayers().map(function (p) {
-                return { tiktokUsername: tiktokUsernameFor(p), won: Boolean(winnerIds[p.id]) };
-            }).filter(function (p) { return p.tiktokUsername; });
-            if (participants.length) {
-                pointsPromise = window.AGPAuth.reportRoundCompletion(participants, durationMs).catch(function () { return null; });
-            }
+        // نظام نقاط المنصة الموحّد (CLAUDE.md): reportMatchPoints تستخرج يوزر تيك توك من id وتتجاهل لاعبين كيك/تويتش،
+        // وما ترمي خطأ أبداً (ترجع null).
+        if (window.AGPAuth && typeof window.AGPAuth.reportMatchPoints === 'function') {
+            pointsPromise = window.AGPAuth.reportMatchPoints({
+                players: AGP.gameManager.getPlayers(),
+                winnerIds: Object.keys(winnerIds),
+                teamGame: false,
+                durationMs: durationMs
+            });
         }
 
         AGP.events.emit('game:roundEnded', { id: GAME_ID });

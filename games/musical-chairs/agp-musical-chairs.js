@@ -2093,15 +2093,15 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var durationMs = _startedAt ? (Date.now() - _startedAt) : 0;
         var pointsPromise = Promise.resolve(null);
 
-        if (window.AGPAuth && typeof window.AGPAuth.reportRoundCompletion === 'function') {
-            var allPlayers = AGP.gameManager.getPlayers();
-            var participants = allPlayers.map(function (p) {
-                return { tiktokUsername: tiktokUsernameFor(p), won: Boolean(winner) && p.id === winner.id };
-            }).filter(function (p) { return p.tiktokUsername; });
-
-            if (participants.length) {
-                pointsPromise = window.AGPAuth.reportRoundCompletion(participants, durationMs).catch(function () { return null; });
-            }
+        // نظام نقاط المنصة الموحّد (CLAUDE.md): reportMatchPoints تستخرج يوزر تيك توك من id وتتجاهل لاعبين كيك/تويتش،
+        // وما ترمي خطأ أبداً (ترجع null).
+        if (window.AGPAuth && typeof window.AGPAuth.reportMatchPoints === 'function') {
+            pointsPromise = window.AGPAuth.reportMatchPoints({
+                players: AGP.gameManager.getPlayers(),
+                winnerIds: winner ? [winner.id] : [],
+                teamGame: false,
+                durationMs: durationMs
+            });
         }
 
         AGP.events.emit('game:roundEnded', { id: GAME_ID });
