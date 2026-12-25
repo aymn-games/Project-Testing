@@ -819,7 +819,7 @@
     var opts = PC.nameStyleOptions(f.imageFilename);
     var MAX = 16;
     var cur = f.customName || {};
-    var st = { text: cur.text || '', font: cur.font || opts.fonts[0].key, color: cur.color || opts.defaultColor || opts.colors[0].key, size: cur.size || 100 };
+    var st = { text: cur.text || '', font: cur.font || opts.fonts[0].key, color: cur.color || opts.defaultColor || opts.colors[0].key, size: Math.min(cur.size || 100, opts.sizeMax), shape: cur.shape || 'normal' };
     var tiktokName = p.tiktok_display_name || p.tiktok_username || p.display_name || p.username || 'اسمك';
     var sheet = openSheet('تخصيص الاسم', 'اسمك هنا يطلع على إطارك باللوبي بدل اسم تيك توك.');
     var sheetEl = sheet.body.closest('.agp-ed-sheet');
@@ -832,7 +832,7 @@
         id: 'preview', name: tiktokName, avatarUrl: p.avatar_image_base64 || p.tiktok_avatar_url || null,
         frame: { imageFilename: f.imageFilename, customName: st.text.trim() ? st : null, color: f.color || null, tpl: f.tpl || null }
       }, { showFrame: true });
-      var z = Math.max(0.8, Math.min(1.7, ((stage.clientWidth || 300) - 24) / 300));
+      var z = Math.max(0.8, Math.min(opts.shapes ? 1.45 : 1.7, ((stage.clientWidth || 300) - 24) / 300));
       stage.innerHTML = '';
       stage.appendChild(h('span', { class: 'pf-fn-stage-tag', text: 'معاينة اللوبي' }));
       stage.appendChild(h('div', { style: 'zoom:' + z.toFixed(2), html: html }));
@@ -882,11 +882,29 @@
         if (on) colorName.textContent = c.label;
         var b = h('button', { type: 'button', class: 'pf-fn-sw' + (on ? ' on' : ''), role: 'radio', 'aria-checked': on ? 'true' : 'false', 'aria-label': c.label, title: c.label,
           style: 'background:' + c.swatch + ';box-shadow:' + (on ? '' : '0 0 10px ' + c.swatch + '55') });
-        b.addEventListener('click', function () { st.color = c.key; drawColors(); paint(); });
+        b.addEventListener('click', function () { st.color = c.key; drawColors(); drawShapes(); paint(); });
         swatches.appendChild(b);
       });
     }
+
+    // الشكل (حدود/توهج/بارز/مائل) — للإطارات اللي تدعمه بس (opts.shapes)
+    var shapesBox = h('div', { class: 'pf-fn-fonts', role: 'radiogroup', 'aria-label': 'الشكل' });
+    function drawShapes() {
+      if (!opts.shapes) return;
+      var c = opts.colors.filter(function (x) { return x.key === st.color; })[0];
+      shapesBox.innerHTML = '';
+      opts.shapes.forEach(function (s) {
+        var on = st.shape === s.key;
+        var b = h('button', { type: 'button', class: 'pf-fn-font' + (on ? ' on' : ''), role: 'radio', 'aria-checked': on ? 'true' : 'false', title: s.label }, [
+          h('b', { style: 'overflow:visible;--n:4;color:' + (c ? c.swatch : '#fff') + ';' + opts.shapeCss(s.key, st.color), text: 'اسمك' }),
+          h('span', { text: s.label })
+        ]);
+        b.addEventListener('click', function () { st.shape = s.key; drawShapes(); paint(); });
+        shapesBox.appendChild(b);
+      });
+    }
     drawColors();
+    drawShapes();
 
     // الحجم: − شريط + والقيمة
     var val = h('span', { class: 'pf-fn-val' });
@@ -898,7 +916,7 @@
     val.textContent = st.size + '%';
 
     function save(clear) {
-      var payload = clear ? { text: '', font: st.font, color: st.color, size: st.size } : st;
+      var payload = clear ? { text: '', font: st.font, color: st.color, size: st.size, shape: st.shape } : st;
       return window.AGPAuth.setFrameName(f.frameType, f.frameRef, payload).then(function (r) {
         if (r && r.success) { showToast(clear ? 'رجع اسم تيك توك.' : 'انحفظ اسمك.'); setTimeout(function () { window.location.reload(); }, 600); return r; }
         showToast(FRAME_NAME_ERRORS[r && r.error] || 'تعذّر الحفظ، حاول مرة ثانية.', true);
@@ -918,7 +936,8 @@
       row('الاسم', null, h('div', { class: 'pf-fn-field' }, [input, count])),
       row('الخط', null, fontsBox),
       row('اللون', colorName, swatches),
-      row('الحجم', null, h('div', { class: 'pf-fn-size' }, [minus, slider, plus, val]))
+      row('الحجم', null, h('div', { class: 'pf-fn-size' }, [minus, slider, plus, val])),
+      opts.shapes ? row('الشكل', null, shapesBox) : null
     ]));
     sheet.body.appendChild(h('div', { class: 'pf-fn-actions' }, [saveBtn, f.customName ? resetBtn : null]));
     paint();

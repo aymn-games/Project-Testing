@@ -324,6 +324,21 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             fallbackBg: '#12052a',
             fallbackColor: '#e3b8ff'
         },
+        // عزوز الثاني — منح محدود. 490×485. «عزوز» مطبوعة باللوح، فـprintedName
+        // يخفي اسم الفايز فوقها (يبقى كـtitle)، وما فيه كرت سفلي للأسطر.
+        'azooz-boss': {
+            image: 'win-card-azooz-boss.png',
+            width: 490,
+            height: 485,
+            photoHole: { x: 179, y: 203, w: 132, h: 134 },
+            holeBleed: 4,
+            nameBox: { x: 20, y: 335, w: 450, h: 90 },
+            maxLines: 0,
+            printedName: true,
+            fallbackBg: '#111216',
+            fallbackColor: '#ffffff',
+            sound: 'win-card-azooz-boss.mp3'                   // من صاحب المشروع، 10.9 ثانية بمستوى 40%
+        },
         // حتحت — منح محدود. تصميم تحت البحر (فارس + «حتحت» فوق الحلقة، الحلقة
         // ظاهرة كاملة)، الأصل JPG 1184×1680: فُرّغت الفتحة الداكنة داخل الحلقة
         // (256→929 × 366→998) وبقيت أذرع الأخطبوط والموج فوقها. الصورة مستطيل
@@ -675,8 +690,10 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
             var name = playerName(player);
             // nameScale (اختياري): يكبّر خط الاسم للوح طويل.
-            var nameStyle = boxStyle(tpl.nameBox, tpl) + 'font-size:' + (tpl.nameScale ? (parseFloat(nameFontSize(name)) * tpl.nameScale).toFixed(2) + 'cqw' : nameFontSize(name)) +
-                ';background-image:' + tpl.textColor + ';';
+            // printedName: الاسم مطبوع بصورة البطاقة نفسها — لا نكتب اسم الفايز فوقه (يبقى كـtitle).
+            var nameHtml = tpl.printedName ? '' :
+                '<div class="agp-wincard-text" style="' + boxStyle(tpl.nameBox, tpl) + 'font-size:' + (tpl.nameScale ? (parseFloat(nameFontSize(name)) * tpl.nameScale).toFixed(2) + 'cqw' : nameFontSize(name)) +
+                ';background-image:' + tpl.textColor + ';">' + escapeHtml(name) + '</div>';
 
             var list = normalizeLines(lines);
             // lineOrder (اختياري، البطاقات المرفوعة): أي الأسطر تطلع وبأي ترتيب —
@@ -695,12 +712,13 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             if (tpl.sound && !(opts && opts.silent)) playOnce(player, tpl, opts && opts.volume);
             return '<div class="agp-wincard' + (pop ? ' agp-wincard-pop' : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' + zoomStyle(tpl) +
                 (tpl.petal ? '--p1:' + tpl.petal[0] + ';--p2:' + tpl.petal[1] + ';' : '') +
-                (tpl.backGlow ? '--g:' + tpl.backGlow + ';' : '') + '">' +
+                (tpl.backGlow ? '--g:' + tpl.backGlow + ';' : '') + '"' +
+                (tpl.printedName ? ' title="' + escapeHtml(name) + '"' : '') + '>' +
                 avatarHtml(player, tpl) +
                 (tpl.backGlow ? '<div class="agp-wc-backglow"></div>' : '') +
                 '<img class="agp-wincard-frame' + (tpl.backGlow ? ' agp-wincard-glowframe' : '') + (tpl.up && tpl.up.glow ? ' agp-wc-upglow' : '') + '" src="' + escapeHtml(asset(tpl.image)) + '" alt=""' +
                 (tpl.up && tpl.up.glow ? ' style="--agp-wc-ug:' + tpl.up.glow + ';"' : '') + '>' +
-                '<div class="agp-wincard-text" style="' + nameStyle + '">' + escapeHtml(name) + '</div>' +
+                nameHtml +
                 (detailHtml ? '<div class="agp-wincard-detail" style="' + boxStyle(tpl.detailBox, tpl) + '">' + detailHtml + '</div>' : '') +
                 (tpl.fx ? fxHtml(player, tpl, name + '|' + list.join('|')) : '') +
                 (tpl.up ? upFxHtml(player, tpl) : '') +
