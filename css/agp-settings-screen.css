@@ -13,7 +13,8 @@
  */
 
 /* ───────── الألوان ───────── */
-.agps,.agps-gp{
+/* .agps-vars: الألوان بس، لصفحة عادية تستخدم كروت وصفوف التنسيق المعتمد داخل تصميمها (صفحات دعوة بلنتي وأسرع إجابة) */
+.agps,.agps-gp,.agps-vars{
   --agps-bg:#07060b;
   --agps-header:rgba(10,9,15,.78);
   --agps-card:rgba(18,16,26,.72);
@@ -52,7 +53,7 @@
   --agps-gap:clamp(14px, 1.8vw, 24px);
   --agps-pad:clamp(18px, 2.4vw, 30px);
 }
-html[data-agps-theme="dark"] .agps,html[data-agps-theme="dark"] .agps-gp{
+html[data-agps-theme="dark"] .agps,html[data-agps-theme="dark"] .agps-gp,html[data-agps-theme="dark"] .agps-vars{
   --agps-bg:#020104;
   --agps-header:rgba(4,3,7,.84);
   --agps-card:rgba(9,8,14,.86);

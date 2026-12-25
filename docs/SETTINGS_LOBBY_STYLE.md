@@ -37,6 +37,12 @@ var scr = AGPScreens.mountSettings({ title: 'اسم اللعبة', S: S, values:
     onExit: function () { AGPScreens.askExit('بترجع لمكتبة الألعاب', function () { location.href = '../../games.html'; }); } });
 ```
 - الصفوف تلتزم بقاعدة CLAUDE.md تلقائياً: العنوان يمين، والتحكم يسار، والشرح الرمادي تحت العنوان.
+- **صفحة لها تصميمها الخاص وترسم صفوفها بنفسها** (مثل صفحات دعوة بلنتي وأسرع إجابة بين بثين): تحمّل
+  `agp-settings-screen.css` و`agp-screens.css`، وتحط `class="agps-vars"` على الحاوية (الألوان بس، بدون `position:fixed`
+  حق `.agps`)، وتطلّع نفس الماركب: `agps-grid` ← `agps-card` (`agps-card-head` + `agps-card-ico` + `agps-card-title`)
+  ← `agps-row` (`agps-label` > `agps-label-text` > `agps-name` + `agps-hint`) والتحكم (`agps-seg`/`agps-seg-btn on`،
+  `agps-stepper`/`agps-step`/`agps-num`، `agps-input`، `agps-switch`). لو الصفحة تعيد رسم الكروت مع كل ضغطة، وقّف
+  حركة الدخول بعد أول رسم (مثال: `.agps-grid.settled .agps-card{animation:none}`) عشان ما ترمش.
 - **لعبة ثري دي**: حقل `quality` بخيارات `AGPGfx.OPTIONS` بنفس الترتيب: تلقائي، ضعيفة جداً، ضعيفة، متوازنة، قوية.
   والمشهد يقرأ الدرجة بـ`AGPGfx.tierOf(quality)` (مثال: `rps-scene.js`).
 

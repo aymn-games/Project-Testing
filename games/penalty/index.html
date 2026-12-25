@@ -21,6 +21,8 @@
      الدعوات والمباراة على الخادم (backend/challenge/ — لعبة twoStep).
      التصميم نفس شاشة إعدادات الألعاب (challenge.html / أسرع إجابة): أقسام
      مرقّمة، وصفوف العنوان يمين والعنصر يسار (CLAUDE.md). -->
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
 <style>
     *{ box-sizing:border-box; }
     html,body{ margin:0; min-height:100%; background:#07060b; }
@@ -53,34 +55,25 @@
     .chip i{ width:7px; height:7px; border-radius:50%; background:currentColor; box-shadow:0 0 8px currentColor; flex:0 0 auto; }
     .chip.warn{ background:rgba(251,191,36,.08); border-color:rgba(251,191,36,.3); color:#fbbf24; }
 
-    .grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr)); gap:clamp(12px,1.4vw,18px); }
+    /* التنسيق المعتمد: الكروت والصفوف والتحكم من css/agp-settings-screen.css (agps-*). هنا بس ربطها بهالصفحة. */
+    .grid.agps-grid{ width:100%; align-items:stretch; }
     .grid + .grid{ margin-top:clamp(12px,1.4vw,18px); }
     .grid:empty{ display:none; }
-    .sec{ display:flex; flex-direction:column; padding:clamp(16px,1.6vw,22px) clamp(18px,1.8vw,26px); border-radius:24px; background:rgba(18,16,26,.72); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
-        border:1px solid rgba(255,255,255,.08); box-shadow:0 20px 60px rgba(0,0,0,.3); animation:rise .45s ease both; min-width:0; }
     .sec.full{ grid-column:1 / -1; }
-    .sec.hot{ border-color:rgba(167,139,250,.45); box-shadow:0 20px 60px rgba(139,92,246,.18); }
-    .sec-h{ display:flex; align-items:center; gap:10px; padding-bottom:10px; margin-bottom:4px; border-bottom:1px solid rgba(255,255,255,.06); }
-    .num{ width:30px; height:30px; flex:0 0 auto; border-radius:999px; display:grid; place-items:center; background:rgba(139,92,246,.14); color:#c4b5fd; font:700 13px 'IBM Plex Sans Arabic'; }
-    .sec-t{ font:700 clamp(15px,1.2vw,17px) 'IBM Plex Sans Arabic'; }
+    .sec.hot{ border-color:rgba(167,139,250,.45); box-shadow:var(--agps-sh-card), 0 20px 60px -20px rgba(139,92,246,.45); }
+    .agps-card-head .sec-n{ margin-inline-start:auto; font:500 12.5px 'IBM Plex Sans Arabic'; color:var(--agps-muted); }
+    .agps-card-ico.glyph{ font:700 16px 'IBM Plex Sans Arabic'; }
+    .agps-card-ico.glyph::before{ display:none; }
+    /* الصفحة ترسم الكروت من جديد مع كل ضغطة: حركة الدخول مرة وحدة بس، فما ترمش */
+    .agps-grid.settled .agps-card{ animation:none; }
+    .agps-stepper .agps-num{ width:72px; padding:0 2px; }
+    .agps-row .agps-input{ width:min(230px, 52cqi); }
+    .agps-row .agps-input:disabled{ opacity:.6; }
+    .fixed{ min-height:calc(var(--agps-ctl) - 8px); }
     .sec-n{ margin-inline-start:auto; font:500 12px 'IBM Plex Sans Arabic'; color:#8a8596; }
     .div{ display:block; height:1px; background:rgba(255,255,255,.06); }
 
-    /* صف: العنوان يمين والعنصر يسار */
-    .row{ display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:52px; padding:6px 0; }
-    .lbl{ display:flex; align-items:center; gap:8px; min-width:0; }
-    .lbl .d{ width:8px; height:8px; flex-shrink:0; border-radius:50%; background:#a78bfa; box-shadow:0 0 8px #a78bfa; }
-    .lbl > span:last-child{ font:600 clamp(14px,1.1vw,16px) 'IBM Plex Sans Arabic'; color:#e7e3ef; }
-    .lbl small{ display:block; font:500 12px 'IBM Plex Sans Arabic'; color:#8a8596; }
-    .txt{ width:min(190px,48%); height:40px; flex:0 0 auto; border-radius:999px; border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.035); color:#f4f2f8; font:600 14px 'IBM Plex Sans Arabic'; padding:0 16px; text-align:center; }
-    .fixed{ height:40px; min-width:64px; max-width:60%; padding:0 18px; border-radius:999px; display:grid; place-items:center; border:1px dashed rgba(167,139,250,.4); background:rgba(139,92,246,.08); color:#ddd6fe; font:700 15px 'IBM Plex Sans Arabic'; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .step{ display:flex; align-items:center; gap:2px; padding:3px; border-radius:999px; background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.07); }
-    .step button{ width:34px; height:34px; border-radius:999px; border:none; background:transparent; color:#a8a3b5; font:500 20px/1 'IBM Plex Sans Arabic'; cursor:pointer; }
-    .step button:hover{ background:rgba(255,255,255,.08); color:#fff; }
-    .step input{ width:52px; height:34px; border:none; border-radius:999px; background:transparent; text-align:center; font:700 16px 'IBM Plex Sans Arabic'; color:#ddd6fe; }
-    .seg{ display:flex; gap:3px; padding:3px; border-radius:999px; background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.07); }
-    .seg button{ height:34px; padding:0 14px; border:none; border-radius:999px; cursor:pointer; white-space:nowrap; font:600 13px 'IBM Plex Sans Arabic'; background:transparent; color:#a8a3b5; transition:all .25s; }
-    .seg button.on{ background:linear-gradient(90deg,#7c3aed,#a855f7); color:#fff; box-shadow:0 6px 20px rgba(139,92,246,.4); }
+    .fixed{ height:auto; min-width:64px; max-width:60%; padding:0 18px; border-radius:14px; display:grid; place-items:center; border:1px solid var(--agps-well-line); background:var(--agps-well-deep); box-shadow:var(--agps-sh-press); color:#ddd6fe; font:700 15px 'IBM Plex Sans Arabic'; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
     /* اختيار متعدد بنقطة (الألعاب، الفئات) */
     .multi{ display:flex; flex-direction:column; gap:10px; padding:10px 0 6px; }
@@ -130,8 +123,8 @@
     .msg.bad{ color:#fca5a5; } .msg.good{ color:#86efac; }
 
     /* إضافات بلنتي */
-    .tabs{ display:flex; gap:3px; padding:3px; margin-top:12px; border-radius:999px; background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.07); }
-    .tabs button{ flex:1; height:38px; border:none; border-radius:999px; cursor:pointer; font:600 13.5px 'IBM Plex Sans Arabic'; background:transparent; color:#a8a3b5; display:flex; align-items:center; justify-content:center; gap:8px; transition:all .25s; }
+    .tabs{ display:flex; gap:4px; padding:4px; margin-top:12px; border-radius:16px; border:1px solid var(--agps-well-line); background:var(--agps-well-deep); box-shadow:var(--agps-sh-press); }
+    .tabs button{ flex:1; height:38px; border:none; border-radius:12px; cursor:pointer; font:600 13.5px 'IBM Plex Sans Arabic'; background:transparent; color:#a8a3b5; display:flex; align-items:center; justify-content:center; gap:8px; transition:all .25s; }
     .tabs button.on{ background:linear-gradient(90deg,#7c3aed,#a855f7); color:#fff; box-shadow:0 6px 20px rgba(139,92,246,.4); }
     .tabs .live-dot{ width:7px; height:7px; border-radius:50%; background:#ef4444; box-shadow:0 0 8px #ef4444; }
     .tabs em{ font-style:normal; font-size:11.5px; opacity:.8; }
@@ -177,15 +170,15 @@
     <div></div>
 </header>
 
-<main>
+<main class="agps-vars">
     <div class="head">
         <h1>بلنتي</h1>
         <span class="chip" id="me-chip"><i></i><span id="me-text">اختر وين تلعب</span></span>
         <button type="button" class="back hidden" id="back">تغيير الوضع</button>
     </div>
 
-    <div class="grid" id="top-grid"></div>
-    <div class="grid" id="main-grid"></div>
+    <div class="grid agps-grid" id="top-grid"></div>
+    <div class="grid agps-grid" id="main-grid"></div>
 </main>
 
 <div class="cta-wrap hidden" id="cta-wrap">
@@ -294,17 +287,21 @@
     /* ---- لبنات التصميم (نفس شاشة إعدادات الألعاب) ---- */
     function section(num, title, body, opts) {
         opts = opts || {};
-        return '<section class="sec' + (opts.full ? ' full' : '') + (opts.hot ? ' hot' : '') + '">' +
-            '<div class="sec-h"><span class="num">' + num + '</span><span class="sec-t">' + title + '</span>' + (opts.note ? '<span class="sec-n">' + opts.note + '</span>' : '') + '</div>' + body + '</section>';
+        var glyph = !/^\d+$/.test(String(num));
+        return '<section class="sec agps-card' + (opts.full ? ' full' : '') + (opts.hot ? ' hot' : '') + '"' + (opts.full ? ' style="grid-column:1 / -1"' : '') + '>' +
+            '<div class="agps-card-head"><span class="agps-card-ico' + (glyph ? ' glyph' : '') + '" data-t="' + esc(String(title).replace(/<[^>]*>/g, '')) + '" aria-hidden="true">' + (glyph ? num : '') + '</span>' +
+            '<span class="agps-card-title">' + title + '</span>' + (opts.note ? '<span class="sec-n">' + opts.note + '</span>' : '') + '</div>' + body + '</section>';
     }
+    // صف التنسيق المعتمد: العنوان (والشرح تحته) يمين، والتحكم يسار. الفاصل بين الصفوف من .agps-row + .agps-row.
     function row(label, control, opts) {
         opts = opts || {};
-        return (opts.divider ? '<span class="div"></span>' : '') + '<div class="row"><div class="lbl">' + (opts.dot === false ? '' : '<span class="d"></span>') +
-            '<span>' + label + (opts.hint ? '<small>' + opts.hint + '</small>' : '') + '</span></div>' + control + '</div>';
+        return '<div class="agps-row"><div class="agps-label"><div class="agps-label-text"><span class="agps-name">' + label + '</span>' +
+            (opts.hint ? '<span class="agps-hint">' + opts.hint + '</span>' : '') + '</div></div>' + control + '</div>';
     }
     function seg(attr, items, current) {
-        return '<div class="seg">' + items.map(function (it) {
-            return '<button type="button" ' + attr + '="' + it[0] + '" class="' + (String(it[0]) === String(current) ? 'on' : '') + '">' + it[1] + '</button>';
+        return '<div class="agps-seg" role="group">' + items.map(function (it) {
+            var on = String(it[0]) === String(current);
+            return '<button type="button" ' + attr + '="' + it[0] + '" aria-pressed="' + on + '" class="agps-seg-btn' + (on ? ' on' : '') + '">' + it[1] + '</button>';
         }).join('') + '</div>';
     }
     function followersSeg(attr, on) { return seg(attr, [['1', 'المتابعين فقط'], ['0', 'الجميع']], on ? '1' : '0'); }
@@ -367,11 +364,11 @@
     }
     function renderHost() {
         var s = state.settings, locked = Boolean(openOut());
-        var team = row('اسم فريقك', '<input class="txt" data-k="team1" maxlength="24" placeholder="' + esc(myName()) + '" value="' + esc(s.team1) + '">', { hint: 'فاضي = اسم حسابك' }) +
+        var team = row('اسم فريقك', '<input class="agps-input" data-k="team1" maxlength="24" placeholder="' + esc(myName()) + '" value="' + esc(s.team1) + '">', { hint: 'فاضي = اسم حسابك' }) +
             row('المسموح لهم بالدخول', followersSeg('data-fo', s.followersOnly), { divider: true });
         var match = row('وقت الجولة', seg('data-min', MINUTES.map(function (m) { return [m, m + ' دقائق']; }), s.roundMinutes)) +
             row('عدد الجولات', seg('data-rounds', ROUND_COUNTS.map(function (n) { return [n, roundsText(n)]; }), s.rounds), { divider: true, hint: 'الفائز اللي ياخذ أغلب الجولات' }) +
-            row('وقت انتظار اللوبي', '<div class="step"><button type="button" data-step="-1" aria-label="إنقاص">−</button><input type="text" readonly value="' + lobbyText(s.lobbySec) + '" aria-label="وقت انتظار اللوبي" style="width:68px"><button type="button" data-step="1" aria-label="زيادة">+</button></div>', { divider: true, hint: 'تقدر تبدأ المباراة قبل ما يخلص' }) +
+            row('وقت انتظار اللوبي', '<div class="agps-stepper"><button type="button" class="agps-step" data-step="-1" aria-label="إنقاص">−</button><input class="agps-num" type="text" readonly value="' + lobbyText(s.lobbySec) + '" aria-label="وقت انتظار اللوبي"><button type="button" class="agps-step" data-step="1" aria-label="زيادة">+</button></div>', { divider: true, hint: 'تقدر تبدأ المباراة قبل ما يخلص' }) +
             row('وقت الركلة', seg('data-shot', SHOT_SECS.map(function (n) { return [n, n + ' ثانية']; }), s.shotSec), { divider: true });
         var note = locked ? '<div class="lock-note">الإعدادات انرسلت مع الدعوة — ألغِ الدعوة لو تبي تعدّلها.</div>' : '';
         var opp = '<div class="tabs" role="tablist">' +
@@ -449,7 +446,7 @@
             row('عدد الجولات', fixed(roundsText(s.rounds || 3)), { divider: true }) +
             row('وقت انتظار اللوبي', fixed(lobbyText(s.lobbySec || 60)), { divider: true }) +
             row('المسموح لهم بفريقه', fixed(s.followers1 ? 'المتابعين فقط' : 'الجميع'), { divider: true });
-        var mine = row('اسم فريقك', '<input class="txt" data-g="team2" maxlength="24" placeholder="' + esc(myName()) + '" value="' + esc(g.team2) + '"' + (ready ? ' disabled' : '') + '>', { hint: 'فاضي = اسم حسابك' }) +
+        var mine = row('اسم فريقك', '<input class="agps-input" data-g="team2" maxlength="24" placeholder="' + esc(myName()) + '" value="' + esc(g.team2) + '"' + (ready ? ' disabled' : '') + '>', { hint: 'فاضي = اسم حسابك' }) +
             row('المسموح لهم بالدخول', '<div class="' + (ready ? 'locked' : '') + '">' + followersSeg('data-gfo', g.followersOnly) + '</div>', { divider: true }) +
             '<div class="btns" style="margin-top:10px"><button class="btn ghost" data-act="withdraw" data-id="' + inv.id + '">انسحاب من المباراة</button></div>';
         $('main-grid').innerHTML =
@@ -472,13 +469,13 @@
     /* ---- «في بثي»: إعدادات المباراة ---- */
     function renderSolo() {
         var s = state.solo, conn = savedConn();
-        var teams = row('اسم الفريق الأول', '<input class="txt" data-s="team1" maxlength="24" placeholder="الفريق 1" value="' + esc(s.team1) + '">', { hint: 'كلمة الدخول 1' }) +
-            row('اسم الفريق الثاني', '<input class="txt" data-s="team2" maxlength="24" placeholder="الفريق 2" value="' + esc(s.team2) + '">', { divider: true, hint: 'كلمة الدخول 2' }) +
+        var teams = row('اسم الفريق الأول', '<input class="agps-input" data-s="team1" maxlength="24" placeholder="الفريق 1" value="' + esc(s.team1) + '">', { hint: 'كلمة الدخول 1' }) +
+            row('اسم الفريق الثاني', '<input class="agps-input" data-s="team2" maxlength="24" placeholder="الفريق 2" value="' + esc(s.team2) + '">', { divider: true, hint: 'كلمة الدخول 2' }) +
             row('المسموح لهم بالدخول', followersSeg('data-fo', s.followersOnly), { divider: true }) +
             row('الحد الأقصى لكل فريق', fixed('25 لاعب'), { divider: true });
         var match = row('وقت الجولة', seg('data-min', MINUTES.map(function (m) { return [m, m + ' دقائق']; }), s.roundMinutes)) +
             row('عدد الجولات', seg('data-rounds', ROUND_COUNTS.map(function (n) { return [n, roundsText(n)]; }), s.rounds), { divider: true, hint: 'الفائز اللي ياخذ أغلب الجولات' }) +
-            row('وقت انتظار اللوبي', '<div class="step"><button type="button" data-step="-1" aria-label="إنقاص">−</button><input type="text" readonly value="' + lobbyText(s.lobbySec) + '" aria-label="وقت انتظار اللوبي" style="width:68px"><button type="button" data-step="1" aria-label="زيادة">+</button></div>', { divider: true, hint: 'تقدر تبدأ المباراة قبل ما يخلص' }) +
+            row('وقت انتظار اللوبي', '<div class="agps-stepper"><button type="button" class="agps-step" data-step="-1" aria-label="إنقاص">−</button><input class="agps-num" type="text" readonly value="' + lobbyText(s.lobbySec) + '" aria-label="وقت انتظار اللوبي"><button type="button" class="agps-step" data-step="1" aria-label="زيادة">+</button></div>', { divider: true, hint: 'تقدر تبدأ المباراة قبل ما يخلص' }) +
             row('وقت الركلة', seg('data-shot', SHOT_SECS.map(function (n) { return [n, n + ' ثانية']; }), s.shotSec), { divider: true });
         var stream = conn
             ? row('البث', fixed('<span><bdi dir="ltr">@' + esc(conn.username) + '</bdi> · متصل</span>', true), { hint: 'الشات يجي من هذا البث' })
@@ -522,6 +519,7 @@
         b.style.background = cls === 'ok' ? 'linear-gradient(90deg,#059669,#34d399)' : '';
     }
     var presenceCtl = null;
+    setTimeout(function () { $('main-grid').classList.add('settled'); $('top-grid').classList.add('settled'); }, 900);
     // جاي من «العب ضد ستريمر» بخصم مختار (?to=<customId>) — نجيب اسمه وصورته بالبحث.
     state.to = new URLSearchParams(location.search).get('to') || null;
     state.toUser = null;
