@@ -50,9 +50,11 @@ export async function mountDuel(el, opts = {}) {
     //  high عالية:   دقة الشاشة لين 2x، ظلال ناعمة 2048، كل الحشائش والقش، بدون حد للإطارات
     //  mid متوازنة (الافتراضي): دقة 1x، ظلال 1024، قش أقل
     //  low ضعيفة:    دقة 0.75x بدون تنعيم الحواف، بدون ظلال ولا قش ولا غبار، حشائش أقل، 30 إطار/ث
-    const Q = opts.quality === 'high' || opts.quality === 'low' ? opts.quality : 'mid', LOW = Q === 'low', HIGH = Q === 'high';
+    //  min ضعيفة جداً: مثل الضعيفة ودقة 0.6x، وكل الرعاة بالشكل الخفيف
+    // الاختيار من js/agp-gfx.js: «تلقائي» = درجة الجهاز (0 ضعيفة جداً .. 3 قوية)
+    const TIER = window.AGPGfx ? AGPGfx.tierOf(opts.quality) : ({ min: 0, low: 1, high: 3 }[opts.quality] ?? 2), MIN = TIER === 0, LOW = TIER <= 1, HIGH = TIER === 3;
     const r = new T.WebGLRenderer({ antialias: !LOW, powerPreference: 'high-performance' });
-    r.setPixelRatio(HIGH ? Math.min(devicePixelRatio || 1, 2) : LOW ? .75 : 1);
+    r.setPixelRatio(HIGH ? Math.min(devicePixelRatio || 1, 2) : MIN ? .6 : LOW ? .75 : 1);
     r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.08;
     r.shadowMap.enabled = !LOW; r.shadowMap.type = HIGH ? T.PCFSoftShadowMap : T.PCFShadowMap;
     const FRAME_MS = LOW ? 32 : 0; let lastFrame = 0;
@@ -302,7 +304,7 @@ export async function mountDuel(el, opts = {}) {
         for (const [id, f] of figs) if (!keep.has(id)) dropFig(id);
         crowdOrder = list.map(p => String(p.id));
         list.forEach(p => { const id = String(p.id); let f = figs.get(id);
-            if (!f) { const g = cowboy(p, LOW || list.length > 16); sc.add(g); f = { id, name: p.name, g, U: g.userData, state: 'idle', ph: Math.random() * 6, speed: 3.4, face: 0, yawT: 0, walking: false, recoil: 0, t: 0, flyHat: null };
+            if (!f) { const g = cowboy(p, MIN || (LOW && list.length > 8) || list.length > 16); sc.add(g); f = { id, name: p.name, g, U: g.userData, state: 'idle', ph: Math.random() * 6, speed: 3.4, face: 0, yawT: 0, walking: false, recoil: 0, t: 0, flyHat: null };
                 figs.set(id, f); const hm = homeOf(id); g.position.copy(hm); f.target = hm.clone(); f.face = Math.atan2(-hm.x * .25, -hm.z); g.rotation.y = f.face; }
             if (f.state === 'idle' || f.state === 'watch') { f.target = homeOf(id); f.face = Math.atan2(-f.target.x * .25, -f.target.z); } });
     }

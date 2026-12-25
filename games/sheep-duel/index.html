@@ -21,7 +21,7 @@
 <script src="../../js/agp-auto-connect.js"></script>
 <script src="sd-platform.js"></script>
 <script src="sd-settings.js"></script>
-<script src="sd-gfx.js"></script>
+<script src="../../js/agp-gfx.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../css/agp-settings-screen.css">
@@ -57,7 +57,7 @@
     var $ = function (s) { return document.querySelector(s); };
     $('#scr').prepend(P.fx());
     function toast(t) { var el = $('#toast'); el.textContent = t; el.classList.add('in'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('in'); }, 2400); }
-    var UI = P.settingsGrid($('#grid'), S, values, { hint: { quality: function (v) { return SDGfx.hint(v); } } }); values = UI.values;
+    var UI = P.settingsGrid($('#grid'), S, values, { hint: { quality: function (v) { return AGPGfx.hint(v); } } }); values = UI.values;
     // حالة الاتصال بالبث (من مكتبة الألعاب أو الاتصال التلقائي)
     function live() { var on = !!P.getSavedConnection(), t = on ? 'متصل بالبث' : 'غير متصل بالبث'; $('#livePill').classList.toggle('on', on); $('#livePill').title = $('#liveTxt').textContent = t; $('#goLive').hidden = on; $('#startBtn').style.opacity = on || P.demo ? '' : .4; return on; }
     live(); addEventListener('storage', live); addEventListener('focus', live); addEventListener('agp:stream-connected', live); addEventListener('agp:stream-ended', live);

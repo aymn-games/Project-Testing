@@ -52,11 +52,12 @@
     }
     // جودة الرسومات (يختارها الستريمر حسب جهازه): high عالية · mid متوازنة (الافتراضي) · low ضعيفة
     //  high: دقة الشاشة لين 2x، ظلال 2048، 60 إطار/ث · mid: دقة 1x، ظلال 1024، 30 إطار/ث (وتنزل لحالها لو الجهاز ثقل)
+    //  min (ضعيفة جداً): مثل low بس الدقة 0.6x
     //  low: دقة 0.75x، بدون ظلال ولا إضاءة المشاعل ولا نجوم، وطبقة ضباب وحدة، 30 إطار/ث
     applyQuality(q) {
-      q = q === 'high' || q === 'low' ? q : 'mid'; if (q === this.quality && this.r) return; this.quality = q; if (!this.r) return;
-      const T = this.T, r = this.r, sun = this.sun, low = q === 'low';
-      r.setPixelRatio(q === 'high' ? Math.min(devicePixelRatio || 1, 2) : low ? .75 : 1); r.setSize(this.clientWidth || 1, this.clientHeight || 1, false);
+      q = q === 'high' || q === 'low' || q === 'min' ? q : 'mid'; if (q === this.quality && this.r) return; this.quality = q; if (!this.r) return;
+      const T = this.T, r = this.r, sun = this.sun, low = q === 'low' || q === 'min';
+      r.setPixelRatio(q === 'high' ? Math.min(devicePixelRatio || 1, 2) : q === 'min' ? .6 : low ? .75 : 1); r.setSize(this.clientWidth || 1, this.clientHeight || 1, false);
       const ms = q === 'high' ? 2048 : 1024; sun.castShadow = !low; r.shadowMap.enabled = !low;
       if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
       this.frameMs = q === 'high' ? 0 : 29; this.lite = q !== 'mid'; this.pf = null;
@@ -114,7 +115,7 @@
       // مشاعل على أطراف المنصة
       for (const sx of [-1, 1]) { const pole = new T.Mesh(new T.CylinderGeometry(.12, .16, 3, 8), this.mat('#d4a24c', { metalness: .7, roughness: .3 })); pole.position.set(sx * (width / 2 - .6), 1.5, (end ? 1 : -1) * (depth / 2 - .6)); G.add(pole);
         const fl = new T.Mesh(new T.SphereGeometry(.32, 10, 8), new T.MeshBasicMaterial({ color: end ? '#fde68a' : '#7dd3fc' })); fl.position.set(pole.position.x, 3.15, pole.position.z); G.add(fl);
-        const li = new T.PointLight(end ? '#fbbf24' : '#38bdf8', 18, 14, 2); li.position.copy(fl.position); li.userData.torch = true; li.visible = this.quality !== 'low'; G.add(li); }
+        const li = new T.PointLight(end ? '#fbbf24' : '#38bdf8', 18, 14, 2); li.position.copy(fl.position); li.userData.torch = true; li.visible = this.quality !== 'low' && this.quality !== 'min'; G.add(li); }
       if (end) { // قوس النهاية
         const gold = this.mat('#f5c451', { metalness: .8, roughness: .25, emissive: '#7c4a03', emissiveIntensity: .35 });
         for (const sx of [-1, 1]) { const c = new T.Mesh(new T.BoxGeometry(.7, 7, .7), gold); c.position.set(sx * 11.5, 3.5, depth / 2 - 1.5); c.castShadow = true; G.add(c); }

@@ -6,6 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>أسرع إجابة — تحدي البثوث</title>
 <link rel="icon" href="../../favicon.ico">
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -87,48 +89,16 @@
     .winner{ font-family:'Noto Kufi Arabic'; font-weight:800; font-size:clamp(30px,5vw,54px); color:#fde68a; text-shadow:0 0 30px rgba(250,204,21,.45); }
     .controls{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
 
-    /* ===== لوبي الدخول (نفس تصميم lobby.html بالألعاب العادية) ===== */
-    .lobby{ flex:1; width:100%; max-width:1080px; margin:0 auto; padding:0 clamp(12px,2.5vw,32px) 22px; display:flex; flex-direction:column; align-items:center; }
-    .lb-game{ font-size:clamp(14px,1.2vw,17px); font-weight:600; color:#a8a3b5; margin-top:4px; }
-    .lb-title{ margin:2px 0 clamp(14px,2vw,24px); font-family:'Noto Kufi Arabic',sans-serif; font-weight:800; font-size:clamp(36px,5vw,64px); line-height:1.3;
-        background:linear-gradient(180deg,#ede9fe,#a78bfa); -webkit-background-clip:text; background-clip:text; color:transparent; }
-    .lb-teams{ width:100%; display:grid; grid-template-columns:1fr 1fr; gap:clamp(12px,1.6vw,20px); }
-    @media (max-width:760px){ .lb-teams{ grid-template-columns:1fr; } }
-    .lb-team{ --c:#a78bfa; --c2:rgba(167,139,250,.12); position:relative; display:flex; flex-direction:column; min-height:min(56vh,580px); border-radius:24px; overflow:hidden;
-        border:1px solid color-mix(in srgb, var(--c) 55%, transparent); background:linear-gradient(180deg,var(--c2),rgba(255,255,255,.015) 40%); box-shadow:0 0 60px -30px var(--c); }
-    .lb-team.theirs{ --c:#38bdf8; --c2:rgba(56,189,248,.12); }
-    .lb-head{ padding:clamp(16px,1.8vw,24px); border-bottom:1px solid rgba(255,255,255,.07); display:flex; flex-direction:column; gap:12px; }
-    .lb-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
-    .lb-name{ display:flex; align-items:center; gap:10px; min-width:0; font-family:'Noto Kufi Arabic',sans-serif; font-weight:800; font-size:clamp(18px,1.8vw,24px); color:var(--c); }
-    .lb-name i{ width:10px; height:10px; border-radius:50%; background:var(--c); box-shadow:0 0 10px var(--c); flex:0 0 auto; }
-    .lb-name span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .lb-count{ flex:0 0 auto; padding:6px 14px; border-radius:999px; border:1px solid rgba(255,255,255,.12); font-size:13px; color:#a8a3b5; }
-    .lb-count b{ color:var(--c); font-size:18px; margin-left:4px; }
-    .lb-owner{ font-size:12.5px; color:#8f88a0; }
-    .lb-owner bdi{ direction:ltr; }
-    .lb-kw-label{ font-size:13px; color:#a8a3b5; }
-    .lb-kw{ height:clamp(52px,6vh,64px); display:grid; place-items:center; border-radius:999px; border:1px dashed color-mix(in srgb, var(--c) 70%, transparent);
-        background:color-mix(in srgb, var(--c) 8%, transparent); font-family:'Noto Kufi Arabic',sans-serif; font-weight:800; font-size:clamp(26px,2.6vw,34px); color:var(--c); }
-    .lb-players{ flex:1; overflow-y:auto; padding:clamp(12px,1.4vw,20px); }
-    .lb-empty{ height:100%; min-height:120px; display:grid; place-items:center; color:#6f6a7c; font-size:14px; }
-    .lb-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 10px; align-items:center; }
-    .lb-card{ position:relative; display:flex; justify-content:center; align-items:center; min-height:64px; direction:ltr; line-height:0; }
-    .lb-plain{ direction:rtl; line-height:normal; width:100%; display:flex; align-items:center; gap:10px; padding:6px 8px 6px 12px; border-radius:999px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); }
-    .lb-plain .av{ width:44px; height:44px; border-radius:50%; flex:0 0 auto; display:grid; place-items:center; overflow:hidden; color:#fff; font-weight:700; background:linear-gradient(135deg,var(--c),#7c3aed); }
-    .lb-plain .av img{ width:100%; height:100%; object-fit:cover; }
-    .lb-plain .nm{ flex:1; min-width:0; font-weight:700; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .lb-kick{ position:absolute; top:-4px; right:10%; z-index:5; width:28px; height:28px; border:0; padding:0; background:transparent; color:#fca5a5; cursor:pointer; opacity:.8; font-size:16px; line-height:1; filter:drop-shadow(0 1px 2px rgba(0,0,0,.9)); }
-    .lb-plain .lb-kick{ position:static; flex:0 0 auto; }
-    .lb-kick:hover{ opacity:1; transform:scale(1.15); }
-    .lb-note{ font-size:12px; color:#8a8596; }
-    .lb-timer{ display:inline-flex; align-items:center; gap:10px; margin:-6px 0 clamp(14px,2vw,22px); padding:8px 18px; border-radius:999px; background:rgba(250,204,21,.1); border:1px solid rgba(250,204,21,.4); color:#fde68a; font-weight:700; font-size:15px; }
+    /* ===== لوبي الدخول: لوبي الفرق المعتمد (AGPScreens.mountTeamLobby) + سطر البث وعدّاد الانتظار ===== */
+    .lb-status{ display:flex; justify-content:center; margin:0 0 clamp(12px,1.6vh,18px); }
+    .lb-timer{ display:inline-flex; align-items:center; gap:10px; padding:8px 18px; border-radius:16px; background:var(--agps-well-deep); border:1px solid var(--agps-well-line); box-shadow:var(--agps-sh-press); color:#c9c4d6; font-size:14px; font-weight:600; text-align:center; }
     .lb-timer b{ font-size:22px; font-variant-numeric:tabular-nums; color:#fff; direction:ltr; }
-    .lb-timer.wait{ background:rgba(255,255,255,.04); border-color:rgba(255,255,255,.14); color:#c9c4d6; }
-    .lb-start:disabled{ opacity:.4; cursor:default; }
-    .lb-foot{ margin-top:clamp(16px,2.4vh,26px); display:flex; flex-direction:column; align-items:center; gap:8px; }
-    .lb-start{ width:min(400px,90vw); height:58px; border-radius:999px; border:0; cursor:pointer; color:#fff; font-weight:700; font-size:20px; background:linear-gradient(90deg,#7c3aed,#a855f7); box-shadow:0 18px 40px -18px rgba(124,58,237,.9); }
-    .lb-start:hover{ filter:brightness(1.1); }
-    .lb-wait{ color:#a8a3b5; font-size:15px; }
+    .lb-st{ flex-shrink:0; display:inline-flex; align-items:center; gap:7px; padding:7px 14px; border-radius:14px; background:var(--agps-well-deep); border:1px solid var(--agps-well-line); font-size:13px; font-weight:600; color:#c9c4d6; }
+    .lb-st i{ width:8px; height:8px; border-radius:50%; background:#f87171; }
+    .lb-st.connected i{ background:#34d399; box-shadow:0 0 8px #34d399; }
+    .lb-st.connecting i, .lb-st.idle i{ background:#fbbf24; }
+    .agps-name bdi{ direction:ltr; unicode-bidi:isolate; }
+    .lb-comms{ display:flex; gap:8px; }
 
     .log{ margin:0 clamp(14px,3vw,32px) 22px; padding:12px 16px; border-radius:18px; background:rgba(255,255,255,.03); border:1px solid var(--line); max-height:140px; overflow-y:auto; font-size:13px; color:var(--muted); line-height:1.9; }
     .toast{ position:fixed; bottom:22px; left:50%; transform:translateX(-50%); padding:12px 20px; border-radius:999px; background:#16121f; border:1px solid rgba(248,113,113,.4); font-size:14px; z-index:50; }
@@ -165,6 +135,7 @@
 <script src="../../js/agp-core.js"></script>
 <script src="../../js/agp-player-card.js"></script>
 <script src="../../js/agp-challenge-comms.js"></script>
+<script src="../../js/agp-screens.js"></script>
 <script src="../../auth/auth-client.js"></script>
 <!-- التحكم عن بعد: المتحكم يشغّل اللعبة من جواله (control.html) أو بأوامر الشات -->
 <script src="../../js/agp-remote-control.js"></script>
@@ -192,7 +163,7 @@
     function img(src) { return src ? '<img src="' + esc(src) + '" alt="">' : '<i></i>'; }
     function serverNow() { return Date.now() + clockOffset; }
     function left(endsAt) { return Math.max(0, (endsAt || 0) - serverNow()); }
-    function toast(t) { var el = $('toast'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.add('hidden'); }, 3000); }
+    function toast(t) { if (LOB && !LOB.root.hidden) { LOB.toast(t); return; } var el = $('toast'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.add('hidden'); }, 3000); }
     function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
     function action(a) { send({ type: 'action', action: a }); }
 
@@ -276,51 +247,59 @@
         $('overlay').classList.remove('hidden');
     }
 
-    /* ---- لوبي الدخول ---- */
-    function cardHtml(name, side, canKick) {
-        var info = (M.state.playerInfo || {})[name] || {};
-        var kick = canKick ? '<button type="button" class="lb-kick" data-kick="' + esc(name) + '" aria-label="إخراج ' + esc(name) + '">✕</button>' : '';
-        var PC = window.AymanGamesPlatform && window.AymanGamesPlatform.playerCard;
-        if (info.frame && info.frame.imageFilename && PC) {
-            var html = PC.renderHtml({ id: info.id || name, name: name, avatarUrl: info.avatar || null, frame: info.frame }, { showFrame: true, basePath: '../../', size: 42 });
-            return '<div class="lb-card">' + html + kick + '</div>';
-        }
-        var initial = (Array.from(String(name).replace(/[\s_.@\d]/g, ''))[0] || '؟').toUpperCase();
-        return '<div class="lb-card"><div class="lb-plain"><span class="av">' + (info.avatar ? '<img src="' + esc(info.avatar) + '" alt="">' : esc(initial)) + '</span><span class="nm">' + esc(name) + '</span>' + kick + '</div></div>';
+    /* ---- لوبي الدخول: لوبي الفرق المعتمد (js/agp-screens.js). فريقك أول (يمين)، والخصم جنبه ---- */
+    var LOB = null, COLORS = ['#a78bfa', '#38bdf8'];
+    function sideAt(k) { return k === 0 ? M.you : 1 - M.you; }   // ترتيب كروت اللوبي ← رقم الفريق بالخادم
+    function lobbyMount() {
+        if (LOB) return;
+        LOB = AGPScreens.mountTeamLobby({
+            teams: [0, 1].map(function (k) { return { name: '', keyword: '', color: COLORS[sideAt(k)], max: M.state.settings.maxPlayers }; }),
+            startLabel: 'ابدأ المباراة الآن',
+            onStart: function () { action('start'); },
+            onExit: askLeave,
+            onKick: function (name, k) { if (k === 0) send({ type: 'action', action: 'kick', name: name }); }
+        });
+        // سطر البث تحت كلمة الدخول بكل فريق، وعدّاد الانتظار فوق الكروت، والشات والمايك بالهيدر
+        LOB.root.querySelectorAll('.lob-team').forEach(function (card) {
+            card.querySelector('.agps-row').insertAdjacentHTML('afterend', '<div class="agps-row lb-x"><div class="agps-label"><div class="agps-label-text"><span class="agps-name"></span><span class="agps-hint"></span></div></div><span class="lb-st"><i></i><span></span></span></div>');
+        });
+        LOB.root.querySelector('.agps-body').insertAdjacentHTML('afterbegin', '<div class="lb-status"><div class="lb-timer"></div></div>');
+        LOB.root.querySelector('.agps-head-end').appendChild(commsBox);
     }
-    function lobbyTeamHtml(side) {
-        var st = M.state, t = st.teams[side], s = M.sides[side], mine = side === M.you;
-        return '<section class="lb-team ' + (mine ? 'mine' : 'theirs') + '">' +
-            '<div class="lb-head">' +
-                '<div class="lb-row"><span class="lb-name"><i></i><span>' + esc(t.name) + '</span></span><span class="lb-count"><b>' + t.players.length + '</b>/ ' + st.settings.maxPlayers + ' لاعب</span></div>' +
-                '<div class="lb-owner">' + (mine ? 'فريقك' : 'الخصم') + ' · بث <bdi>@' + esc(s.tiktok) + '</bdi> · <i class="dot ' + (s.present ? s.stream : 'error') + '" style="display:inline-block;vertical-align:middle"></i> ' + esc(s.present ? (STREAM_TEXT[s.stream] || '') : 'الستريمر مو موجود بالشاشة') + '</div>' +
-                '<div class="lb-kw-label">كلمة الدخول · اكتبها في شات <bdi>@' + esc(s.tiktok) + '</bdi></div>' +
-                '<div class="lb-kw">' + esc(st.settings.keywords[side]) + '</div>' +
-                '<div class="lb-note">' + ((st.settings.followersOnly || [])[side] ? 'الدخول للمتابعين فقط' : 'الدخول متاح للجميع') + ' · اللي ينضم لفريق ما يقدر ينضم للثاني</div>' +
-            '</div>' +
-            '<div class="lb-players">' + (t.players.length
-                ? '<div class="lb-grid">' + t.players.map(function (n) { return cardHtml(n, side, mine); }).join('') + '</div>'
-                : '<div class="lb-empty">بانتظار انضمام اللاعبين…</div>') + '</div>' +
-        '</section>';
-    }
-    // عدّاد انتظار اللوبي: يبدأ لما يتصل البثين، والمباراة تبدأ تلقائياً لما يخلص.
     function lobbyTimerHtml() {
         var st = M.state;
-        if (st.lobbyEndsAt) return '<div class="lb-timer">تبدأ المباراة خلال <b id="lb-left">' + mmss(left(st.lobbyEndsAt)) + '</b></div>';
+        if (st.lobbyEndsAt) return 'تبدأ المباراة خلال <b id="lb-left">' + mmss(left(st.lobbyEndsAt)) + '</b>';
         var both = M.sides.every(function (s) { return s.stream === 'connected'; });
-        return '<div class="lb-timer wait">' + (both ? 'انتهى وقت الانتظار — المباراة تبدأ أول ما يصير بكل فريق لاعب' : 'بانتظار اتصال البثين — عدّاد اللوبي يبدأ بعدها') + '</div>';
+        return both ? 'انتهى وقت الانتظار — المباراة تبدأ أول ما يصير بكل فريق لاعب' : 'بانتظار اتصال البثين — عدّاد الانتظار يبدأ بعدها';
     }
     function mmss(ms) { var s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
     function renderLobby() {
-        var host = M.you === M.host, ready = M.state.teams.every(function (t) { return t.players.length > 0; });
-        $('lobby').innerHTML =
-            '<div class="lb-game">أسرع إجابة · مباراة بين بثين · ' + M.state.settings.target + ' نقطة للفوز</div><h2 class="lb-title">لوبي الدخول</h2>' + lobbyTimerHtml() +
-            '<div class="lb-teams">' + lobbyTeamHtml(M.you) + lobbyTeamHtml(1 - M.you) + '</div>' +
-            '<div class="lb-foot">' + (host
-                ? '<button type="button" class="lb-start" data-a="start"' + (ready ? '' : ' disabled') + '>ابدأ المباراة الآن ‹</button>' + (ready ? '' : '<span class="lb-wait">كل فريق يحتاج لاعب واحد على الأقل</span>')
-                : '<span class="lb-wait">بانتظار ' + esc(M.sides[M.host].name) + ' يبدأ المباراة — أو تبدأ تلقائياً لما يخلص الوقت</span>') + '</div>';
-        var PC = window.AymanGamesPlatform && window.AymanGamesPlatform.playerCard;
-        if (PC && PC.fitAllNames) PC.fitAllNames($('lobby'));
+        lobbyMount();
+        var st = M.state, host = M.you === M.host, info = st.playerInfo || {};
+        var ready = st.teams.every(function (t) { return t.players.length > 0; });
+        var cards = LOB.root.querySelectorAll('.lob-team');
+        [0, 1].forEach(function (k) {
+            var side = sideAt(k), t = st.teams[side], s = M.sides[side], c = cards[k];
+            LOB.setTeam(k, { name: t.name, keyword: st.settings.keywords[side], max: st.settings.maxPlayers });
+            c.querySelector('.lob-kw').closest('.agps-row').querySelector('.agps-hint').textContent = 'يكتبها المشاهد بشات @' + s.tiktok + ' عشان يدخل';
+            var x = c.querySelector('.lb-x');
+            x.querySelector('.agps-name').innerHTML = (k === 0 ? 'فريقك' : 'الخصم') + ' · بث <bdi>@' + esc(s.tiktok) + '</bdi>';
+            x.querySelector('.agps-hint').textContent = ((st.settings.followersOnly || [])[side] ? 'الدخول للمتابعين فقط' : 'الدخول متاح للجميع') + ' · اللي ينضم لفريق ما يقدر ينضم للثاني';
+            var code = s.present ? s.stream : 'error';
+            x.querySelector('.lb-st').className = 'lb-st ' + code;
+            x.querySelector('.lb-st span').textContent = s.present ? (STREAM_TEXT[s.stream] || s.stream) : 'غير متصل بالمباراة';
+        });
+        LOB.root.querySelector('.lb-timer').innerHTML = lobbyTimerHtml();
+        LOB.render([0, 1].map(function (k) {
+            var side = sideAt(k);
+            return st.teams[side].players.map(function (n) { var i = info[n] || {}; return { id: n, name: n, avatar: i.avatar || null, frame: i.frame || null, noKick: k !== 0 }; });
+        }));
+        var btn = LOB.root.querySelector('.agps-start');
+        if (host) { LOB.setStart(ready); btn.firstChild.textContent = ready ? 'ابدأ المباراة الآن' : 'كل فريق يحتاج لاعب واحد على الأقل'; }
+        else { LOB.setStart(false); btn.firstChild.textContent = 'بانتظار ' + M.sides[M.host].name + ' يبدأ المباراة'; }
+    }
+    function askLeave() {
+        AGPScreens.askExit('تنسحب من المباراة؟ المباراة بتنتهي للطرفين.', function () { var d = document.querySelector('.sexit'); if (d) d.remove(); action('leave'); });
     }
 
     function render() {
@@ -328,7 +307,9 @@
         // بعد بدء المباراة: نفس شاشة اللعب الأصلية (game.html) بوضع تحدي البثوث.
         if (M.state.phase !== 'lobby' && !M.ended) { closedForGood = true; try { ws && ws.close(); } catch (e) {} location.replace('game.html?match=' + encodeURIComponent(matchId)); return; }
         var inLobby = M.state.phase === 'lobby' && !M.ended;
-        $('lobby').classList.toggle('hidden', !inLobby);
+        $('lobby').classList.toggle('hidden', true);
+        if (LOB && !inLobby) LOB.show(false);
+        if (inLobby && LOB) LOB.show(true);
         document.querySelector('.arena').classList.toggle('hidden', inLobby);
         $('log').classList.toggle('hidden', inLobby);
         if (inLobby) renderLobby();
@@ -345,7 +326,7 @@
     function animate() {
         if (!M || M.ended) return;
         var st = M.state;
-        if (st.phase === 'lobby' && st.lobbyEndsAt) { var lb = $('lb-left'); if (lb) lb.textContent = mmss(left(st.lobbyEndsAt)); }
+        if (st.phase === 'lobby' && st.lobbyEndsAt) { var lb = document.getElementById('lb-left'); if (lb) lb.textContent = mmss(left(st.lobbyEndsAt)); }
         if (st.phase === 'countdown') { var c = $('count'); if (c) c.textContent = Math.max(1, Math.ceil(left(st.phaseEndsAt) / 1000)); }
         if (st.phase === 'question') {
             var ms = left(st.phaseEndsAt), b = $('timer-bar'), n = $('timer-n');
@@ -366,7 +347,8 @@
     }
 
     // تواصل الستريمرين (شات + مايك طوال المباراة) — js/agp-challenge-comms.js
-    var comms = window.AGPChallengeComms.create({ container: document.querySelector('.bar .controls'), btnClass: 'btn btn-ghost', matchId: matchId, send: send, toast: toast, colors: ['#a78bfa', '#38bdf8'] });
+    var commsBox = document.createElement('div'); commsBox.className = 'lb-comms'; document.querySelector('.bar .controls').appendChild(commsBox);
+    var comms = window.AGPChallengeComms.create({ container: commsBox, btnClass: 'agps-hbtn', matchId: matchId, send: send, toast: toast, colors: ['#a78bfa', '#38bdf8'] });
 
     function connect() {
         try { ws = new WebSocket(wsUrl); } catch (e) { setTimeout(connect, 2000); return; }
@@ -393,13 +375,11 @@
     }
 
     document.addEventListener('click', function (e) {
-        var k = e.target.closest('[data-kick]');
-        if (k) { send({ type: 'action', action: 'kick', name: k.getAttribute('data-kick') }); return; }
         var b = e.target.closest('[data-a]');
         if (b) action(b.getAttribute('data-a'));
     });
     $('finish').addEventListener('click', function () { if (confirm('إنهاء المباراة الحين؟ الفريق الأعلى نقاطاً يفوز.')) action('finish'); });
-    $('leave').addEventListener('click', function () { if (confirm('تنسحب من المباراة؟ المباراة بتنتهي للطرفين.')) action('leave'); });
+    $('leave').addEventListener('click', askLeave);
 
     if (!matchId) { $('stage').innerHTML = '<p class="s-title">ما فيه مباراة.</p><a class="btn" href="' + HUB + '">الرجوع لإعدادات المباراة</a>'; return; }
     connect();

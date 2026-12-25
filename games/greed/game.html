@@ -21,6 +21,11 @@
 <script src="../../js/agp-live-watch.js"></script>
 <script src="../../js/agp-player-card.js"></script>
 <script src="../../js/agp-win-card.js"></script>
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="../../js/agp-screens.js"></script>
+<script src="../../js/agp-gfx.js"></script>
 <script src="greed-platform.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -311,8 +316,10 @@ const round=()=>S.turns?Math.floor((S.turns-1)/Math.max(1,S.players.length))+1:0
 
 // ---------- المشهد ----------
 const T=await import('https://unpkg.com/three@0.160.0/build/three.module.js');
-const canvas=$('stage'), R=new T.WebGLRenderer({canvas,antialias:true});
-R.setPixelRatio(Math.min(devicePixelRatio,1.5)); R.shadowMap.enabled=true; R.shadowMap.type=T.PCFSoftShadowMap; R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.45;
+// جودة الرسوم (نفس خيارات كل الألعاب الثري دي): 0 ضعيفة جداً · 1 ضعيفة · 2 متوازنة · 3 قوية — «تلقائي» حسب الجهاز (js/agp-gfx.js)
+const GFX_TIER=(()=>{ const G=window.AGPGfx; if(!G) return 2; const o=G.OPTIONS.find(x=>x[1]===String(SETUP&&SETUP.gfx||'')); return G.tierOf(o?o[0]:'auto'); })();
+const canvas=$('stage'), R=new T.WebGLRenderer({canvas,antialias:GFX_TIER>=2});
+R.setPixelRatio(Math.min(devicePixelRatio,[.6,.85,1.25,1.5][GFX_TIER])); R.shadowMap.enabled=GFX_TIER>=2; R.shadowMap.type=GFX_TIER>=3?T.PCFSoftShadowMap:T.PCFShadowMap; R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.45;
 const scene=new T.Scene(); scene.background=new T.Color('#241640'); scene.fog=new T.Fog('#241640',34,80);
 const cam=new T.PerspectiveCamera(46,1,.1,200); cam.position.set(0,4.6,15.5); const camLook=new T.Vector3(0,3.6,-6);
 scene.add(new T.HemisphereLight('#e9e3ff','#3b2a66',1.6));
@@ -516,7 +523,12 @@ function winCardHtml(){ const p=S.winner, P=reg.player(p.name), WC=window.AymanG
     <div class="cd"><div class="sh"></div><div class="in"><span class="wl">WINNER</span><span class="wa">${esc([...p.name].filter(c=>/[^\s_\d]/.test(c)).slice(0,2).join(''))}${av?`<img src="${esc(av)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</span>
     <span class="wn">${esc(p.name)}</span><span class="ws">${p.total} نقطة</span>
     <div class="wp"><span style="font-size:${typeof pts==='number'?'2em':'1.4em'}">${main}<small style="font-size:${typeof pts==='number'?'.4em':'.5em'}">${sub}</small></span></div></div></div></div>`; }
-function showWin(){ const p=S.winner; SND.win(); $('wCards').innerHTML=winCardHtml();
+// شاشة الفوز الموحّدة (js/agp-screens.js) — بدل #win القديمة، وأزرارها تضغط نفس أزرار #win
+let WINS=null;
+function showWin(){ const p=S.winner; if(window.AGPScreens){ SND.win();
+    if(!WINS) WINS=AGPScreens.mountWin({ game:'الطمع', onAgain:()=>{ WINS.hide(); $('againBtn').click(); }, onNew:()=>$('newBtn').click(), onExit:()=>$('leaveBtn').click() });
+    const P=reg.player(p.name); WINS.show({ player:{id:P.id,name:p.name,avatar:P.avatarUrl||null,winCard:P.winCard||null,winVideo:reg.winVideo(p.name)||null}, total:S.players.length, points:S.pts, line2:(p.total||0)+' نقطة' }); return; }
+  SND.win(); $('wCards').innerHTML=winCardHtml();
   const vid=reg.winVideo(p.name), V=$('wVid'); V.querySelector('video')?.remove(); V.style.display=vid?'grid':'none';
   if(vid){ const v=document.createElement('video'); v.src=vid; v.loop=true; v.playsInline=true; v.autoplay=true; v.onerror=()=>v.remove(); V.appendChild(v); v.muted=false; v.play()?.catch(()=>{ v.muted=true; v.play().catch(()=>{}); }); }
   $('win').style.display='flex'; }
@@ -525,7 +537,7 @@ function report(p){ if(S.reported) return; S.reported=true; const A=window.AGPAu
   const players=S.players.map(x=>{ const q=reg.player(x.name); return {id:q.id,name:x.name}; }), wid=reg.player(p.name).id;
   A.reportMatchPoints({players,winnerIds:wid?[wid]:[],teamGame:false,durationMs:Date.now()-(S.startedAt||Date.now())}).then(res=>{ if(S.winner!==p) return;
     const uname=String(wid).indexOf('tiktok:')===0?String(wid).slice(7):p.name, aw=res&&res.success&&Array.isArray(res.awarded)?res.awarded.find(a=>a.tiktokUsername===uname):null;
-    S.pts=aw?aw.added:null; if($('win').style.display==='flex') $('wCards').innerHTML=winCardHtml(); }).catch(()=>{ S.pts=null; }); }
+    S.pts=aw?aw.added:null; if(WINS&&WINS.isOpen()) WINS.setPoints(S.pts); if($('win').style.display==='flex') $('wCards').innerHTML=winCardHtml(); }).catch(()=>{ S.pts=null; if(WINS&&WINS.isOpen()) WINS.setPoints(null); }); }
 
 // ---------- الأزرار ----------
 $('startBtn').onclick=()=>{ S.order=S.players.map(p=>p.name).sort(()=>Math.random()-.5); S.next=0; S.phase='order'; layoutWaiting(); renderUI(); };
