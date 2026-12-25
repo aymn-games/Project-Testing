@@ -936,7 +936,19 @@ main .glass{background-color:rgba(20,16,34,.86)}
 .gl-play:active { transform: translateY(3px); box-shadow: rgb(79, 37, 150) 0px 1px 0px, rgba(255, 255, 255, 0.35) 0px 1px 0px inset; }
 .gl-play .gl-ms { font-size: 19px; transform: translateX(calc(var(--h,0) * -4px)); transition: transform 0.25s; }
 .gl-card.gl-maint .gl-badge { background: rgba(251, 191, 36, 0.14); color: rgb(252, 211, 77); border-color: rgba(251, 191, 36, 0.5); }
-.gl-badge.gl-badge-upd { background: oklch(0.65 0.17 160 / 0.16); color: oklch(0.84 0.13 160); border-color: oklch(0.65 0.17 160 / 0.5); }
+/* ميداليات المكتبة: جديدة (زمرد)، محدّثة (فضي)، رائجة (ذهب) — applyTags بـjs/agp-games-library.js */
+.gl-medals { display: flex; gap: 6px; margin-inline-end: auto; padding-inline-start: 4px; }
+.gl-medal { display: block; flex: none; width: 52px; height: 52px; filter: drop-shadow(0 4px 0 var(--md)) drop-shadow(0 9px 10px rgba(0,0,0,.42)); transition: transform .35s cubic-bezier(.3,1.5,.5,1); }
+.gl-medal svg { display: block; width: 100%; height: 100%; }
+.gl-medal-ic { fill: var(--mi); }
+.gl-medal-new { --md: #14543f; --mi: #0c3d2d; }
+.gl-medal-upd { --md: #40507f; --mi: #26345f; }
+.gl-medal-hot { --md: #7a5212; --mi: #5a3a08; }
+.gl-card:hover .gl-medal { transform: translateY(-3px) rotate(-6deg); }
+@media (max-width: 640px) { .gl-medal { width: 44px; height: 44px; } }
+.gl-featured .gl-medal + .gl-medal { display: none; }  /* مكانها لشريط «لعبة مميزة» */
+@media (max-width: 360px) { .gl-medals { gap: 3px; padding: 0; } .gl-medal { width: 36px; height: 36px; } }
+@media (prefers-reduced-motion: reduce) { .gl-medal { transition: none; } }
 .gl-card:hover{--h:1}
 .gl-info{display:flex;flex-wrap:wrap;gap:8px}
 .gl-info>span{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:oklch(0.8 0.03 300);padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}

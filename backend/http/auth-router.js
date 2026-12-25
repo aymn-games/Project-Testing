@@ -424,6 +424,8 @@ var ROUTES = [
   { method: 'GET', path: '/api/public/last-week-ranking', requireAuth: false, handler: handleLastWeekRanking },
   // ---- البثوث الشغّالة الآن (بطاقات مكتبة الألعاب) — عام، حقول عامة فقط.
   { method: 'GET', path: '/api/public/live-streams', requireAuth: false, handler: handlePublicLiveStreams },
+  // شارات المكتبة الآلية (جديدة/محدّثة/رائجة) — backend/stats/game-tags-service.js
+  { method: 'GET', path: '/api/public/game-tags', requireAuth: false, handler: handlePublicGameTags },
   // نبضة حضور من شاشة المذيع بألعاب الباركود (المافيا، محطة سهيل، حفلة
   // الميلاد، من الأمبوستر) — تطلّعها بالقائمة فوق بدون اتصال تيك توك.
   // راجع backend/stats/live-presence.js
@@ -2477,6 +2479,12 @@ function handleAdminStreamerStats(req, res) {
 /** الأدمن فقط — إحصائيات المستخدمين المجمَّعة. */
 function handleAdminUserStats(req, res) {
   sendJson(res, 200, { success: true, stats: authService.getAdminUserStats() });
+}
+
+/** GET /api/public/game-tags → { success, hot: [slug], updated: [slug], added: { slug: ms } } — شارات بطاقات المكتبة. */
+function handlePublicGameTags(req, res) {
+  var t = require('../stats/game-tags-service').getTags();
+  sendJson(res, 200, { success: true, hot: t.hot, updated: t.updated, added: t.added });
 }
 
 /**

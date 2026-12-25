@@ -33,15 +33,71 @@
     'russian-roulette': '2026-07-01', 'fruit-roulette': '2026-07-01', 'musical-chairs': '2026-07-04', 'word-categories': '2026-06-28',
     'top-ten': '2026-06-21'
   };
+  /** كم يوم مرّ على تاريخ 'YYYY-MM-DD' أو وقت بالملي ثانية (بتقويم الجهاز)، أو null. */
+  function daysSince(v){
+    if (!v) return null;
+    var p = String(v).split('-'), d = typeof v === 'number' ? new Date(v) : new Date(+p[0], p[1] - 1, +p[2]), today = new Date();
+    d.setHours(0, 0, 0, 0); today.setHours(0, 0, 0, 0);
+    return Math.max(0, Math.round((today - d) / 86400000));
+  }
   /** عمر اللعبة بالأيام كنص: اليوم، أمس، قبل يومين، قبل 5 أيام، قبل 15 يوم. */
   function gameAge(id){
-    var p = (CREATED[id] || '').split('-');
-    if (p.length !== 3) return null;
-    var made = new Date(+p[0], p[1] - 1, +p[2]), today = new Date();
-    today.setHours(0, 0, 0, 0);
-    var n = Math.max(0, Math.round((today - made) / 86400000));
-    return { title: 'تاريخ إنشاء اللعبة: ' + CREATED[id].replace(/-/g, '/'),
+    var made = createdOf(id), n = daysSince(made);
+    if (n === null) return null;
+    var d = typeof made === 'number' ? new Date(made) : null;
+    return { title: 'تاريخ إنشاء اللعبة: ' + (d ? d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() : made.replace(/-/g, '/')),
       text: n === 0 ? 'اليوم' : n === 1 ? 'أمس' : n === 2 ? 'قبل يومين' : 'قبل ' + n + (n <= 10 ? ' أيام' : ' يوم') };
+  }
+
+  // ===== شارات المكتبة: ميدالية «جديدة» و«محدّثة» و«رائجة» (.gl-medal بـcss/agp-site.css) =====
+  // كلها آلية وتشمل أي لعبة تنضاف لـREAL_GAMES، بدون كتابة شي بالبطاقة:
+  //   جديدة  — أول TAG_DAYS أيام من نزولها (CREATED، ولو مو مكتوبة فمن أول ما لقاها السيرفر).
+  //   محدّثة — TAG_DAYS أيام من آخر تغيير بملفاتها (السيرفر يفحص الموقع) أو من تاريخها بـGAME_UPDATES.
+  //   رائجة  — أكثر الألعاب بثاً آخر 7 أيام (السيرفر يحسبها).
+  // السيرفر: GET /api/public/game-tags ← backend/stats/game-tags-service.js. لو ما رد تبقى شارات التواريخ المحلية.
+  var TAG_DAYS = 3;
+  var serverTags = { hot: [], updated: [], added: {} };
+  function slugOf(id){ var g = REAL_GAMES.filter(function(x){ return x.id === id; })[0], m = g && /^games\/([a-z0-9-]+)\//.exec(g.href); return m ? m[1] : id; }
+  function createdOf(id){ return CREATED[id] || serverTags.added[slugOf(id)] || null; }
+  function within(v){ var n = daysSince(v); return n !== null && n < TAG_DAYS; }
+  function tagsOf(id){
+    var slug = slugOf(id), out = [];
+    if (within(createdOf(id))) out.push('new');
+    else if (serverTags.updated.indexOf(slug) !== -1 || GAME_UPDATES.some(function(u){ return u.id === id && !u.isNewGame && within(u.date); })) out.push('upd');
+    if (serverTags.hot.indexOf(slug) !== -1) out.push('hot');
+    return out;
+  }
+  var TAGS = {
+    'new': { label: 'لعبة جديدة', stops: ['#d6ffee', '#5fd3a5', '#2a9a72', '#9af3d0'], icon: 'M12 1.8l2.3 6.6a2 2 0 0 0 1.3 1.3l6.6 2.3-6.6 2.3a2 2 0 0 0-1.3 1.3L12 22.2l-2.3-6.6a2 2 0 0 0-1.3-1.3L1.800 12l6.600-2.300a2 2 0 0 0 1.300-1.300z' },
+    upd: { label: 'محدّثة', stops: ['#ffffff', '#b9c8f0', '#7f96d0', '#e6edff'], icon: 'M12 4a8 8 0 0 1 6.300 3.100V4.500a1.200 1.200 0 0 1 2.400 0v6h-6a1.200 1.200 0 0 1 0-2.400h2.100A5.600 5.600 0 1 0 17.500 13a1.200 1.200 0 0 1 2.300.700A8 8 0 1 1 12 4z' },
+    hot: { label: 'رائجة', stops: ['#fff6d2', '#eebf57', '#b97a1c', '#ffe59a'], icon: 'M13 1.800c.500 3.600-1.300 5.300-2.900 7.200C8.500 7.900 8.300 6.700 8.400 5.300 5.700 7.700 4 10.700 4 14a8 8 0 0 0 16 0c0-4.900-3.200-9.300-7-12.200zM12 20a3.500 3.500 0 0 1-3.500-3.600c0-2 1.500-3.200 2.800-5 2.400 1.300 4.200 3.100 4.200 5.200A3.500 3.500 0 0 1 12 20z' }
+  };
+  var MEDAL_PATH = 'M50 4C53 4 55 5 58 6.500L84 21.500C89 24.500 91 28 91 33.500V66.500C91 72 89 75.500 84 78.500L58 93.500C53 96.500 47 96.500 42 93.500L16 78.500C11 75.500 9 72 9 66.500V33.500C9 28 11 24.500 16 21.500L42 6.500C45 5 47 4 50 4Z';
+  function medalHTML(kind, uid){
+    var t = TAGS[kind], a = 'gm-' + uid, b = a + 'i', st = t.stops;
+    return '<span class="gl-medal gl-medal-' + kind + '" role="img" aria-label="' + t.label + '" title="' + t.label + '"><svg viewBox="0 0 100 100" aria-hidden="true"><defs>' +
+      '<linearGradient id="' + a + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + st[0] + '"/><stop offset=".45" stop-color="' + st[1] + '"/><stop offset=".75" stop-color="' + st[2] + '"/><stop offset="1" stop-color="' + st[3] + '"/></linearGradient>' +
+      '<linearGradient id="' + b + '" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="' + st[0] + '"/><stop offset=".5" stop-color="' + st[1] + '"/><stop offset="1" stop-color="' + st[2] + '"/></linearGradient></defs>' +
+      '<path d="' + MEDAL_PATH + '" fill="url(#' + a + ')"/><path d="' + MEDAL_PATH + '" transform="translate(11 11) scale(.78)" fill="url(#' + b + ')" stroke="rgba(255,255,255,.5)" stroke-width="1.5"/>' +
+      '<path class="gl-medal-ic" transform="translate(27.5 27.5) scale(1.875)" d="' + t.icon + '"/></svg></span>';
+  }
+  /** يركّب شارات البطاقة وعمرها (وإطار الألوان للجديدة) — وينعاد لما توصل نتيجة السيرفر. */
+  function applyTags(card){
+    var id = card.dataset.gameId, tags = tagsOf(id), age = gameAge(id), box = card.querySelector('.gl-medals'), el = card.querySelector('.gl-age');
+    box.innerHTML = tags.map(function(k){ return medalHTML(k, id + '-' + k); }).join('');
+    el.textContent = age ? age.text : ''; el.title = age ? age.title : '';
+    var fresh = tags.indexOf('new') !== -1 && !card.classList.contains('gl-featured'), ring = card.querySelector('.gl-fresh-ring');
+    card.classList.toggle('gl-fresh', fresh);
+    if (!fresh && ring) ring.remove();
+    if (fresh && !ring) { ring = document.createElement('span'); ring.className = 'gl-fresh-ring'; ring.setAttribute('aria-hidden', 'true'); card.insertBefore(ring, card.firstChild); }
+  }
+  function loadServerTags(){
+    var base = (window.AGPAuth && window.AGPAuth.API_BASE) || 'https://project-testing-akds.onrender.com';
+    fetch(base + '/api/public/game-tags').then(function(r){ return r.json(); }).then(function(d){
+      if (!d || !d.success) return;
+      serverTags = { hot: d.hot || [], updated: d.updated || [], added: d.added || {} };
+      Array.prototype.forEach.call(document.querySelectorAll('.lib-grid .gl-card[data-game-id]'), applyTags);
+    }).catch(function(){});
   }
 
   // بطاقات مكتبة الألعاب — نفس تصميم ملف "مكتبة الألعاب" المعتمد:
@@ -50,45 +106,44 @@
   // تتبع الماوس. لون كل بطاقة حسب تصنيفها (hue بنظام oklch).
   // الترتيب نفسه ترتيب REAL_GAMES الحالي بالمنصة.
   var CARD_INFO = {
-    // fresh: لعبة جديدة نزلت توها — نفس البطاقة العادية، مع إطار ألوان يدور حولها وتوهّج ينبض (.gl-fresh بـcss/agp-site.css)
     // featured: بطاقة مميزة (بنفس حجم الباقي، بصورة اللعبة وإطار متحرك) — وحدة بس بأول القائمة
-    'robo-cleaner':         { name: 'ريبوت التنظيف', cat: 'c', icon: 'cleaning_services', badge: 'جديد', featured: true, cover: 'games/robo-cleaner/maps/supermarket.jpg',
+    'robo-cleaner':         { name: 'ريبوت التنظيف', cat: 'c', icon: 'cleaning_services', featured: true, cover: 'games/robo-cleaner/maps/supermarket.jpg',
                               tags: ['ثلاثي الأبعاد', 'بدون كلمة دخول', 'الهدايا تساعد وتخرّب'],
                               desc: 'نظّف سوبر ماركت كامل بمكنسة روبوت لين يوصل العدّاد صفر.. وجمهورك بالهدايا واللايكات يطلّع لك مكانس تساعدك، أو حمّام يرش طين ويخرّب عليك.' },
-    'sheep-duel':           { name: 'نطحة', cat: 'c', icon: '<svg viewBox="0 0 24 24" width="1em" height="1em" style="display:block" aria-hidden="true"><path fill="currentColor" d="M12 3.2c2.3 0 4 1.3 4 3.6v5.4c0 3.6-1.6 8.6-4 8.6s-4-5-4-8.6V6.8c0-2.3 1.7-3.6 4-3.6z"/><path fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" d="M9 5.2C5.6 3 1.8 5.4 1.8 9.6c0 3.4 2.4 5.6 4.6 5 2-.6 2.2-3.4.2-3.9M15 5.2c3.4-2.2 7.2.2 7.2 4.4 0 3.4-2.4 5.6-4.6 5-2-.6-2.2-3.4-.2-3.9"/></svg>', badge: 'جديد', fresh: true, desc: 'كل لاعب عنده قطيع أغنام: القرعة تختار لاعب يساوم بعدد منه ويتحدى خصم برقمه، والاثنين يكتبون «نطح» بالشات.. والنطحة الأقوى تاخذ الأغنام.' },
-    'wolf':                 { name: 'أنا الذيب باكلكم', cat: 'c', icon: 'pets', badge: 'جديد', fresh: true, desc: 'المذيع هو الذيب: اكتب كلمة الدخول وتخبّى ورا لون برقمه بالشات.. الذيب يختار لون، واللي وراه يهرب بالتكبيس قبل ما ينأكل، وآخر واحد يبقى يفوز.' },
-    'color-match':          { name: 'طابق اللون', cat: 'c', icon: 'palette', badge: 'جديد', desc: 'العب من جوالك: احفظ ألوان الشعار بثواني، وبعدها لوّنه من ذاكرتك بنفس الدرجات.. والنظام يحسب نسبة التطابق.' },
-    'akfash':               { name: 'صِدها', cat: 'c', icon: 'visibility', badge: 'جديد', desc: 'فريقين من الشات: لاقِ الرمز المشترك بين كرت فريقك والكرت اللي بالنص واكتب اسمه قبل الفريق الثاني.. وخذ الكرت لفريقك.' },
-    'kashfha':              { name: 'اكشفها', cat: 'q', icon: 'abc', badge: 'جديد', desc: 'لو الدور عليك اكتب حرف بالشات وينكشف مكانه بالكلمة.. كل حرف بربع نقطة، والإجابة كاملة بنقطة لكل كلمة فيها.' },
-    'box-war':              { name: 'استحواذ', cat: 'q', icon: 'inventory_2', badge: 'جديد', desc: 'افتح صناديق الخصم برقمها بالشات وجاوب سؤالك قبل ما يخلص وقتك.. الجواب الصح يقلب الصندوق للون فريقك، وبعدها مرحلة استرداد.' },
-    'pyramid':              { name: 'الهرم', cat: 'c', icon: 'change_history', badge: 'جديد', desc: 'اكتب رقم دائرة فاضية بالشات وشخصيتك تمشي لها.. من لا يختار يُقصى، والحيّة المميتة تلدغ أصحاب أرقام عشوائية، والناجين يصعدون الهرم لين يبقى بطل واحد على القمة.' },
-    'arena':                { name: 'الحلبة', cat: 'c', icon: 'sports_mma', badge: 'جديد', desc: 'قتال بالدور: اكتب كلمة الدخول وادخل الحلبة، والتكبيس يضرب لكمات وكل 50 تكبيسة ركلة.. والدعم يطيّر خصمك، والدونات ضربة قاضية.' },
-    'hasila':               { name: 'حصيلة', cat: 'q', icon: 'emoji_events', badge: 'جديد', desc: 'فريقين ولوحة فئات بأسئلة 200 و400 و600.. الفريق صاحب الدور يختار ويجاوب بالشات، وأعلى حصيلة نقاط تفوز.' },
-    'lamha':                { name: 'محِك العقول', cat: 'q', icon: 'quiz', badge: 'جديد', desc: 'كل جولة 3 لاعبين، وكل واحد يجاوب سؤاله بالشات.. الصح نقطة، واللي ما تعرفه اكتب «سكب»، والأعلى نقاط يفوز.' },
-    'cowboy-duel':          { name: 'بلدة الكاوبوي', cat: 'c', icon: 'target', badge: 'جديد', desc: 'اكتب كلمة الدخول وادخل البلدة، والقرعة توزّع المبارزات.. عند الجرس أول من يكتب الرقم الذهبي بالشات يطلق ويتأهل لين يبقى بطل واحد.' },
-    'tug-of-war':           { name: 'شد الحبل', cat: 'c', icon: 'fitness_center', badge: 'جديد', desc: 'كبّس أو اكتب بالشات عشان تسحب الحبل لفريقك، والهدايا تجمّد الخصم وتضاعف القوة.. والفريق اللي يقصي كل الخصم يفوز.' },
-    'word-chain':           { name: 'سلسلة الكلمات', cat: 'q', icon: 'link', badge: 'رائج', desc: 'اكتب كلمة من نفس الفئة تبدأ بآخر حرف من الكلمة اللي قبلها، واللي يقفلها على الكل ياخذ 4 نقاط.' },
-    'formula-race':         { name: 'فورمولا ون', cat: 'c', icon: 'sports_motorsports', badge: 'جديد', desc: 'سباق ثلاثي الأبعاد: اكتب كلمة الدخول وخذ سيارة، كبّس لتزيد سرعتك وكل 50 تكبيسة نيترو، والدعم يعطيك درع وصاروخ وصاعقة.' },
-    'rock-paper-scissors':  { name: 'حجرة ورقة مقص', cat: 'c', icon: 'back_hand', badge: 'جديد', desc: 'بطولة بساحة ثلاثية الأبعاد: اكتب 1 حجرة أو 2 ورقة أو 3 مقص بالشات، والفائز بكل مواجهة يتأهل لين يبقى بطل واحد.' },
-    'penalty':              { name: 'بلنتي', cat: 'c', icon: 'sports_soccer', badge: 'رائج', desc: 'العبها في بثك بفريقين من جمهورك، أو ادعُ ستريمر وجمهور كل بث يسدد على مرماه بكتابة رقم الزاوية بالشات.' },
-    'out-of-coverage':      { name: 'برا السالفة', cat: 'c', icon: 'signal_cellular_off', badge: 'جديد', desc: 'العب من جوالك: كلكم نفس الكلمة إلا واحد.. تلميحات على دفعات من 3، وتصويت سري ولحظة كشف على مسرح ثلاثي الأبعاد.' },
-    'mafia':                { name: 'المافيا', cat: 'c', icon: 'theater_comedy', badge: 'جديد', desc: 'العب من جوالك: مافيا وطبيب ومحقق ومواطنين.. بالليل مشاهد ثلاثية الأبعاد على البث، وبالنهار نقاش وتصويت وكروت سرية للمافيا.' },
-    'word-hive':            { name: 'كوّن كلمة', cat: 'q', icon: 'hive', badge: 'الأكثر انتشاراً', desc: 'كوّن كلمات من أحرف الخلية بالشات، وكل كلمة لازم فيها حرف الوسط.. أول من يرسلها ياخذ نقاطها.' },
-    'greed':                { name: 'الطمع', cat: 'c', icon: 'savings', badge: 'رائج', desc: 'اكتب لف لرقم حظ يُضاف لنقاط دورك، أو توقف لتحفظها.. ورقم 1 يضيّع كل نقاط الدور، وأول من يوصل الهدف يفوز.' },
-    'dots':                 { name: 'توصيل النقاط', cat: 'c', icon: 'grid_on', badge: 'رائج', desc: 'وصّل خط بين نقطتين بكتابة رقمين بالشات مثل 2-3، واللي يكمّل مربع ياخذه.. والفريق صاحب المربعات الأكثر يفوز.' },
-    'survival-ship':        { name: 'سفينة النجاة', cat: 'q', icon: 'sailing', badge: 'الأكثر انتشاراً', desc: 'حرف وفئة لصاحب الدور، يجاوب بالشات قبل ما يخلص الوقت.. والغلط ينرمي في البحر، وآخر واحد على السفينة يفوز.' },
+    'sheep-duel':           { name: 'نطحة', cat: 'c', icon: '<svg viewBox="0 0 24 24" width="1em" height="1em" style="display:block" aria-hidden="true"><path fill="currentColor" d="M12 3.2c2.3 0 4 1.3 4 3.6v5.4c0 3.6-1.6 8.6-4 8.6s-4-5-4-8.6V6.8c0-2.3 1.7-3.6 4-3.6z"/><path fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" d="M9 5.2C5.6 3 1.8 5.4 1.8 9.6c0 3.4 2.4 5.6 4.6 5 2-.6 2.2-3.4.2-3.9M15 5.2c3.4-2.2 7.2.2 7.2 4.4 0 3.4-2.4 5.6-4.6 5-2-.6-2.2-3.4-.2-3.9"/></svg>', desc: 'كل لاعب عنده قطيع أغنام: القرعة تختار لاعب يساوم بعدد منه ويتحدى خصم برقمه، والاثنين يكتبون «نطح» بالشات.. والنطحة الأقوى تاخذ الأغنام.' },
+    'wolf':                 { name: 'أنا الذيب باكلكم', cat: 'c', icon: 'pets', desc: 'المذيع هو الذيب: اكتب كلمة الدخول وتخبّى ورا لون برقمه بالشات.. الذيب يختار لون، واللي وراه يهرب بالتكبيس قبل ما ينأكل، وآخر واحد يبقى يفوز.' },
+    'color-match':          { name: 'طابق اللون', cat: 'c', icon: 'palette', desc: 'العب من جوالك: احفظ ألوان الشعار بثواني، وبعدها لوّنه من ذاكرتك بنفس الدرجات.. والنظام يحسب نسبة التطابق.' },
+    'akfash':               { name: 'صِدها', cat: 'c', icon: 'visibility', desc: 'فريقين من الشات: لاقِ الرمز المشترك بين كرت فريقك والكرت اللي بالنص واكتب اسمه قبل الفريق الثاني.. وخذ الكرت لفريقك.' },
+    'kashfha':              { name: 'اكشفها', cat: 'q', icon: 'abc', desc: 'لو الدور عليك اكتب حرف بالشات وينكشف مكانه بالكلمة.. كل حرف بربع نقطة، والإجابة كاملة بنقطة لكل كلمة فيها.' },
+    'box-war':              { name: 'استحواذ', cat: 'q', icon: 'inventory_2', desc: 'افتح صناديق الخصم برقمها بالشات وجاوب سؤالك قبل ما يخلص وقتك.. الجواب الصح يقلب الصندوق للون فريقك، وبعدها مرحلة استرداد.' },
+    'pyramid':              { name: 'الهرم', cat: 'c', icon: 'change_history', desc: 'اكتب رقم دائرة فاضية بالشات وشخصيتك تمشي لها.. من لا يختار يُقصى، والحيّة المميتة تلدغ أصحاب أرقام عشوائية، والناجين يصعدون الهرم لين يبقى بطل واحد على القمة.' },
+    'arena':                { name: 'الحلبة', cat: 'c', icon: 'sports_mma', desc: 'قتال بالدور: اكتب كلمة الدخول وادخل الحلبة، والتكبيس يضرب لكمات وكل 50 تكبيسة ركلة.. والدعم يطيّر خصمك، والدونات ضربة قاضية.' },
+    'hasila':               { name: 'حصيلة', cat: 'q', icon: 'emoji_events', desc: 'فريقين ولوحة فئات بأسئلة 200 و400 و600.. الفريق صاحب الدور يختار ويجاوب بالشات، وأعلى حصيلة نقاط تفوز.' },
+    'lamha':                { name: 'محِك العقول', cat: 'q', icon: 'quiz', desc: 'كل جولة 3 لاعبين، وكل واحد يجاوب سؤاله بالشات.. الصح نقطة، واللي ما تعرفه اكتب «سكب»، والأعلى نقاط يفوز.' },
+    'cowboy-duel':          { name: 'بلدة الكاوبوي', cat: 'c', icon: 'target', desc: 'اكتب كلمة الدخول وادخل البلدة، والقرعة توزّع المبارزات.. عند الجرس أول من يكتب الرقم الذهبي بالشات يطلق ويتأهل لين يبقى بطل واحد.' },
+    'tug-of-war':           { name: 'شد الحبل', cat: 'c', icon: 'fitness_center', desc: 'كبّس أو اكتب بالشات عشان تسحب الحبل لفريقك، والهدايا تجمّد الخصم وتضاعف القوة.. والفريق اللي يقصي كل الخصم يفوز.' },
+    'word-chain':           { name: 'سلسلة الكلمات', cat: 'q', icon: 'link', desc: 'اكتب كلمة من نفس الفئة تبدأ بآخر حرف من الكلمة اللي قبلها، واللي يقفلها على الكل ياخذ 4 نقاط.' },
+    'formula-race':         { name: 'فورمولا ون', cat: 'c', icon: 'sports_motorsports', desc: 'سباق ثلاثي الأبعاد: اكتب كلمة الدخول وخذ سيارة، كبّس لتزيد سرعتك وكل 50 تكبيسة نيترو، والدعم يعطيك درع وصاروخ وصاعقة.' },
+    'rock-paper-scissors':  { name: 'حجرة ورقة مقص', cat: 'c', icon: 'back_hand', desc: 'بطولة بساحة ثلاثية الأبعاد: اكتب 1 حجرة أو 2 ورقة أو 3 مقص بالشات، والفائز بكل مواجهة يتأهل لين يبقى بطل واحد.' },
+    'penalty':              { name: 'بلنتي', cat: 'c', icon: 'sports_soccer', desc: 'العبها في بثك بفريقين من جمهورك، أو ادعُ ستريمر وجمهور كل بث يسدد على مرماه بكتابة رقم الزاوية بالشات.' },
+    'out-of-coverage':      { name: 'برا السالفة', cat: 'c', icon: 'signal_cellular_off', desc: 'العب من جوالك: كلكم نفس الكلمة إلا واحد.. تلميحات على دفعات من 3، وتصويت سري ولحظة كشف على مسرح ثلاثي الأبعاد.' },
+    'mafia':                { name: 'المافيا', cat: 'c', icon: 'theater_comedy', desc: 'العب من جوالك: مافيا وطبيب ومحقق ومواطنين.. بالليل مشاهد ثلاثية الأبعاد على البث، وبالنهار نقاش وتصويت وكروت سرية للمافيا.' },
+    'word-hive':            { name: 'كوّن كلمة', cat: 'q', icon: 'hive', desc: 'كوّن كلمات من أحرف الخلية بالشات، وكل كلمة لازم فيها حرف الوسط.. أول من يرسلها ياخذ نقاطها.' },
+    'greed':                { name: 'الطمع', cat: 'c', icon: 'savings', desc: 'اكتب لف لرقم حظ يُضاف لنقاط دورك، أو توقف لتحفظها.. ورقم 1 يضيّع كل نقاط الدور، وأول من يوصل الهدف يفوز.' },
+    'dots':                 { name: 'توصيل النقاط', cat: 'c', icon: 'grid_on', desc: 'وصّل خط بين نقطتين بكتابة رقمين بالشات مثل 2-3، واللي يكمّل مربع ياخذه.. والفريق صاحب المربعات الأكثر يفوز.' },
+    'survival-ship':        { name: 'سفينة النجاة', cat: 'q', icon: 'sailing', desc: 'حرف وفئة لصاحب الدور، يجاوب بالشات قبل ما يخلص الوقت.. والغلط ينرمي في البحر، وآخر واحد على السفينة يفوز.' },
     'intruder':             { name: 'محطة سهيل', cat: 'c', icon: 'rocket_launch', badge: 'نسخة تجريبية', desc: 'العب من جوالك على محطة فضائية: خلّص مهامك واكشف الامبوستر قبل ما يقضي على المواطنين.' },
     'luck-color':           { name: 'حظ و لون', cat: 'c', icon: 'palette', badge: 'مرحلة اختبار', adminOnly: true, desc: 'القرعة تختار لاعب، يختار لون بالشات ويطلع له تحدي أو مفاجأة.. واشترِ بطاقات من المتجر، وأعلى نقاط يفوز.' },
-    'bomb':                 { name: 'القنبلة', cat: 'c', icon: 'local_fire_department', badge: 'رائج', desc: 'القنبلة عند لاعب والوقت يخلص، يرميها على غيره بكتابة رقمه بالشات.. واللي تنفجر عنده يطلع.' },
-    'vocab':                { name: 'تحدي المفردات', cat: 'q', icon: 'spellcheck', badge: 'رائج', desc: 'بدّل حرف واحد من الكلمة بحرف من حروف فريقك، وأول فريق يخلّص حروفه يفوز.' },
-    'draw':                 { name: 'شخبليطة', cat: 'q', icon: 'brush', badge: 'رائج', desc: 'اكتب كلمة سرية وارسمها، وأول لاعب يخمّنها صح بالشات ياخذ النقاط.' },
-    'xo':                   { name: 'إكس أو', cat: 'c', icon: 'grid_3x3', badge: 'رائج', desc: 'لاعبين بالقرعة، X ضد O، وكل واحد بدوره يكتب رقم المربع بالشات.. أول من يكمّل خط يفوز.' },
-    'memory-challenge':     { name: 'تحدي الذاكرة', cat: 'c', icon: 'psychology', badge: 'رائج', desc: 'احفظ مكان الإيموجيز، وبعد ما تتغطى اكتب رقم المربع الصحيح بالشات.. الغلط يطلع من اللعبة.' },
-    'snakes-ladders':       { name: 'السلم والثعبان', cat: 'c', icon: 'stairs', badge: 'رائج', desc: 'ارمِ النرد بأمر من الشات، اطلع مع السلالم وانتبه للثعابين، وأول من يوصل للكأس يفوز.' },
+    'bomb':                 { name: 'القنبلة', cat: 'c', icon: 'local_fire_department', desc: 'القنبلة عند لاعب والوقت يخلص، يرميها على غيره بكتابة رقمه بالشات.. واللي تنفجر عنده يطلع.' },
+    'vocab':                { name: 'تحدي المفردات', cat: 'q', icon: 'spellcheck', desc: 'بدّل حرف واحد من الكلمة بحرف من حروف فريقك، وأول فريق يخلّص حروفه يفوز.' },
+    'draw':                 { name: 'شخبليطة', cat: 'q', icon: 'brush', desc: 'اكتب كلمة سرية وارسمها، وأول لاعب يخمّنها صح بالشات ياخذ النقاط.' },
+    'xo':                   { name: 'إكس أو', cat: 'c', icon: 'grid_3x3', desc: 'لاعبين بالقرعة، X ضد O، وكل واحد بدوره يكتب رقم المربع بالشات.. أول من يكمّل خط يفوز.' },
+    'memory-challenge':     { name: 'تحدي الذاكرة', cat: 'c', icon: 'psychology', desc: 'احفظ مكان الإيموجيز، وبعد ما تتغطى اكتب رقم المربع الصحيح بالشات.. الغلط يطلع من اللعبة.' },
+    'snakes-ladders':       { name: 'السلم والثعبان', cat: 'c', icon: 'stairs', desc: 'ارمِ النرد بأمر من الشات، اطلع مع السلالم وانتبه للثعابين، وأول من يوصل للكأس يفوز.' },
     'letters-cell':         { name: 'خلية الحروف', cat: 'q', icon: 'hexagon', desc: 'فريقان على خلية الحروف، جاوب سؤال كل حرف بالشات قبل خصمك.' },
-    'codenames':            { name: 'كود نيمز', cat: 'q', icon: 'key', badge: 'الأكثر انتشاراً', desc: 'السباي ماستر يلمّح بكلمة ورقم، وفريقه يخمّن الكلمات السرية.' },
-    'photo-challenge':      { name: 'تحدي الصور', cat: 'c', icon: 'image_search', badge: 'رائج', desc: 'صورة كل جولة، وأول من يكتب الإجابة يسجّل نقطة لفريقه.' },
-    'khazna':               { name: 'الخزنة', cat: 'c', icon: 'lock', badge: 'رائج', desc: 'العجلة تختار لاعب، ويكتب أرقام ساعات الخزنة بالترتيب برسالة وحدة.' },
+    'codenames':            { name: 'كود نيمز', cat: 'q', icon: 'key', desc: 'السباي ماستر يلمّح بكلمة ورقم، وفريقه يخمّن الكلمات السرية.' },
+    'photo-challenge':      { name: 'تحدي الصور', cat: 'c', icon: 'image_search', desc: 'صورة كل جولة، وأول من يكتب الإجابة يسجّل نقطة لفريقه.' },
+    'khazna':               { name: 'الخزنة', cat: 'c', icon: 'lock', desc: 'العجلة تختار لاعب، ويكتب أرقام ساعات الخزنة بالترتيب برسالة وحدة.' },
     'team-war':             { name: 'حرب الفريقين', cat: 'c', icon: 'swords', desc: 'فريق أزرق وفريق أحمر، وكل لاعب بدوره يفتح مربع برقمه من الشات.' },
     'elimination-roulette': { name: 'روليت الإقصاء', cat: 'r', icon: 'person_remove', desc: 'العجلة تختار لاعب، وهو يقصي لاعب ثاني برقمه من الشات.' },
     'tribe-roulette':       { name: 'روليت مخفي', cat: 'r', icon: 'groups', desc: 'العجلة تختار لاعب، واللاعبين مختبين خلف بطاقات.. يختار رقم بطاقة بالشات ويقصي اللي خلفها.' },
@@ -96,9 +151,9 @@
     'fruit-roulette':       { name: 'روليت الفواكه', cat: 'r', icon: 'nutrition', desc: 'العجلة تختار لاعب، لكن بدل ما يقصي غيره يفتح صندوق برقمه بالشات.. الفاكهة تنجّيه، والشخصية الخفية تقصيه هو.' },
     'musical-chairs':       { name: 'الكراسي الموسيقية', cat: 'c', icon: 'chair', desc: 'تتوقف الموسيقى فجأة، وأول من يكتب رقم الكرسي يثبت مكانه.' },
     'word-categories':      { name: 'اسم حيوان نبات جماد بلاد', cat: 'q', icon: 'pets', desc: 'حرف عشوائي كل جولة، واكتب إجاباتك بالشات قبل انتهاء الوقت.' },
-    'top-ten':              { name: 'خمّن العشرة', cat: 'q', icon: 'format_list_numbered', badge: 'الأكثر انتشاراً', desc: 'سؤال وعشر إجابات مرتبة، وكل إجابة صحيحة لها نقاطها.' },
-    'fastest-answer':       { name: 'أسرع إجابة', cat: 'q', icon: 'bolt', badge: 'الأكثر انتشاراً', desc: 'لاعب من كل فريق وسؤال سريع، وأول إجابة صحيحة بالشات تكسب فريقها النقاط.' },
-    'abyss':                { name: 'الهاوية', cat: 'q', icon: 'landscape', badge: 'جديد', desc: 'جسر زجاج فوق الهاوية: جاوب بالشات وشخصيتك تنط على المربع.. والجواب الغلط يكسر الزجاجة ويطيحك.' }
+    'top-ten':              { name: 'خمّن العشرة', cat: 'q', icon: 'format_list_numbered', desc: 'سؤال وعشر إجابات مرتبة، وكل إجابة صحيحة لها نقاطها.' },
+    'fastest-answer':       { name: 'أسرع إجابة', cat: 'q', icon: 'bolt', desc: 'لاعب من كل فريق وسؤال سريع، وأول إجابة صحيحة بالشات تكسب فريقها النقاط.' },
+    'abyss':                { name: 'الهاوية', cat: 'q', icon: 'landscape', desc: 'جسر زجاج فوق الهاوية: جاوب بالشات وشخصيتك تنط على المربع.. والجواب الغلط يكسر الزجاجة ويطيحك.' }
   };
   var HEART_SVG = '<svg class="gl-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.6s-7.6-4.6-9.4-9.3C1.4 8.1 3.4 4.6 6.9 4.4c2-.1 3.7 1 5.1 2.8 1.4-1.8 3.1-2.9 5.1-2.8 3.5.2 5.5 3.7 4.3 6.9-1.8 4.7-9.4 9.3-9.4 9.3z"/></svg>';
   var CARD_CATS = {
@@ -170,7 +225,6 @@
     ] }
   ];
   var RECENT_UPDATES = GAME_UPDATES.slice(0, 4);
-  var UPDATED_IDS = RECENT_UPDATES.filter(function(u){ return !u.isNewGame; }).map(function(u){ return u.id; });
   var UPD_SEEN_KEY = 'agp:updates-seen';
   function updKey(u){ return u.id + '@' + u.date; }
   function getSeenUpdates(){
@@ -327,12 +381,9 @@
   function buildCard(g, i){
     var info = CARD_INFO[g.id] || { name: g.title, cat: 'c', icon: 'sports_esports', desc: g.desc };
     var cat = CARD_CATS[info.cat];
-    // شارة "تم التحديث" محسوبة من GAME_UPDATES (آخر 4) — تحل محل "جديد"/"رائج"/"الأكثر انتشاراً"
-    // بس ما تغطي شارات الحالة (صيانة / تجريبية / مرحلة اختبار).
-    var badge = info.badge;
-    if (UPDATED_IDS.indexOf(g.id) !== -1 && (!badge || ['جديد', 'رائج', 'الأكثر انتشاراً'].indexOf(badge) !== -1)) badge = 'تم التحديث';
+    var badge = info.badge;   // شارات الحالة بس (تجريبية، مرحلة اختبار) — جديدة/محدّثة/رائجة آلية (applyTags)
     var card = document.createElement('article');
-    card.className = 'gl-card' + (info.featured ? ' gl-featured' : '') + (info.fresh && !info.featured ? ' gl-fresh' : '') + (info.maintenance || info.redesign || info.soon || info.fixing ? ' gl-maint' : '') + (info.redesign ? ' gl-redesign' : '') + (info.fixing ? ' gl-fixing' : '') + (info.soon ? ' gl-soon' : '') + (info.adminOnly ? ' gl-admin' : '');
+    card.className = 'gl-card' + (info.featured ? ' gl-featured' : '') + (info.maintenance || info.redesign || info.soon || info.fixing ? ' gl-maint' : '') + (info.redesign ? ' gl-redesign' : '') + (info.fixing ? ' gl-fixing' : '') + (info.soon ? ' gl-soon' : '') + (info.adminOnly ? ' gl-admin' : '');
     if (info.testPerm) card.dataset.testPerm = info.testPerm;
     if (info.lockLabel) card.dataset.lockLabel = info.lockLabel;   // نص زر المقفلة بدل «مرحلة اختبار» (مثل «تحت التجربة»)
     // لون البطاقة من هوية ألعاب أيمن (بنفسجي ثابت بالـCSS)، ولون التصنيف
@@ -341,19 +392,18 @@
     card.dataset.play = playOf(g.id);
     card.dataset.gameId = g.id;   // للوصول لبطاقة لعبة معيّنة (مثل تبويب «لعبة جديدة» — js/agp-new-game-tab.js)
     card.dataset.search = norm(info.name + ' ' + info.desc + ' ' + cat.label + ' ' + PLAY_LABELS[playOf(g.id)]);
-    var age = gameAge(g.id);
     card.innerHTML =
       '<span class="gl-glow"></span>' +
       '<span class="gl-bgicon gl-ms">' + info.icon + '</span>' +
-      '<div class="gl-top"><span class="gl-tile"><span class="gl-ms">' + info.icon + '</span></span>' +
+      '<div class="gl-top"><span class="gl-tile"><span class="gl-ms">' + info.icon + '</span></span><span class="gl-medals"></span>' +
       '<span class="gl-top-end"><button class="gl-fav" type="button" data-fav="' + g.id + '" aria-pressed="false" aria-label="أضف ' + info.name + ' للمفضلة">' + HEART_SVG + '</button>' +
       '<span class="gl-num" dir="ltr">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span></span></div>' +
       '<div class="gl-meta"><span class="gl-cat">' + cat.label + '</span>' +
-      (badge ? '<span class="gl-badge' + (badge === 'تم التحديث' ? ' gl-badge-upd' : '') + '">' + badge + '</span>' : '') +
-      (age ? '<span class="gl-age" title="' + age.title + '">' + age.text + '</span>' : '') + '</div>' +
+      (badge ? '<span class="gl-badge">' + badge + '</span>' : '') +
+      '<span class="gl-age"></span></div>' +
       '<h3 class="gl-title"></h3><p class="gl-desc"></p>' +
       '<a class="gl-play" href="' + g.href + '">العب الآن<span class="gl-ms">arrow_back</span></a>';
-    if (info.fresh && !info.featured) { var fr = document.createElement('span'); fr.className = 'gl-fresh-ring'; fr.setAttribute('aria-hidden', 'true'); card.insertBefore(fr, card.firstChild); }
+    applyTags(card);
     card.querySelector('.gl-title').textContent = info.name;
     card.querySelector('.gl-desc').textContent = info.desc;
     // البطاقة المميزة: صورة اللعبة، وشريط «لعبة مميزة»، ومميزاتها كشارات صغيرة
@@ -497,6 +547,7 @@
   }
   if (grid) {
     render();
+    loadServerTags();
     renderCats();
     $('#lib-cats').addEventListener('click', function(e){
       var b = e.target.closest('.lib-cat');
