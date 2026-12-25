@@ -72,19 +72,17 @@
     .fixed{ height:auto; min-width:64px; max-width:60%; padding:0 18px; border-radius:14px; display:grid; place-items:center; border:1px solid var(--agps-well-line); background:var(--agps-well-deep); box-shadow:var(--agps-sh-press); color:#ddd6fe; font:700 15px 'IBM Plex Sans Arabic'; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
     /* اختيار متعدد بنقطة (الألعاب، الفئات) */
-    .multi{ display:flex; flex-direction:column; gap:10px; padding:10px 0 6px; }
-    .multi .ml{ display:flex; align-items:center; gap:8px; font:600 clamp(14px,1.1vw,16px) 'IBM Plex Sans Arabic'; color:#e7e3ef; }
-    .multi .ml em{ font-style:normal; font:600 12px 'IBM Plex Sans Arabic'; color:#8a8596; }
-    .multi .ml em.full{ color:#34d399; }
-    .opts{ display:flex; flex-wrap:wrap; gap:8px; }
-    .opt{ height:36px; padding:0 16px; border-radius:999px; cursor:pointer; display:flex; align-items:center; gap:6px; font:600 13px 'IBM Plex Sans Arabic';
-        border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.02); color:#8a8596; transition:all .2s; }
-    .opt i{ width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,.2); }
-    .opt.on{ border-color:rgba(167,139,250,.55); background:rgba(139,92,246,.16); color:#ddd6fe; }
-    .opt.on i{ background:#a78bfa; }
-    .opt:disabled{ opacity:.4; cursor:default; }
-    .opt.big{ height:44px; padding:0 20px; font-size:14px; }
-    .opt .soon{ font-size:11px; color:#6f6a7c; }
+    /* الفئات: شرائح التنسيق المعتمد (agps-multi / agps-chips / agps-chip) */
+    .agps-multi .ml{ display:flex; align-items:baseline; gap:8px; }
+    .agps-multi .ml em{ font:600 12.5px 'IBM Plex Sans Arabic'; font-style:normal; color:var(--agps-muted); font-variant-numeric:tabular-nums; }
+    .agps-multi .ml em.full{ color:#34d399; }
+    .agps-chip{ border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.02); color:#8a8596; }
+    .agps-chip > span{ background:rgba(255,255,255,.2); }
+    .agps-chip:hover:not(:disabled){ color:#c9c4d6; }
+    .agps-chip.on{ border-color:rgba(167,139,250,.55); background:rgba(139,92,246,.16); color:#ddd6fe; }
+    .agps-chip.on > span{ background:#a78bfa; box-shadow:0 0 8px #a78bfa; }
+    .agps-chip:disabled{ opacity:.4; cursor:default; }
+    .agps-chip .soon{ font-size:11px; font-weight:500; color:#6f6a7c; }
 
     /* أشخاص (دعوات، نتائج البحث) */
     .person{ display:flex; align-items:center; gap:12px; padding:10px 0; flex-wrap:wrap; }
@@ -280,10 +278,10 @@
     // اختيار الفئات: 3 فئات بالضبط لكل ستريمر. taken = فئات المنشئ (مقفولة على الخصم).
     function catsBlock(selected, attr, locked, taken) {
         taken = taken || [];
-        return '<div class="multi' + (locked ? ' locked' : '') + '"><div class="ml">اختر ' + PER_SIDE + ' فئات <em class="' + (selected.length === PER_SIDE ? 'full' : '') + '">' + selected.length + ' من ' + PER_SIDE + '</em></div>' +
-            '<div class="opts">' + CATS.map(function (c) {
-                var off = taken.indexOf(c[0]) >= 0;
-                return '<button type="button" class="opt' + (selected.indexOf(c[0]) >= 0 ? ' on' : '') + '" ' + attr + '="' + c[0] + '"' + (off ? ' disabled title="اختارها خصمك"' : '') + '><i></i>' + c[1] + (off ? ' <span class="soon">· اختارها خصمك</span>' : '') + '</button>';
+        return '<div class="agps-multi' + (locked ? ' locked' : '') + '"><div class="ml"><span class="agps-name">اختر ' + PER_SIDE + ' فئات</span><em class="' + (selected.length === PER_SIDE ? 'full' : '') + '">' + selected.length + ' من ' + PER_SIDE + '</em></div>' +
+            '<div class="agps-chips">' + CATS.map(function (c) {
+                var off = taken.indexOf(c[0]) >= 0, on = selected.indexOf(c[0]) >= 0;
+                return '<button type="button" class="agps-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" ' + attr + '="' + c[0] + '"' + (off ? ' disabled title="اختارها خصمك"' : '') + '><span></span>' + c[1] + (off ? ' <i class="soon">· اختارها خصمك</i>' : '') + '</button>';
             }).join('') + '</div></div>';
     }
     function toggleCat(list, id, taken) {
