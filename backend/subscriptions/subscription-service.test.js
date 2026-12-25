@@ -36,10 +36,17 @@ test.after(function () {
     });
 });
 
-test('التفعيل لحسابات الستريمر فقط، والكود مرة وحدة', function () {
+test('الكود مرة وحدة، وحساب اللاعب يصير ستريمر لما يشترك', function () {
     var player = makeUser('p', false), s = makeUser('s', true);
     var code = gen(1);
-    assert.equal(sub.redeem(player, code).error, 'not_streamer');
+    var type = function (u) { return db.prepare('SELECT is_streamer AS s, account_type_chosen AS c FROM users WHERE id = ?').get(u.id); };
+    db.prepare('UPDATE users SET account_type_chosen = 0 WHERE id = ?').run(player.id);
+    assert.equal(sub.redeem(player, 'SUB-0000-0000').error, 'invalid_code');
+    assert.deepEqual(type(player), { s: 0, c: 0 }, 'كود غلط ما يحوّل');
+    assert.equal(sub.redeem(player, gen(1)).success, true);
+    assert.deepEqual(type(player), { s: 1, c: 1 });
+    assert.equal(sub.endSubscription(player.id).success, true);
+    assert.equal(type(player).s, 1, 'يبقى ستريمر بعد نهاية الاشتراك');
     assert.equal(sub.redeem(s, 'SUB-0000-0000').error, 'invalid_code');
     assert.equal(sub.redeem(s, code.toLowerCase().replace(/-/g, ' ')).success, true); // يقبل الكتابة بدون شرطات
     assert.equal(sub.redeem(s, code).error, 'code_used');

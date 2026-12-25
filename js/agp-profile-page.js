@@ -50,8 +50,8 @@
     } catch (e) { return '—'; }
   }
   function isStreamerAccount(p) { return !!(p && (p.is_streamer || p.can_run_games || p.role === 'admin')); }
-  /** صاحب البروفايل عنده صلاحية «تشغيل كامل» (يمنحها الأدمن) — يقدر يفعّل كود
-   *  الاشتراك مثل الستريمر (الخادم: subscription-service.js canRedeem). */
+  /** صاحب البروفايل عنده صلاحية «تشغيل كامل» (يمنحها الأدمن) — يشوف قسم
+   *  الاشتراك مثل الستريمر. */
   function hasFullGameAccess() {
     var u = S.owner ? cachedUser() : null;
     return !!(u && u.permissions && u.permissions.full_game_access);

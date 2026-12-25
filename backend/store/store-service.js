@@ -374,7 +374,6 @@ function blockReason(user, row) {
     if (isDesign(row)) return customDesigns.payBlock(user, row.delivery.slice(7));
     var pieces = piecesOf(row);
     if (pieces.some(function (p) { return p.delivery === 'frame' && !p.imageUrl; })) return 'product_unavailable';
-    if (pieces.some(isSubscription) && !subscriptionService.canSubscribe(user.id)) return 'not_streamer';
     if (pieces.length && pieces.every(function (p) { return ownsPiece(user.id, p); })) return 'already_owned';
     return null;
 }
@@ -394,6 +393,7 @@ function buildOrderItem(row, rowsById, categoriesById) {
     };
     // كود آيدي مميز: الواجهة تعرض زر «اختر آيديك» بعد الدفع (الكود بصفحة الاسترداد)
     if (/^premium-id:/.test(row.delivery || '')) item.premiumId = true;
+    if (row.plan) item.plan = row.plan; // باقة الاستريمرز ما لها تسليم
     if (row.bundle_items) {
         var parts = parseJsonArray(row.bundle_items).map(function (id) { return rowsById[id]; }).filter(Boolean);
         var base = parts.reduce(function (a, x) { return a + (x.old_price || x.price); }, 0) || 1;
@@ -494,6 +494,7 @@ function grantDelivery(userId, row, orderId, amount) {
         if (premiumIdService.sellableCount(delivery.slice(11)) < 0) logger.error('Store: order #' + orderId + ' paid for ' + delivery + ' but the tier is sold out');
         return pidCode;
     } else if (delivery.indexOf('veyro:') === 0) {
+        subscriptionService.makeStreamer(userId);
         // اشتراك فيرو: ينرسل لسيرفر فيرو (بطابور يعيد المحاولة) مع المبلغ المدفوع فعلاً
         veyroLink.grant(userId, delivery, amount, orderId, row.id);
         return OK;
@@ -568,6 +569,7 @@ var finalizeOrder = db.transaction(function (orderId) {
     items.forEach(function (item) {
         if (typeof item.productId === 'number') addInventory.run(order.user_id, item.productId, orderId, createdAt);
         (item.parts || []).forEach(function (pt) { addInventory.run(order.user_id, pt.productId, orderId, createdAt); });
+        if (item.plan) subscriptionService.makeStreamer(order.user_id);
         deliverItem(order.user_id, item, orderId, paidF);
     });
     return true;

@@ -17,7 +17,6 @@
     design_paid: 'هذا الطلب مدفوع من قبل، حدّث الصفحة.',
     already_owned: 'هذا المنتج موجود بحسابك من قبل.',
     one_plan_only: 'اختر باقة اشتراك وحدة بس.',
-    not_streamer: 'الاشتراك لحسابات الستريمر. حوّل حسابك لستريمر من صفحة حسابك وارجع اشترك.',
     sold_out: 'نفدت الكمية.',
     product_unavailable: 'المنتج ما عاد متوفر، حدّث الصفحة.',
     invalid_coupon: 'كود الخصم غير صحيح أو موقوف، وشلناه. جرّب مرة ثانية.',
@@ -151,7 +150,8 @@
     // الآيدي: يفتح اختيار الرقم مباشرة (الكود ينقرا من الرابط)
     codes.forEach(function (code, i) { acts.push(link(codes.length > 1 ? 'اختر رقمك ' + (i + 1) : 'اختر رقمك', 'redeem.html?code=' + encodeURIComponent(code), 'btn btn-primary')); });
     if (items) acts.push(link('افتح ملفك', 'profile.html', 'btn ' + (acts.length ? 'btn-secondary' : 'btn-primary')));
-    if (plan) { acts.push(link('شوف اشتراكك', 'profile.html#subscription', 'btn ' + (acts.length ? 'btn-secondary' : 'btn-primary'))); if (A.refreshUser) A.refreshUser(); }
+    if (plan) { acts.push(link('شوف اشتراكك', 'profile.html#subscription', 'btn ' + (acts.length ? 'btn-secondary' : 'btn-primary'))); }
+    if (A.refreshUser) A.refreshUser();   // الاشتراك يحوّل الحساب لستريمر
     show('تم الدفع بنجاح', 'انضاف ' + names(c.skus) + ' لحسابك.' + (codes.length ? ' باقي تختار رقم آيديك.' : ''), acts.concat(closeBtn('إغلاق')), c.orderId, 'ok');
   }
 

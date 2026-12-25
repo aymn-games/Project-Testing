@@ -63,10 +63,10 @@ function isStreamerUser(u) {
     return u.role === 'admin' || Boolean(u.is_streamer) || Boolean(parsePermissions(u.permissions).can_run_games);
 }
 
-/** يقدر يفعّل كود اشتراك: ستريمر، أو صلاحية «تشغيل كامل» أو «غرفة الجوالات» (تنحسب عليهم الدقائق المجانية). */
-function canRedeem(u) {
-    var p = u ? parsePermissions(u.permissions) : {};
-    return isStreamerUser(u) || Boolean(p.full_game_access) || Boolean(p.phone_rooms);
+/** أي حساب يشترك (دفع أو كود) يصير حساب ستريمر على طول، ويبقى كذا بعد ما ينتهي الاشتراك. */
+function makeStreamer(userId) {
+    var r = db.prepare('UPDATE users SET is_streamer = 1, account_type_chosen = 1 WHERE id = ? AND is_streamer = 0').run(userId);
+    if (r.changes) logger.log('Subscriptions: user ' + userId + ' became a streamer account by subscribing');
 }
 
 function normalizeCode(raw) {
@@ -321,7 +321,7 @@ function applyGrant(userId, months, pauses, mode, source, ref) {
 /**
  * المتجر: تسليم اشتراك بعد الدفع (تسليم 'subscription:<أشهر>'). تمديد لو
  * فعّال، وإلا يبدأ من جديد. ينادى من داخل معاملة إكمال الطلب (مرة وحدة لكل طلب).
- * ما يشترط حساب ستريمر — المشتري دفع، فالمدة تنحفظ له.
+ * حساب اللاعب يتحول لستريمر (makeStreamer).
  * @returns {{success: boolean, mode?: string, error?: string}}
  */
 function grantFromStore(userId, months, orderId) {
@@ -329,19 +329,15 @@ function grantFromStore(userId, months, orderId) {
     if (!months || months < 1 || months > MAX_PLAN_MONTHS) return { success: false, error: 'invalid_months' };
     var plan = planFor(months);
     var mode = db.transaction(function () {
+        makeStreamer(userId);
         return applyGrant(userId, months, plan ? plan.pauses : months, 'extend', 'store', orderId);
     })();
     logger.log('Subscriptions: user ' + userId + ' got ' + months + ' months from store order ' + orderId);
     return { success: true, mode: mode };
 }
 
-/** هل ينفع هذا الحساب ياخذ اشتراك؟ (نفس شرط تفعيل الكود) */
-function canSubscribe(userId) {
-    return canRedeem(db.prepare('SELECT id, role, is_streamer, permissions FROM users WHERE id = ?').get(userId));
-}
-
 /**
- * تفعيل كود اشتراك. لحسابات الستريمر وصلاحيتي «تشغيل كامل» و«غرفة الجوالات» فقط.
+ * تفعيل كود اشتراك. لأي حساب، وحساب اللاعب يتحول لستريمر (makeStreamer).
  * mode (للاشتراك الفعّال):
  *   'extend' تمديد — يضيف مدة الكود على نهاية الاشتراك الحالي ويزيد رصيد التعليق.
  *   'renew'  تجديد — دورة جديدة من الحين بمدة الكود + الأيام الباقية (ما تضيع)،
@@ -351,8 +347,6 @@ function canSubscribe(userId) {
  */
 function redeem(user, rawCode, mode) {
     if (mode != null && mode !== 'extend' && mode !== 'renew') return { success: false, error: 'invalid_mode' };
-    var me = db.prepare('SELECT id, role, is_streamer, permissions FROM users WHERE id = ?').get(user.id);
-    if (!canRedeem(me)) return { success: false, error: 'not_streamer' };
     var code = normalizeCode(rawCode);
     if (!/^SUB-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) return { success: false, error: 'invalid_code' };
     var result = db.transaction(function () {
@@ -364,6 +358,7 @@ function redeem(user, rawCode, mode) {
         var t = _now();
         var used = db.prepare('UPDATE subscription_codes SET redeemed_by = ?, redeemed_at = ? WHERE code = ? AND redeemed_at IS NULL AND burned_at IS NULL').run(user.id, t, code);
         if (used.changes !== 1) throw new Error('code_race');
+        makeStreamer(user.id);
         return { success: true, months: c.months, mode: applied, veyro: Boolean(c.with_veyro) };
     })();
     if (result.success) {
@@ -647,7 +642,7 @@ module.exports = {
     listPlans: listPlans,
     savePlan: savePlan,
     grantFromStore: grantFromStore,
-    canSubscribe: canSubscribe,
+    makeStreamer: makeStreamer,
     hasActiveSubscription: hasActiveSubscription,
     isEnforced: isEnforced,
     accessForUser: accessForUser,

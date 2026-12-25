@@ -213,12 +213,29 @@ test('الآيدي المميز: يوقف البيع لما تخلص الفئة�
     }
 });
 
-test('الشراء المباشر: منتج غلط، حساب مو ستريمر، وغير الأدمن قبل الفتح', async function () {
+test('أي اشتراك مدفوع يحوّل حساب اللاعب لستريمر، وغير الاشتراك لا', async function () {
+    var veyro = product(20, 'veyro:month'), type = function () { return db.prepare('SELECT is_streamer AS s FROM users WHERE id = ?').get(uid).s; };
+    var plan = db.prepare("SELECT id FROM store_products WHERE plan = 'basic'").get().id;
+    try {
+        for (var x of [['pid:5', 0], ['plan:month', 1], [plan, 1], [veyro, 1]]) {
+            db.prepare('UPDATE users SET is_streamer = 0 WHERE id = ?').run(uid);
+            var r = await buy([x[0]]);
+            assert.equal(r.success, true, x[0] + ' ' + r.error);
+            assert.equal(type(), 0, 'قبل الدفع');
+            links[linkOf(r)].paymentStatus = 'paid';
+            assert.equal((await store.handleZeroWebhook({ data: { paylinkId: linkOf(r) } })).status, 'completed');
+            assert.equal(type(), x[1], String(x[0]));
+        }
+    } finally {
+        db.prepare('UPDATE users SET is_streamer = 1 WHERE id = ?').run(uid);
+        db.prepare('DELETE FROM store_products WHERE id = ?').run(veyro);
+        db.prepare('DELETE FROM veyro_store_grants WHERE user_id = ?').run(uid);
+    }
+});
+
+test('الشراء المباشر: منتج غلط، وغير الأدمن قبل الفتح', async function () {
     assert.equal((await buyDirect('pid:9')).error, 'product_unavailable');
     assert.equal((await buyDirect('constructor')).error, 'product_unavailable');
-    db.prepare('UPDATE users SET is_streamer = 0 WHERE id = ?').run(uid);
-    assert.equal((await buyDirect('plan:month')).error, 'not_streamer');
-    db.prepare('UPDATE users SET is_streamer = 1 WHERE id = ?').run(uid);
     assert.equal(store.getPublicStore(null).enabled, true);
     config.zeroMode = '';
     assert.equal(store.getPublicStore(null).enabled, false);
