@@ -925,6 +925,9 @@ main .glass{background-color:rgba(20,16,34,.86)}
 .gl-num { font-family: "IBM Plex Mono", monospace; font-size: 12px; padding: 3px 10px; border-radius: 999px; background: oklch(0.7 0.06 var(--hue) / 0.12); color: oklch(0.86 0.04 var(--hue)); border: 1px solid oklch(0.7 0.06 var(--hue) / 0.25); }
 .gl-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .gl-cat { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; color: oklch(0.86 0.07 var(--cat-hue,298)); background: oklch(0.7 0.07 var(--cat-hue,298) / 0.14); border: 1px solid oklch(0.7 0.07 var(--cat-hue,298) / 0.3); }
+/* عمر اللعبة: نص صغير بآخر سطر التصنيف */
+.gl-age { margin-inline-start: auto; font-size: 11px; line-height: 1.6; font-weight: 500; white-space: nowrap; color: #a9a3b8; }
+.gl-featured .gl-age { color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.9), 0 0 2px rgba(0,0,0,.8); }
 .gl-badge { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: oklch(0.75 0.08 300 / 0.14); color: oklch(0.86 0.07 300); border: 1px solid oklch(0.75 0.08 300 / 0.4); }
 .gl-title { margin: 0px; font-size: 21px; font-weight: 700; line-height: 1.3; color: oklch(0.98 0.01 var(--hue)); }
 .gl-desc { margin: 0px; font-size: 14px; line-height: 1.7; color: oklch(0.78 0.02 var(--hue)); text-wrap: pretty; flex: 1 1 0%; }
@@ -1629,6 +1632,53 @@ a.pl-btn{text-decoration:none}
 .vs-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-height:48px;padding-top:6px}
 .vs-row-l{font:500 .95rem/1.7 var(--f-ui);color:var(--text-2);min-width:0}
 .vs-ok{background:linear-gradient(180deg,#34d399,#059669)!important;border-color:rgba(52,211,153,.4)!important}
+/* «العب ضد ستريمر» (challenge.html + js/agp-challenge-page.js): الخصم أول، بعدين اللعبة.
+   البطاقات نفسها بطاقات «بثوث شغّالة» بالمكتبة (AGPLiveCards)، والبحث والتصنيفات نفس أدوات المكتبة. */
+.vs-block{margin-top:var(--s7)}
+.vs-bh{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:var(--s4)}
+.vs-bh .num{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:13px;background:linear-gradient(180deg,rgba(167,130,236,.3),rgba(116,72,200,.22));border:1px solid rgba(178,140,245,.45);color:#fff;font:700 1.05rem var(--f-num);box-shadow:0 10px 24px -14px rgba(122,63,212,.9)}
+.vs-bh-t{min-width:0;flex:1 1 16em}
+.vs-bh h2{font:700 clamp(1.3rem,1.05rem + .9vw,1.7rem)/1.3 var(--f-display);color:var(--text)}
+.vs-bh p{color:var(--text-3);font-size:.92rem;margin-top:2px}
+.vs-myid{display:inline-flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;padding-inline:14px 6px;border-radius:14px;border:1px dashed rgba(178,140,245,.45);background:rgba(178,140,245,.07);color:var(--text-2);font-size:.88rem}
+.vs-myid[hidden]{display:none}
+.vs-myid bdi{font:800 1.2rem/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:2px;color:#e3d6ff}
+.vs-myid .btn{gap:5px}.vs-myid .gl-ms{font-size:17px}
+.vs-tools{position:static;margin:0 0 var(--s4)}
+.vs-dot{width:8px;height:8px;border-radius:50%;flex:none}
+.vs-dot.wait{background:#fbbf24;box-shadow:0 0 8px #fbbf24}.vs-dot.idle{background:#34d399;box-shadow:0 0 8px #34d399}.vs-dot.live{background:#f43f5e;box-shadow:0 0 8px #f43f5e}
+.vs-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;direction:rtl}
+.vs-cards:empty{display:none}
+@media (max-width:640px){.vs-cards{grid-template-columns:1fr}}
+/* دعوات وصلتك (فوق) */
+.vs-inv{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0}
+.vs-inv + .vs-inv{border-top:1px solid var(--line)}
+.vs-inv-t{flex:1 1 14em;min-width:0;display:flex;flex-direction:column;gap:2px}
+.vs-inv-t b{font:700 1rem var(--f-ui);color:var(--text)}.vs-inv-t span{font-size:.85rem;color:var(--text-3)}
+.vs-inv-b{display:flex;gap:8px}
+.vs-av{position:relative;flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#2e2547,#1a1628);border:2px solid rgba(178,140,245,.6);color:#d9cff2;font-weight:700}
+.vs-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* نافذة «تتحداه بأي لعبة؟» */
+.vs-pick-scrim{position:fixed;inset:0;z-index:80;background:rgba(4,3,9,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.vs-pick{position:fixed;z-index:81;left:50%;top:50%;transform:translate(-50%,-50%);width:min(500px,calc(100vw - 28px));max-height:calc(100dvh - 40px);overflow:auto;padding:20px;border-radius:24px;border:1px solid rgba(178,140,245,.35);background:linear-gradient(180deg,rgba(28,22,46,.98),rgba(14,12,22,.98));box-shadow:0 40px 90px -30px rgba(0,0,0,.9),0 0 70px -30px rgba(122,63,212,.8);animation:vsPickIn .22s ease-out}
+.vs-pick[hidden],.vs-pick-scrim[hidden]{display:none}
+@keyframes vsPickIn{from{opacity:0;transform:translate(-50%,-46%)}}
+@media (max-width:640px){.vs-pick{top:auto;bottom:0;transform:translateX(-50%);width:100vw;border-radius:24px 24px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));animation-name:vsPickUp}@keyframes vsPickUp{from{opacity:0;transform:translate(-50%,30px)}}}
+.vs-pick-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.vs-pick-who{display:flex;align-items:center;gap:12px;min-width:0}
+.vs-pick-who > span:last-child{display:flex;flex-direction:column;min-width:0}
+.vs-pick-who b{font:700 1.05rem var(--f-ui);color:var(--text)}.vs-pick-who small{color:var(--text-3);font-size:.82rem}
+.vs-pick h3{font:700 1.35rem/1.35 var(--f-display);color:var(--text)}
+.vs-pick-sub{color:var(--text-3);font-size:.9rem;margin:4px 0 14px}
+.vs-pick-list{display:flex;flex-direction:column;gap:10px}
+.vs-pick-g{display:flex;align-items:center;gap:14px;padding:14px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.015));color:var(--text);text-decoration:none;transition:border-color .2s,transform .2s,box-shadow .2s}
+.vs-pick-g:hover,.vs-pick-g:focus-visible{outline:none;border-color:rgba(178,140,245,.6);transform:translateY(-2px);box-shadow:0 16px 34px -20px rgba(122,63,212,.9)}
+.vs-pick-g .gl-tile{flex:none;width:50px;height:50px;border-radius:15px;border:none;background:linear-gradient(rgb(226,214,255),rgb(198,180,246))}
+.vs-pick-g .gl-tile .gl-ms{font-size:27px;color:rgb(90,44,168)}
+.vs-pick-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.vs-pick-t b{font:700 1.08rem var(--f-ui)}.vs-pick-t small{color:var(--text-3);font-size:.84rem;line-height:1.5}
+.vs-pick-go{font-size:22px;color:#c4b5fd;transition:transform .2s}
+.vs-pick-g:hover .vs-pick-go{transform:translateX(-4px)}
 .page-lib .gl-card.soon .gl-play{pointer-events:none}
 .pz-msg.err{color:#fca5a5}
 
@@ -1667,3 +1717,12 @@ a.pl-btn{text-decoration:none}
 @keyframes gl-fresh-badge { 50% { box-shadow: 0 0 14px -2px rgba(244,114,182,.75); } }
 @media (prefers-reduced-motion: reduce) { .gl-fresh .gl-fresh-ring, .gl-fresh .gl-fresh-ring::after, .gl-card.gl-fresh, .gl-fresh .gl-badge { animation: none; } }
 .gl-card.gl-fresh:hover { border-color: transparent; }
+
+/* زر السطوع بالهيدر: بطاقات الألعاب تنوّر معه (بطاقات البثوث بـjs/agp-live-streams.js) */
+:root[data-tone="bright"] .gl-card:not(.gl-featured) { background: radial-gradient(130% 70% at 50% -12%, oklch(0.72 0.17 var(--hue) / 0.42), transparent 64%), linear-gradient(180deg, oklch(0.43 0.095 var(--hue)), oklch(0.33 0.08 var(--hue))); }
+:root[data-tone="bright"] .gl-card:not(.gl-featured, .gl-fresh) { border-color: oklch(0.7 0.13 var(--hue) / 0.6); }
+:root[data-tone="bright"] .gl-card.gl-featured { background: radial-gradient(120% 90% at 100% 0%, oklch(0.65 0.13 185 / 0.4), transparent 60%), linear-gradient(180deg, oklch(0.4 0.07 200), oklch(0.31 0.055 215)); }
+:root[data-tone="bright"] .gl-card .gl-desc { color: oklch(0.91 0.02 var(--hue)); }
+:root[data-tone="bright"] .gl-card:not(.gl-featured) .gl-age { color: #d8d0ea; }
+:root[data-tone="bright"] .gl-card .gl-bgicon { opacity: calc(0.13 + var(--h,0) * 0.08); }
+:root[data-tone="bright"] .gl-card .gl-cat { color: oklch(0.93 0.06 var(--cat-hue,298)); background: oklch(0.7 0.09 var(--cat-hue,298) / 0.24); }

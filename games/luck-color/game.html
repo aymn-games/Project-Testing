@@ -21,6 +21,10 @@
 <script src="../../auth/game-access-guard.js"></script>
 <script src="../../js/agp-live-watch.js"></script>
 <script src="../../js/agp-win-card.js"></script>
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="../../js/agp-screens.js"></script>
 <script src="lc-platform.js"></script>
 <script src="./support.js"></script>
     <script src="../../js/agp-apple-emoji.js"></script>
@@ -652,7 +656,7 @@ input:focus,select:focus{outline:none;border-color:rgba(167,139,250,.5)}
         </div>
         <sc-if value="{{ isOver }}" hint-placeholder-val="{{ false }}">
           <div style="position:relative;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:12px">
-            <sc-if value="{{ overCard }}" hint-placeholder-val="{{ false }}">{{ overCard }}</sc-if>
+            
             <span style="font:800 20px 'Zain';color:#fde68a;text-align:center">{{ overMsg }}</span>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%">
               <button onClick="{{ again }}" style="height:54px;border-radius:999px;border:none;cursor:pointer;background:linear-gradient(90deg, #7c3aed, #a855f7);color:#fff;font:800 18px 'Zain';box-shadow:0 10px 30px rgba(139,92,246,.35)" style-hover="filter:brightness(1.1)" style-active="transform:scale(.98)">🔁 مباراة جديدة</button>
@@ -819,7 +823,16 @@ class Component extends DCLogic {
       sold:{}, shopLeft:0, notice:null, an:null, coup:null, zoot:null, myPts:[], rankOpen:false, exitOpen:false,
       over:false, pts:null, joinOpen:false, joiners:[], ever:roster.slice(), scale:1, ovScale:1, narrow:innerWidth<820, logo:false, lbOpen:true, sideOpen:true, dW:1920, cfg:{every:this.setup.every, shop:this.setup.shop, sound:true}, draft:null, setOpen:false, setTab:0, setSaved:false };
   }
-  componentDidMount(){ this.fit=()=>{ let sc=(innerHeight-80)/1000, dw=innerWidth/sc; if(dw<1920){ sc=Math.min(innerWidth/1920,sc); dw=1920; } dw=Math.min(dw,2800); this.setState({narrow:innerWidth<820,scale:sc,dW:Math.round(dw),ovScale:Math.min(innerWidth/1400,innerHeight/940,1)}); }; this.fit(); addEventListener('resize',this.fit); this.matchStartedAt=Date.now();
+  // شاشة الفوز الموحّدة (js/agp-screens.js) — بدل شاشة القالب القديمة
+  mountWinScr(){ const V=()=>this.renderVals(); this.WIN=AGPScreens.mountWin({ game:'حظ و لون', onAgain:null, onNew:()=>this.overVals().again(), onExit:()=>V().winExit() }); }
+  componentDidUpdate(){ this.syncWin(); }
+  syncWin(){ const W=this.WIN; if(!W) return; const s=this.state, open=!!s.over, name=open?((this.winners()[0]||{}).name||""):'';
+    if(!open||!name){ if(W.isOpen()) W.hide(); this._wk=null; return; }
+    const key=name;
+    if(this._wk!==key){ this._wk=key; this._wp=s.pts; const p=this.reg.player(name), vid=(this.reg.winVideo&&this.reg.winVideo(name))||null;
+      W.show({ player:{id:p.id,name:(()=>{ const ws=this.winners(); return ws.length>1?ws.map(x=>x.name).join(' و '):name; })(),avatar:p.avatarUrl||null,winCard:p.winCard||null,winVideo:vid}, total:s.players.length, points:s.pts, line2:(()=>{ const ws=this.winners(); return ws.length>1?'تعادل · '+ws[0].pts+' نقطة لكل واحد':ws[0].pts+' نقطة · المركز الأول من '+s.players.length+' لاعب'; })() }); }
+    else if(this._wp!==s.pts){ this._wp=s.pts; W.setPoints(s.pts); } }
+  componentDidMount(){ this.mountWinScr(); this.fit=()=>{ let sc=(innerHeight-80)/1000, dw=innerWidth/sc; if(dw<1920){ sc=Math.min(innerWidth/1920,sc); dw=1920; } dw=Math.min(dw,2800); this.setState({narrow:innerWidth<820,scale:sc,dW:Math.round(dw),ovScale:Math.min(innerWidth/1400,innerHeight/940,1)}); }; this.fit(); addEventListener('resize',this.fit); this.matchStartedAt=Date.now();
     // الشات من البث المتصل بمكتبة الألعاب (adapters/agp-tiktok-adapter.js)
     LC.connect(); this.unsub=LC.onComment(p=>this.onChat(this.reg.nameFor(p),p.text)); }
   componentWillUnmount(){ clearInterval(this.div); this.unsub?.(); removeEventListener('resize',this.fit); (this.ts||[]).forEach(clearTimeout); clearInterval(this.iv); }

@@ -20,6 +20,7 @@ var CLASSIC_ROLES = [
     { k: 'detectives', n: 'عدد المحققين', t: 'num', min: 0, max: 10, step: 1, d: 1 }
 ];
 
+var GFX_OPTIONS = [['auto', 'تلقائي'], ['min', 'ضعيفة جداً'], ['low', 'ضعيفة'], ['mid', 'متوازنة'], ['high', 'قوية']];
 var SCHEMA = [
     { id: 'roles', n: 'الأدوار والمشاهد', f: [
         { k: 'fullReveal', n: 'كشف الأدوار', t: 'bool', d: true, desc: 'مشغّل: يطلع دور اللي يموت أو ينطرد بالضبط (طبيب، محقق…). مطفي: قتيل الليل دوره سر، والمطرود يطلع فريقه بس (مافيا أو مواطن). وبالنهاية تنكشف أدوار الكل' },
@@ -39,6 +40,10 @@ var SCHEMA = [
         { k: 'nightSec', n: 'مدة الليل', t: 'num', min: 15, max: 120, step: 5, d: 40, u: 'ث', desc: 'المافيا والطبيب والمحقق يختارون بنفس الوقت' },
         { k: 'talkSec', n: 'مدة النقاش', t: 'num', min: 30, max: 600, step: 10, d: 60, u: 'ث' },
         { k: 'voteSec', n: 'مدة التصويت', t: 'num', min: 15, max: 180, step: 5, d: 30, u: 'ث' }
+    ] },
+    { id: 'gfx', n: 'الشاشة', f: [
+        // نفس خيارات الرسوم الخمسة بكل ألعاب المنصة الثري دي (js/agp-gfx.js) — تنقرا بشاشة البث بس
+        { k: 'gfx', n: 'الرسومات', t: 'pick', o: GFX_OPTIONS, d: 'auto', desc: 'تلقائي: يبدأ متوازن وينزل لحاله لو الجهاز ما لحق' }
     ] }
 ];
 
@@ -72,7 +77,9 @@ var VILLAGE_SCHEMA = [
         { k: 'cinema', n: 'المشاهد السينمائية', t: 'pick', o: [['on', 'مفعّلة'], ['off', 'معطّلة']], d: 'on',
             desc: 'مشاهد الليل على البث: القاتل والمحقق والطبيب. عند تعطيلها ينتقل الليل مباشرة إلى الصبح ويُعلن مين مات ومين نجا.' },
         { k: 'maxPlayers', n: 'الحد الأقصى للاعبين', t: 'num', min: MIN_ROOM, max: MAX_ROOM, step: 5, d: 40,
-            desc: 'كل لاعب يمسح باركود اللوبي بجواله مرة وحدة. تبدأ اللعبة من 5 لاعبين.' }
+            desc: 'كل لاعب يمسح باركود اللوبي بجواله مرة وحدة. تبدأ اللعبة من 5 لاعبين.' },
+        // نفس خيارات الرسوم الخمسة بكل ألعاب المنصة الثري دي (js/agp-gfx.js) — تنقرا بشاشة البث بس
+        { k: 'gfx', n: 'الرسومات', t: 'pick', o: GFX_OPTIONS, d: 'auto', desc: 'تلقائي: يبدأ متوازن وينزل لحاله لو الجهاز ما لحق' }
     ] },
     { id: 'time', n: 'الوقت', extra: true, f: [
         { k: 'nightSec', n: 'مدة الليل', t: 'num', min: 15, max: 120, step: 5, d: 40, u: 'ث', desc: 'كل الأدوار تختار بنفس الوقت من جوالاتها' },
@@ -119,6 +126,7 @@ function validate(input) {
     fields.forEach(function (f) {
         var v = src[f.k];
         if (f.t === 'bool') out[f.k] = typeof v === 'boolean' ? v : f.d;
+        else if (f.t === 'pick') { var hit = f.o.filter(function (o) { return String(o[0]) === String(v); })[0]; out[f.k] = hit ? hit[0] : f.d; }
         else {
             v = Number(v);
             if (!isFinite(v)) v = f.d;

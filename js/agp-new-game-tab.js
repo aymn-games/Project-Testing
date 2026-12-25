@@ -1,8 +1,7 @@
 /**
  * نافذة إعلان بمكتبة الألعاب (games.html) — نافذة بنص الشاشة، مرة وحدة لكل جهاز.
  *
- *  الحين: اعتذار عن التقطيع والتعليق وقت التحديثات (MESSAGE)، بدون ألعاب.
- *  شلنا إعلان «رجعت لعبة، ونزلت لعبة» (الذيب ونطحة).
+ *  الحين: إعلان لعبة «طاق طاق طاقية». شلنا اعتذار التقطيع وقت التحديثات.
  *  - GAMES فاضية = تطلع رسالة MESSAGE وزر «تمام» بس.
  *  - كل لعبة بـGAMES سطر فيه زر «جربها» يسكّر النافذة وينزل لبطاقتها ويلمّعها.
  *    اللعبة اللي بطاقتها مو موجودة بالمكتبة (لسا ما نزلت) سطرها ما يطلع، ولو ولا وحدة موجودة ما تطلع النافذة.
@@ -17,12 +16,14 @@
     'use strict';
 
     var ENABLED = true;
-    var NOTICE_KEY = 'updates-lag-1';
-    var CHIP = 'تحديثات شغّالة الحين';
-    var TITLE = 'معليش لو كان فيه تقطيع أو تعليق 🙏';
-    var MESSAGE = 'فيه تحديثات جالسة تصير، وما راح تطوّل بإذن الله.';
+    var NOTICE_KEY = 'taq-taqiyah-1';
+    var CHIP = 'لعبة جديدة';
+    var TITLE = 'من الماضي ونعيد ذكرياته';
+    var MESSAGE = 'طاق طاق طاقية صارت موجودة!';
     // إعلان ألعاب: { id, icon, name, tag, desc } لكل لعبة. فاضية = رسالة بس
-    var GAMES = [];
+    var GAMES = [
+        { id: 'taq-taqiyah', icon: '<svg viewBox="0 0 24 24" width="1em" height="1em" style="display:block" aria-hidden="true"><path fill="currentColor" d="M3.5 13.2C3.5 7.6 7 4.2 12 4.2s8.5 3.4 8.5 9z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M3 16.2h18v3.4H3zM6.2 19.4l1.9-3 2 3 1.9-3 1.9 3 2-3 1.9 3"/></svg>', name: 'طاق طاق طاقية', tag: 'جديدة', desc: 'لعبة الحارة القديمة، بالشات والتكبيس.' }
+    ];
     var BTN = 'جربها';
     var CLOSE = 'تمام';
     var FONT = '"IBM Plex Sans Arabic",system-ui,sans-serif';

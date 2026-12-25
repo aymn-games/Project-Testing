@@ -17,6 +17,7 @@
     AGP.remoteGames = [
         { id: 'box-war', name: 'استحواذ', icon: '📦', url: 'games/box-war/index.html', ready: true },
         { id: 'arena', name: 'الحلبة', icon: '🥊', url: 'games/arena/index.html', ready: true }, // مرحلة اختبار: الصفحة تفتح للأدمن بس
+        { id: 'taq-taqiyah', name: 'طاق طاق طاقية', icon: '🧢', url: 'games/taq-taqiyah/index.html', ready: true },
         { id: 'sheep-duel', name: 'نطحة', icon: '🐏', url: 'games/sheep-duel/index.html', ready: true },
         { id: 'cowboy-duel', name: 'بلدة الكاوبوي', icon: '🤠', url: 'games/cowboy-duel/index.html', ready: true },
         { id: 'pyramid', name: 'الهرم', icon: '🔺', url: 'games/pyramid/index.html', ready: true },
