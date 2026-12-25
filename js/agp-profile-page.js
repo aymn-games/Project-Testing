@@ -283,7 +283,7 @@
       av.setAttribute('title', 'تغيير الصورة');
     }
 
-    // سطر واحد تحت الاسم: الدور · الـID · العملات · تيك توك (تاريخ الانضمام بـ«حسابي»)
+    // سطر واحد تحت الاسم: الدور · الـID · العملات (تاريخ الانضمام بـ«حسابي»)
     var meta = $('#pfChips');
     meta.innerHTML = '';
     var roleKey = p.role === 'admin' ? 'admin' : (p.is_streamer || p.can_run_games) ? 'streamer' : 'player';
@@ -308,10 +308,12 @@
         h('span', { class: 'pf-coin-chip-ic' }, coinMini()), h('span', { class: 'num', text: bal })
       ]));
     }
-    // تيك توك موثّق: الشعار وعلامة التوثيق بس (النص للقارئ الصوتي) — أو مقطّعة لو الحساب مو مربوط
-    meta.appendChild(p.tiktok_verified
-      ? h('span', { class: 'pf-tt-badge', role: 'img', 'aria-label': 'حساب تيك توك موثّق', title: 'تيك توك موثّق' + (p.tiktok_username ? ' · @' + p.tiktok_username : '') }, [h('img', { src: 'tiktok-logo.png', alt: '' }), h('span', { class: 'pf-tt-seal', html: SEAL_SVG })])
-      : h('a', { class: 'pf-tt-badge off', href: S.owner ? '#tiktok' : null, 'data-sec': S.owner ? 'tiktok' : null }, [h('img', { src: 'tiktok-logo.png', alt: '' }), 'تيك توك غير مربوط']));
+    // تيك توك موثّق: الشعار وعلامة التوثيق جنب الاسم (النص للقارئ الصوتي)، فما تنزل لسطر ثاني بأي مقاس.
+    // مو مربوط: زر «غير مربوط» مع الشارات تحت الاسم.
+    var tt = $('#pfNameTT');
+    tt.innerHTML = '';
+    if (p.tiktok_verified) tt.appendChild(h('span', { class: 'pf-tt-badge', role: 'img', 'aria-label': 'حساب تيك توك موثّق', title: 'تيك توك موثّق' + (p.tiktok_username ? ' · @' + p.tiktok_username : '') }, [h('img', { src: 'tiktok-logo.png', alt: '' }), h('span', { class: 'pf-tt-seal', html: SEAL_SVG })]));
+    else meta.appendChild(h('a', { class: 'pf-tt-badge off', href: S.owner ? '#tiktok' : null, 'data-sec': S.owner ? 'tiktok' : null }, [h('img', { src: 'tiktok-logo.png', alt: '' }), 'تيك توك غير مربوط']));
 
     var acts = $('#pfHeroActions');
     acts.innerHTML = '';
@@ -3489,6 +3491,7 @@
 
   function showState(kind) {
     var c = $('#pfContent');
+    $('#pfNameTT').innerHTML = '';
     document.body.classList.add('pf-state');
     $('#pfSideNav').innerHTML = ''; $('#pfSideNav').removeAttribute('data-sig');
     c.innerHTML = '';

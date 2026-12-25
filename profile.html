@@ -201,7 +201,10 @@
     font-weight:800;color:var(--gold);background:linear-gradient(135deg,rgba(232,216,166,.16),rgba(232,216,166,.05));border:1px solid rgba(232,216,166,.42);transition:background .2s,border-color .2s}
   .pf-meta > a.pf-coin-chip:hover,.pf-meta > a.pf-coin-chip:focus-visible{border-color:rgba(232,216,166,.7);background:rgba(232,216,166,.2);outline:none}
   .pf-coin-chip-ic{display:inline-flex;width:20px;height:20px;flex:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
-  .pf-meta > span.pf-tt-badge{gap:7px;font-weight:800;color:#fff;border:1px solid transparent;
+  .pf-namerow{display:flex;align-items:center;gap:10px;min-width:0}
+  .pf-namerow .pf-name{min-width:0}
+  #pfNameTT{flex:none;display:inline-flex}
+  #pfNameTT .pf-tt-badge{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 9px;border-radius:999px;border:1px solid transparent;
     background:linear-gradient(rgba(12,10,18,.92),rgba(12,10,18,.92)) padding-box,linear-gradient(90deg,#25f4ee,#fe2c55) border-box}
   .pf-tt-badge img{width:16px;height:16px;display:block}
   .pf-tt-seal{display:inline-flex}
@@ -907,6 +910,8 @@
     .pf-meta > span:not(.pf-pill),.pf-meta-btn,.pf-meta .pf-pill,.pf-meta > .pf-tt-badge{height:22px;padding:0 8px;font-size:calc(11px * var(--pf-fs));gap:4px}
     .pf-meta > a.pf-coin-chip{height:22px;padding:0 8px 0 3px;font-size:calc(11px * var(--pf-fs));gap:4px}
     .pf-coin-chip-ic{width:16px;height:16px}
+    .pf-namerow{gap:7px}
+    #pfNameTT .pf-tt-badge{height:23px;padding:0 7px;gap:4px}
     .pf-tt-badge img{width:14px;height:14px}
     .pf-tt-seal svg{width:14px;height:14px}
     .pf-titlerow-end{width:100%;flex-direction:row;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap}
@@ -1256,7 +1261,7 @@
         <div class="pf-id">
           <div class="pf-avatar" id="pfAvatar"></div>
           <div class="pf-id-txt">
-            <h1 class="pf-name" id="pfName">جارٍ التحميل...</h1>
+            <div class="pf-namerow"><h1 class="pf-name" id="pfName">جارٍ التحميل...</h1><span id="pfNameTT"></span></div>
             <div class="pf-meta" id="pfChips"></div>
           </div>
         </div>
