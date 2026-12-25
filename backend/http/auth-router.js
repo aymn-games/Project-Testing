@@ -43,6 +43,7 @@ var codenamesSpySlots = require('../codenames/spy-slots-service');
 var codenamesSpyCodes = require('../codenames/spy-codes-service');
 var storeRouter = require('./store-router');
 var designsRouter = require('./designs-router');
+var customDesignsRouter = require('./custom-designs-router');
 var storeService = require('../store/store-service');
 var tiktokLiveCheck = require('../platforms/tiktok/tiktok-live-check');
 var screenTests = require('../stats/screen-tests');
@@ -466,7 +467,7 @@ var ROUTES = [
   { method: 'GET', path: '/api/admin/support/ticket', requireAuth: true, requireAdmin: true, handler: handleAdminSupportGetTicket },
   { method: 'POST', path: '/api/admin/support/ticket/reply', requireAuth: true, requireAdmin: true, handler: handleAdminSupportReply },
   { method: 'POST', path: '/api/admin/support/ticket/status', requireAuth: true, requireAdmin: true, handler: handleAdminSupportSetStatus }
-].concat(storeRouter.routes, designsRouter.routes); // المتجر (http/store-router.js) والتصاميم المرفوعة (http/designs-router.js)
+].concat(storeRouter.routes, designsRouter.routes, customDesignsRouter.routes); // المتجر (http/store-router.js) والتصاميم المرفوعة (http/designs-router.js) والتصاميم الخاصة
 
 /* -----------------------------------------------------------------------
  * Handlers — كل واحد يستدعي دالة واحدة موجودة أصلاً في auth-service.js
@@ -1321,7 +1322,7 @@ function handlePremiumIdClaim(req, res, body, user) {
 }
 function handlePremiumIdMyCodes(req, res, body, user) { sendJson(res, 200, { success: true, codes: premiumIdService.myCodes(user.id) }); }
 function handleAdminPremiumIdCodes(req, res) {
-  sendJson(res, 200, { success: true, tiers: premiumIdService.tiersList(), codes: premiumIdService.listCodes(), reserved: premiumIdService.listReserved(), free: premiumIdService.freeCounts() });
+  sendJson(res, 200, { success: true, tiers: premiumIdService.tiersList(), codes: premiumIdService.listCodes(), reserved: premiumIdService.listReserved(), free: premiumIdService.freeCounts(), sellable: premiumIdService.sellableCounts() });
 }
 function handleAdminPremiumIdGenerate(req, res, body) { var r = premiumIdService.generateCodes(body.tier, body.count, body.note); sendJson(res, r.success ? 200 : 400, r); }
 function handleAdminPremiumIdBurn(req, res, body) { var r = premiumIdService.burnCode(body.code); sendJson(res, r.success ? 200 : 409, r); }
@@ -2576,7 +2577,37 @@ function handlePublicLiveStreams(req, res) {
   });
   var streams = Object.keys(byUser).map(function (k) { return byUser[k]; })
     .sort(function (x, y) { return (y.viewers || 0) - (x.viewers || 0); });
-  sendJson(res, 200, { success: true, streams: streams });
+  sendJson(res, 200, { success: true, streams: streams, challenges: listPublicChallenges() });
+}
+
+/** تحديات البثين الشغّالة الآن (بطاقة وحدة للستريمرين) — حقول عامة فقط، وبس لو
+ * واحد من البثين على الأقل متصل فعلاً. */
+function listPublicChallenges() {
+  var matches = [];
+  try { matches = require('../challenge/challenge-match').listActiveMatches(); } catch (err) { logger.error('Public live streams: challenges failed:', err); }
+  return matches.filter(function (m) {
+    return m.sides.some(function (s) { return s.stream === 'connected'; });
+  }).map(function (m) {
+    return {
+      id: m.id,
+      game: m.game,
+      gameName: m.gameName,
+      status: m.over ? 'over' : (m.phase === 'lobby' || m.phase === 'ready' ? 'lobby' : 'playing'),
+      round: m.roundsWon && !m.over ? m.round : null,
+      sides: m.sides.map(function (s, i) {
+        var u = null;
+        try { u = authService.adminLookupUser(s.customId, 'profile'); } catch (err) { logger.error('Public live streams: user lookup failed:', err); }
+        return {
+          name: (u && u.tiktok_display_name) || s.tiktok,
+          tiktok: s.tiktok,
+          customId: s.customId,
+          score: m.over && m.roundsWon ? m.roundsWon[i] : s.score, // النهاية بالجولات، وأثناء اللعب نتيجة الجولة الحالية
+          viewers: typeof s.viewers === 'number' ? s.viewers : null,
+          live: s.stream === 'connected'
+        };
+      })
+    };
+  });
 }
 
 /** نبضة حضور شاشة المذيع — body: { game: '<slug>', leave?: true }. اليوزر من الجلسة حصراً. */

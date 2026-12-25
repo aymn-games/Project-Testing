@@ -104,7 +104,7 @@ input{font-family:inherit}
 .soon-tag{font-size:12px;color:#fbbf24}
 
 /* ===== اللوبي ===== */
-.lob{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:1240px;width:100%;margin:0 auto;flex:1;min-height:0}
+.lob:not(.agps){display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:1240px;width:100%;margin:0 auto;flex:1;min-height:0}
 .tcol{border-radius:24px;border:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:360px;overflow:hidden}
 .tcol-h{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid var(--line)}
 .tcol-h b{font-size:24px}
@@ -251,7 +251,7 @@ table.st td.num{font-variant-numeric:tabular-nums;text-align:center}
   #hdr{grid-template-columns:auto 1fr;height:auto;min-height:70px;padding:8px 12px}
   #hdr .mid{display:none}
   .hb .lbl{display:none}
-  .set-grid,.lob{grid-template-columns:1fr}
+  .set-grid,.lob:not(.agps){grid-template-columns:1fr} /* :not(.agps) = لا يلمس اللوبي الموحّد (js/agp-screens.js) */
   .cg{grid-template-columns:repeat(2,minmax(0,1fr))}
   .teams{grid-template-columns:1fr 1fr}.mid-logo{display:none}
 }

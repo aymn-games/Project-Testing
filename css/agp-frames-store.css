@@ -171,7 +171,6 @@
 .fs-try-box .fs-x{position:absolute;top:12px;left:12px;margin:0}
 .fs-try-title{margin:0 0 6px;padding-inline-end:52px;font:800 1.35rem var(--f-display);color:#fff}
 .fs-try-sub{margin:0 0 var(--s4);color:var(--text-2);font-size:.92rem;line-height:1.7}
-.fs-try-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:var(--s4)}
 .fs-try-stage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:340px;padding:var(--s4) 8px;border-radius:20px;overflow:hidden;background:radial-gradient(80% 60% at 50% 50%,rgba(255,255,255,.05),transparent 70%),#07050d;border:1px solid rgba(255,255,255,.07)}
 .fs-try-lbl{align-self:stretch;text-align:center;color:var(--text-2);font-size:.8rem}
 .fs-try-full{width:min(520px,100%)}
@@ -220,3 +219,121 @@
 .fs-g-head h2{font:800 clamp(1.4rem,1.1rem + 1vw,2rem)/1.2 var(--f-display)}
 .fs-g-all{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:12px;cursor:pointer;font:600 .9rem var(--f-ui,var(--f-display));color:var(--text-2);background:rgba(255,255,255,.03);border:1px solid var(--line-2)}
 .fs-g-all:hover{color:var(--text)}
+
+/* الشراء المباشر: السعر فوق وزرين تحته */
+.fs-card[data-nosheet]{cursor:default}
+.fs-foot-d{flex-direction:column;align-items:stretch}
+.fs-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fs-acts .fs-soldout{grid-column:1/-1}
+.fs-acts .btn{--h:46px;min-width:0;padding:0 8px;font-size:.92rem;border-radius:12px}
+.fs-add{color:#fff;border:1px solid rgba(255,255,255,.2)}
+.fs-add.on{border-color:#7fd1ae;color:#7fd1ae}
+.fs-add:focus-visible{outline:2px solid #e8d8a6;outline-offset:3px}
+
+/* منتجات اللوحة، المفضلة، وبرنامج الاستريمرز */
+.fs-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fs-fav{width:44px;height:44px;margin-block:-8px;border:0;border-radius:50%;background:none;color:#fff;font-size:1.4rem;line-height:1;cursor:pointer}
+.fs-fav.on{color:#ff7b95}
+.fs-fav:focus-visible,.fs-filters .fs-tab:focus-visible,.fs-faq summary:focus-visible{outline:2px solid #e8d8a6;outline-offset:3px}
+.fs-media-db{display:grid;place-items:center;padding:14px}
+.fs-media-db img{width:100%;height:100%;object-fit:contain}
+.fs-noimg{color:oklch(.75 .03 300);font-size:.85rem}
+.fs-filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:var(--s4,16px)}
+.fs-cur-e{flex:none;display:flex;align-items:center;gap:10px}
+@media (max-width:640px){.fs-cur{flex-wrap:wrap}}
+.fs-empty{padding:40px 0;text-align:center;color:oklch(.82 .03 300)}
+.fs-plans .fs-card{min-height:0}
+.fs-sell{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin-top:32px;padding:24px;border:1px solid var(--line);border-radius:20px;background:rgba(255,255,255,.03)}
+.fs-sell h2,.fs-faq h2{margin:0;font-size:1.35rem}
+.fs-sell p{margin:6px 0 0;color:oklch(.82 .03 300)}
+.fs-faq{max-width:760px;margin-top:36px}
+.fs-faq details{border-top:1px solid var(--line)}
+.fs-faq summary{padding:16px 0;font-weight:700;cursor:pointer}
+.fs-faq p,.fs-faq ul{margin:0 0 14px;line-height:1.8;color:oklch(.82 .03 300)}
+.st-orders{margin-top:var(--s3)}
+
+/* زر التجربة على الإطارات والبطاقات: الصورة فوق الزر */
+.fs-media-db.has-try{aspect-ratio:8/5;padding:40px 14px 58px}
+.fs-media-db.has-try img{min-height:0}
+
+/* الباكج بطاقة عادية بالشبكة: الإطار فوق، والبطاقات تحته جنب بعض */
+.fs-bundle{gap:12px;min-height:0}
+.fs-bn-t{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.fs-bn-h .fs-ribbon{position:static}
+.fs-try-all{width:100%;min-height:44px;justify-content:center}
+.fs-pcs{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.fs-pc{min-width:0;display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:16px;background:radial-gradient(70% 70% at 50% 42%,hsl(var(--hue) 70% 50%/.16),transparent),rgba(5,4,10,.6);border:1px solid rgba(255,255,255,.08)}
+.fs-pc-frame,.fs-pc-entrance{grid-column:1/-1}
+.fs-pc-m{position:relative;flex:1;min-height:110px}
+.fs-pc-m img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.fs-pc-f{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+.fs-pc-f b{font-size:.9rem}
+
+/* علامة الصوت: من أي قطعة يطلع */
+.fs-stag{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:0 10px;border-radius:99px;font-size:.8rem;color:oklch(.78 .02 300);border:1px solid rgba(255,255,255,.12)}
+.fs-stag svg{width:15px;height:15px}
+.fs-stag.has{color:#ffe08a;background:rgba(255,200,60,.12);border-color:rgba(255,200,60,.4);font-weight:700}
+.fs-try-snd{display:flex;align-items:center;gap:7px;margin:4px 0 12px;color:#ffe08a;font-size:.95rem}
+.fs-try-snd:empty{display:none}
+.fs-try-snd svg{width:18px;height:18px;flex:none}
+.is-sounding .fs-stag.has{color:#1b1200;background:#ffd257;border-color:#ffd257}
+.fs-eq{display:inline-flex;align-items:flex-end;gap:2px;height:12px}
+.fs-eq i{width:3px;height:100%;border-radius:2px;background:currentColor;transform-origin:bottom;animation:fs-eq .7s ease-in-out infinite alternate}
+.fs-eq i:nth-child(2){animation-delay:-.35s}
+.fs-eq i:nth-child(3){animation-delay:-.55s}
+@keyframes fs-eq{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.fs-eq i{animation:none}}
+
+/* نافذة التجربة: كل القطع ببطاقة وحدة */
+.fs-try-stage{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;min-height:0;padding:var(--s4)}
+.fs-tp{min-width:0;display:flex;flex-direction:column;gap:10px}
+.fs-tp-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fs-tp-h h3{margin:0;font:700 1rem var(--f-display);color:#fff}
+.fs-tp-h .btn{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.fs-tp-h svg{width:16px;height:16px}
+.fs-tp-b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:14px 0}
+.fs-tp .fs-try-cap{margin:0}
+.fs-try-full{width:auto;display:flex;justify-content:center}
+.fs-try-ent{width:100%;border-radius:14px}
+.fs-tp-h>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.is-many{gap:12px;align-items:stretch;padding:0;background:none;border:0;overflow:visible}
+.is-many .fs-tp{padding:12px 14px;border-radius:18px;background:#07050d;border:1px solid rgba(255,255,255,.09);transition:border-color .2s,box-shadow .2s}
+.is-many .fs-tp.is-sounding{border-color:#ffd257;box-shadow:0 0 0 1px #ffd257,0 0 34px -8px rgba(255,210,87,.6)}
+.is-many .fs-tp-b{padding:4px 0}
+.is-many .fs-try-card{width:min(350px,100%)}
+.is-many .fs-try-win{width:min(185px,72%);margin:0}
+@media (min-width:760px){
+  .fs-try-box:has(.is-many){width:min(940px,100%)}
+  .is-many{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .is-many.has-win{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+  .has-win>.fs-tp:not(.fs-tp-win){grid-column:1}
+  .has-win>.fs-tp-win{grid-column:2;grid-row:1/span var(--n)}
+}
+.fs-try-full .agp-pcard-tpl-name{font-size:24px}
+/* آخر قسم لحاله بالصف: ياخذ الصف كامل */
+@media (min-width:900px){.fs-sec:last-child:nth-child(3n+1){grid-column:1/-1;min-height:0}}
+@media (max-width:899px){.fs-sec:last-child:nth-child(odd){grid-column:1/-1;min-height:0}}
+.fs-stag{white-space:nowrap}
+@media (min-width:600px) and (max-width:999px){.fs-pc{padding:8px}.fs-pc-f b{font-size:.82rem}.fs-pc .fs-stag{padding:0 7px;gap:4px;font-size:.72rem}}
+
+/* ---------- البحث عن آيدي متوفر ---------- */
+.fs-find{margin-bottom:var(--s5);padding:18px;border-radius:20px;border:1px solid var(--line);background:rgba(255,255,255,.035)}
+.fs-find>label{display:block;margin-bottom:10px;font:700 1.1rem var(--f-display)}
+.fs-find-row{display:flex;gap:10px;max-width:460px}
+.fs-find-row .btn{--h:50px;flex:none;min-width:96px;border-radius:14px}
+.fs-find-in{flex:1;min-width:0;display:flex;align-items:center;gap:6px;direction:ltr;padding:0 14px;border-radius:14px;border:1px solid var(--line-2);background:rgba(6,5,11,.7);font:700 1.2rem var(--f-num);color:var(--text-2)}
+.fs-find-in:focus-within{border-color:var(--brand-primary)}
+.fs-find-in input{flex:1;min-width:0;height:48px;padding:0;border:0;outline:0;background:none;color:var(--text);font:inherit}
+.fs-find-t{align-items:center;margin:14px 0 0}
+.fs-find-t>span{color:var(--text-2);font-size:.92rem}
+.fs-find-msg{margin-top:14px;color:var(--text)}
+.fs-find-hit{margin-top:14px;padding:14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;border-radius:16px;border:1px solid rgba(122,214,160,.4);background:rgba(122,214,160,.08)}
+.fs-find-id{display:flex;align-items:center;gap:10px;font-size:1.15rem}
+.fs-find-id b{color:#9be3b8}
+.fs-find-hit .fs-buy{--hue:298}
+.fs-find-hit p{flex-basis:100%;color:var(--text-2);font-size:.92rem}
+.fs-find-g{margin-top:14px}
+.fs-find-g small{display:block;margin-bottom:8px;color:var(--text-2);font-size:.88rem}
+.fs-find-g>div{display:flex;flex-wrap:wrap;gap:8px}
+.fs-find-g button{min-width:44px;min-height:44px;padding:0 4px;border:0;border-radius:12px;background:none;cursor:pointer;touch-action:manipulation}
+.fs-find-g button:focus-visible{outline:2px solid #e8d8a6;outline-offset:2px}

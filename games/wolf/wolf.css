@@ -90,7 +90,7 @@ button:focus-visible,input:focus-visible+i{ outline:3px solid var(--fire); outli
 
     #tiles{ grid-template-columns:repeat(var(--nm,5),1fr); gap:6px; } .tile{ min-height:7.2em; padding:6px 4px; } .tile em{ font-size:3em; } .bh span{ display:none; }
     :root{ --gh:60px; } #ghead{ grid-template-columns:auto minmax(0,1fr) auto; gap:6px; padding-inline:8px; font-size:13px; } .gh-mid{ justify-content:center; min-width:0; } .gh-mid img{ height:calc(var(--gh) - 6px); max-width:100%; object-fit:contain; } .gh-exit span,.gh-live span{ display:none; } .gh-auto{ height:36px; gap:6px; padding:0 6px; } .gh-auto-l{ display:none; } .gh-key{ padding:0 7px; height:24px; line-height:24px; } .gh-btn,.stat{ height:36px; line-height:36px; } .gh-ico{ width:36px; } .gh-exit{ padding:0 11px; } .stat{ padding:0 9px; gap:4px; } .gh-live{ padding:0 9px; height:30px; }
-    #race{ top:calc(var(--gh) + 8px); width:94vw; } [data-phase=chase] #out{ display:none; } #jump{ justify-content:flex-start; } #chat{ top:calc(var(--gh) + 12px); font-size:12px; } .big.low{ top:16vh; } .sub{ bottom:13vh; } #tap{ bottom:11vh; } #boost{ bottom:11vh; left:10px; padding:9px 14px 10px; } #boost b{ font-size:1.5em; } #boost small{ display:none; }
+    #race{ top:calc(var(--gh) + 8px); width:94vw; } [data-phase=chase] #out{ display:none; } #jump{ justify-content:flex-start; } #chat{ top:calc(var(--gh) + 12px); font-size:12px; } .big.low{ top:16vh; } .sub{ bottom:13vh; } #tap{ bottom:11vh; } #tapLive{ bottom:6px; max-width:97vw; } #tapLive .tl-h{ font-size:1.25em; } .tc{ max-width:120px; } #boost{ bottom:11vh; left:10px; padding:9px 14px 10px; } #boost b{ font-size:1.5em; } #boost small{ display:none; }
 }
 /* الجوال الضيق: أزرار الهيدر أصغر وما تنضغط على بعض (زر ملء الشاشة زاد واحد) */
 @media (max-width:480px){
@@ -98,6 +98,24 @@ button:focus-visible,input:focus-visible+i{ outline:3px solid var(--fire); outli
     .gh-btn,.stat{ height:32px; line-height:32px; } .gh-ico{ width:32px; } .gh-ico svg{ width:17px; height:17px; } .gh-exit{ padding:0 8px; } .gh-auto{ height:32px; padding:0 4px; }
     .stat small{ display:none; } .stat{ padding:0 8px; } .gh-live{ padding:0 7px; height:28px; }
 }
+/* لوحة التكبيس للبث: كرت لكل لاعب يركض بصف واحد */
+#tapLive{ position:fixed; bottom:10px; inset-inline:0; margin:auto; width:fit-content; max-width:min(96vw, calc(100vw - 360px)); z-index:8; pointer-events:none; text-align:center; }
+#tapLive[hidden]{ display:none; }
+#tapLive .tl-h{ display:inline-block; font:400 1.6em/1 Lalezar; color:#2a1204; background:var(--fire); padding:6px 18px 3px; border-radius:14px 14px 0 0; }
+#tlRow{ display:flex; flex-wrap:nowrap; justify-content:center; gap:6px; padding:7px; border-radius:18px; background:rgba(10,8,22,.78); box-shadow:0 14px 34px -14px rgba(0,0,0,.8); }
+.tc{ flex:1 1 0; min-width:0; width:150px; max-width:150px; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; column-gap:6px; padding:5px 8px 6px; border-radius:13px; background:var(--fire); color:#2a1204; border:2px solid var(--c); text-align:right; }
+.tc .av{ grid-row:1 / 3; position:relative; width:32px; height:32px; border-radius:50%; overflow:hidden; display:grid; place-items:center; background:var(--c); color:#fff; font-weight:800; font-size:.9em; }
+.tc .av img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.tc b{ font-weight:800; font-size:.85em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tc em{ font-style:normal; font-weight:900; font-size:.9em; font-variant-numeric:tabular-nums; }
+.tc .pw{ grid-column:2 / 4; height:8px; margin-top:4px; }
+.tc .pw i{ transition:transform .25s ease-out; background:hsl(var(--h,0) 85% 52%); }
+.tc.hit{ animation:hit .18s; }
+.tc.eaten{ opacity:.4; filter:grayscale(1); }
+.tc.safe{ background:#34d399; }
+#tapLive.many .tc{ max-width:104px; padding:4px 6px 5px; } #tapLive.many .tc .av{ width:24px; height:24px; } #tapLive.many .tc b{ font-size:.72em; } #tapLive.many .tc em{ font-size:.78em; }
+#tapLive.lots .tc{ grid-template-columns:auto minmax(0,1fr); } #tapLive.lots .tc b{ display:none; } /* أكثر من 16: الصورة والعدّاد بس */
+@media (prefers-reduced-motion:reduce){ .tc.hit,.tc .pw i{ animation:none; transition:none; } }
 @media (prefers-reduced-motion:reduce){ .sub .on,#tap.hit,#boost.act,.msg,.gone{ animation:none; } .big{ transition:opacity .2s; } }
 
 /* اختيار الذيب (المذيع) للون */
@@ -131,10 +149,10 @@ button:focus-visible,input:focus-visible+i{ outline:3px solid var(--fire); outli
 .lob-players{ flex:1; border-top:1px solid var(--agps-line-soft); padding:clamp(30px,4vh,42px) 0 clamp(18px,2.4vh,26px); }
 .lob-empty{ min-height:160px; display:grid; place-items:center; border-radius:20px; background:var(--agps-well-deep); border:1.5px dashed var(--agps-well-line); box-shadow:var(--agps-sh-press); color:var(--agps-muted); font-size:15px; font-weight:500; text-align:center; padding:20px; }
 .lob-card.has .lob-empty{ display:none; }
-.lob-grid{ display:grid; align-items:center; justify-content:space-evenly; gap:clamp(30px,4vh,44px) clamp(24px,2.6vw,40px); }
+.lob-grid{ display:grid; align-items:center; justify-content:space-evenly; gap:clamp(48px,6.5vh,72px) clamp(24px,2.6vw,40px); }
 .lob-cell{ min-width:0; height:100%; display:flex; align-items:center; animation:rise .4s cubic-bezier(.2,1.3,.4,1) both; }
 /* لاعب بدون إطار: كبسولة بلون اللعبة */
-.lob-plain{ width:100%; min-width:0; display:flex; align-items:center; }
+.lob-plain{ width:100%; min-width:0; display:flex; align-items:center; margin-top:calc(var(--ra, 35px) - 35px); margin-bottom:calc(var(--rowh, 70px) - var(--ra, 35px) - 35px); } /* بنفس خط أسماء الصف (alignRows) */
 .lob-pill{ flex:1; min-width:0; height:70px; box-sizing:border-box; display:flex; align-items:center; gap:13px; padding:0 18px 0 8px; border-radius:999px; background:linear-gradient(90deg,rgba(124,58,237,.34),rgba(168,85,247,.2)); border:1px solid rgba(196,181,253,.32); box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 8px 22px rgba(0,0,0,.3); }
 .lob-av{ position:relative; width:55px; height:55px; flex-shrink:0; border-radius:50%; overflow:hidden; display:grid; place-items:center; background:#3b1d78; border:2px solid rgba(255,255,255,.85); box-sizing:border-box; font-size:20px; font-weight:700; color:#fff; }
 .lob-av img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
@@ -149,38 +167,57 @@ button:focus-visible,input:focus-visible+i{ outline:3px solid var(--fire); outli
 .lob-toast{ position:fixed; top:96px; left:50%; transform:translateX(-50%); z-index:90; padding:10px 22px; border-radius:999px; background:rgba(12,11,18,.94); border:1px solid rgba(248,113,113,.4); color:#fca5a5; font:600 14px 'IBM Plex Sans Arabic'; box-shadow:0 20px 50px rgba(0,0,0,.5); animation:rise .3s ease; }
 
 /* ===== شاشة الفوز (نفس روليت الإقصاء) ===== */
-#winscr{ position:fixed; inset:0; z-index:30; display:flex; flex-direction:column; align-items:center; padding:16px; overflow-y:auto; box-sizing:border-box; background:rgba(8,4,16,.55); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); font-family:'IBM Plex Sans Arabic',sans-serif; font-size:18px; opacity:0; transition:opacity .35s ease; }
+#winscr{ position:fixed; inset:0; z-index:30; display:flex; flex-direction:column; align-items:center; padding:16px; overflow-y:auto; box-sizing:border-box; background:radial-gradient(ellipse 55% 50% at 50% 50%,rgba(91,33,182,.16),transparent 72%),radial-gradient(ellipse 120% 100% at 50% 45%,rgba(9,7,18,.5) 0%,rgba(5,4,11,.78) 60%,rgba(3,2,8,.9) 100%); backdrop-filter:blur(24px) saturate(1.15) brightness(.9); -webkit-backdrop-filter:blur(24px) saturate(1.15) brightness(.9); font-family:'IBM Plex Sans Arabic',sans-serif; font-size:18px; opacity:0; transition:opacity .35s ease; }
 #winscr[hidden]{ display:none; } #winscr.show{ opacity:1; } [data-ws="1"] #winner{ display:none !important; }
 .ws-in{ flex-shrink:0; margin:auto 0; text-align:center; width:100%; max-width:100%; display:block; }
-#wsTitle{ margin:0 0 6px; font-size:1.6em; font-weight:800; color:#fff; text-shadow:0 2px 12px rgba(0,0,0,.65); text-wrap:balance; }
-#wsCard{ flex-shrink:0; display:grid; justify-items:center; margin:40px 0 34px; }
+#wsTitle:not(.ws-title){ margin:0 0 6px; font-size:1.6em; font-weight:800; color:#fff; text-shadow:0 2px 12px rgba(0,0,0,.65); text-wrap:balance; }
+#wsCard{ flex-shrink:0; display:grid; justify-items:center; margin:clamp(18px,4vh,56px) 0 clamp(16px,3.5vh,44px); }
 .ws-owned{ flex-shrink:0; width:240px; max-width:100%; line-height:0; animation:wsPop .55s cubic-bezier(.2,1.25,.35,1) both; }
-.ws-std{ position:relative; width:200px; display:flex; flex-direction:column; align-items:center; }
-.ws-crown{ position:absolute; top:4px; left:50%; z-index:3; transform:translateX(-50%); fill:#a78bfa; stroke:#6d28d9; stroke-width:1.5; stroke-linejoin:round; filter:drop-shadow(0 3px 4px rgba(0,0,0,.35)); }
-.ws-std.pop .ws-crown{ animation:wsCrown .6s cubic-bezier(.2,1.4,.4,1) .15s both; }
-.ws-body{ position:relative; width:200px; height:300px; margin-top:36px; box-sizing:border-box; border-radius:22px; overflow:hidden; display:flex; flex-direction:column; align-items:center; padding:18px 14px 16px; background:linear-gradient(165deg,rgba(30,20,52,.74),rgba(13,10,24,.84)); border:1.5px solid #a78bfa8c; box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.04),0 0 40px #a78bfa26; }
-.ws-std.pop .ws-body{ animation:wsPop .45s cubic-bezier(.2,1,.3,1) both; }
-.ws-shine{ position:absolute; top:0; left:0; width:60%; height:100%; background:linear-gradient(75deg,transparent 40%,rgba(255,255,255,.12) 50%,transparent 60%); animation:wsShine 2.6s ease-in-out .6s infinite; pointer-events:none; }
-.ws-tag{ position:relative; font-size:15px; letter-spacing:3px; font-weight:800; color:#a78bfa; margin-bottom:12px; }
-.ws-av{ position:relative; flex-shrink:0; width:84px; height:84px; border-radius:50%; box-sizing:border-box; border:2.5px solid #a78bfa; box-shadow:0 4px 10px rgba(0,0,0,.4); background:#5b21b6; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:1.4em; overflow:hidden; }
-.ws-std.wolf .ws-av{ font-size:2.4em; background:#2a1d4a; }
-.ws-av img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
-.ws-name{ position:relative; margin-top:12px; font-size:17px; font-weight:800; color:#FBF6EC; line-height:1.2; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.ws-pts{ position:relative; margin-top:auto; width:100%; padding-top:10px; border-top:1px solid #a78bfa40; text-align:center; }
-.ws-pts b{ display:block; font-weight:800; letter-spacing:1px; color:#a78bfa; text-shadow:0 2px 6px rgba(0,0,0,.4); line-height:1.1; font-size:1.4em; } .ws-pts b.num{ font-size:2em; }
-.ws-pts small{ display:block; margin-top:4px; font-size:.7em; font-weight:500; color:rgba(167,139,250,.8); }
-#winbar{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; width:520px; max-width:100%; margin:0 auto; }
-#winbar button{ flex:1; min-width:150px; height:46px; padding:0 20px; border-radius:999px; font:700 15px 'IBM Plex Sans Arabic',sans-serif; cursor:pointer; transition:filter .2s,transform .15s; margin:0; width:auto; min-height:0; }
-#winbar button:hover{ filter:brightness(1.2); } #winbar button:active{ transform:scale(.97); }
-#winbar .wb-ghost{ border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.08); color:#f4f2f8; }
-#winbar .wb-main{ border:none; background:linear-gradient(90deg,#7c3aed,#a855f7); color:#fff; box-shadow:0 8px 22px rgba(124,58,237,.4); }
-#winbar .wb-soft{ border:1px solid rgba(167,139,250,.55); background:rgba(139,92,246,.16); color:#ddd6fe; }
+/* الفائز: «حلقة مضيئة + المركز» — صورة الفائز بالنص، حولها قوس مضيء، وتحتها شارة #1، ثم الاسم والنقاط */
+.ws-ring{position:relative;display:flex;flex-direction:column;align-items:center;--seal:clamp(170px,26vh,230px)}
+.ws-seal{position:relative;width:var(--seal);height:var(--seal);display:grid;place-items:center}
+.ws-seal::before,.ws-seal::after{content:"";position:absolute;inset:0;border-radius:50%;-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3.5px),#000 calc(100% - 2.5px));mask:radial-gradient(closest-side,transparent calc(100% - 3.5px),#000 calc(100% - 2.5px))}
+.ws-seal::before{background:rgba(221,214,254,.07)}
+.ws-seal::after{background:conic-gradient(from 0deg,rgba(167,139,250,0) 0deg,rgba(167,139,250,.45) 120deg,rgba(221,214,254,.85) 250deg,transparent 251deg);filter:drop-shadow(0 0 10px rgba(139,92,246,.3))}
+.ws-ring.pop .ws-seal::after{animation:wsArc .9s cubic-bezier(.2,.9,.3,1) .1s both}
+.ws-av{position:relative;z-index:1;width:76%;height:76%;padding:2px;box-sizing:border-box;border-radius:50%;background:rgba(167,139,250,.28);box-shadow:0 18px 50px -10px rgba(0,0,0,.6)}
+.ws-av-in{position:relative;width:100%;height:100%;box-sizing:border-box;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#2e1065;border:2px solid #0c0915;color:#ede9fe;font-weight:800;font-size:clamp(34px,5vh,48px)}
+.ws-ring.wolf .ws-av-in{font-size:clamp(56px,8vh,80px);background:#1e1535}
+.ws-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ws-ring.pop .ws-av{animation:wsPop .5s cubic-bezier(.2,1.2,.4,1) both}
+.ws-rank{position:absolute;z-index:2;bottom:6%;left:50%;transform:translateX(-50%);padding:3px 13px;border-radius:999px;font:900 15px/1.3 'Alexandria',sans-serif;color:#f5f3ff;background:linear-gradient(180deg,#7c5bd6,#5b3fb0);border:2px solid #0d0a18;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.ws-ring.pop .ws-rank{animation:wsRank .45s cubic-bezier(.2,1.4,.4,1) .45s both}
+.ws-name{display:block;margin-top:clamp(10px,1.8vh,18px);max-width:min(560px,90vw);font:900 clamp(26px,4.2vh,38px)/1.2 'Alexandria','IBM Plex Sans Arabic',sans-serif;color:#f4f2f8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws-pts{margin-top:6px;font:500 15px/1.5 'Alexandria','IBM Plex Sans Arabic',sans-serif;color:#a59bc9}
+.ws-pts b{color:#ddd6fe;font-weight:700}
+.ws-pts b:not(.num),.ws-pts b:not(.num)+.ws-dot{display:none}
+.ws-dot{margin:0 6px}
+.ws-ring.pop .ws-name,.ws-ring.pop .ws-pts{animation:wsPop .45s cubic-bezier(.2,1,.3,1) .3s both}
+@keyframes wsArc{0%{opacity:0;transform:rotate(-120deg)}100%{opacity:1;transform:none}}
+@keyframes wsRank{0%{opacity:0;transform:translateX(-50%) scale(.4)}100%{opacity:1;transform:translateX(-50%)}}
+/* بالكمبيوتر: كل محتوى شاشة الفوز ينزل تحت الهيدر، فيبقى مكان لفيديو الفوز فوق العنوان */
+@media (min-width:900px){ #winscr{padding-top:clamp(76px,9vh,150px) !important} }
+/* عنوان شاشة الفوز: MVP واسم اللعبة بصف واحد، بخط عريض (Alexandria 900) */
+.ws-title{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(0px,.4vh,6px);font-family:'Alexandria','IBM Plex Sans Arabic',sans-serif;color:#fff;text-shadow:none;text-wrap:balance}
+.ws-mvp{font-weight:900;font-size:clamp(48px,min(7.5vw,8.5vh),112px);line-height:1;letter-spacing:.08em;padding-inline-start:.08em;background:linear-gradient(180deg,#ffffff 0%,#ddd6fe 45%,#a78bfa 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 8px 30px rgba(139,92,246,.35))}
+.ws-game{order:-1;font-weight:500;font-size:clamp(16px,min(1.6vw,2.6vh),26px);line-height:1.3;color:#a59bc9}
+/* أزرار شاشة الفوز: كلها بنفس الشكل الزجاجي المحايد، واللون يطلع بس مع تمرير الماوس (أو الضغط باللمس) */
+.wb-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:12px;width:min(640px,100%);margin:clamp(20px,4vh,64px) auto 0}
+.wb-bar button{height:54px;margin:0;min-height:0;width:auto;padding:0 16px;border-radius:16px;font:600 15px 'Alexandria','IBM Plex Sans Arabic',sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;white-space:nowrap;
+  color:#e7e3ef;border:1px solid rgba(255,255,255,.16);background:linear-gradient(180deg,rgba(255,255,255,.11),rgba(255,255,255,.04));box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 12px 26px -14px rgba(0,0,0,.8);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:background .25s,border-color .25s,color .25s,box-shadow .25s,transform .15s}
+.wb-bar button svg{flex-shrink:0;opacity:.85}
+.wb-bar button:active{transform:scale(.97)}
+.wb-bar button:focus-visible{outline:2px solid #c4b5fd;outline-offset:3px}
+.wb-bar .wb-again{grid-column:1;grid-row:1} .wb-bar .wb-new{grid-column:2;grid-row:1} .wb-bar .wb-exit{grid-column:3;grid-row:1}
+.wb-bar .wb-new:hover,.wb-bar .wb-new:active{color:#fff;border-color:transparent;background:linear-gradient(90deg,#7c3aed,#a855f7);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 16px 34px -12px rgba(124,58,237,.85)}
+.wb-bar .wb-again:hover,.wb-bar .wb-again:active{color:#ede9fe;border-color:rgba(167,139,250,.6);background:rgba(139,92,246,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 14px 30px -14px rgba(139,92,246,.7)}
+.wb-bar .wb-exit:hover,.wb-bar .wb-exit:active{color:#fff;border-color:rgba(248,113,113,.6);background:rgba(220,38,38,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 14px 30px -14px rgba(220,38,38,.7)}
+@media (max-width:560px){.wb-bar{grid-template-columns:1fr 1fr;gap:10px}.wb-bar .wb-new{grid-column:1 / -1}.wb-bar .wb-again{grid-column:1;grid-row:2}.wb-bar .wb-exit{grid-column:2;grid-row:2}.wb-bar button{height:50px;font-size:14px}}
 @keyframes wsPop{ 0%{ opacity:0; transform:scale(.85) translateY(10px); } 100%{ opacity:1; transform:none; } }
-@keyframes wsCrown{ 0%{ opacity:0; transform:translateX(calc(-50% - 12px)) translateY(-14px) rotate(-6deg); } 60%{ opacity:1; } 100%{ opacity:1; transform:translateX(-50%); } }
-@keyframes wsShine{ 0%{ transform:translateX(-140%) rotate(20deg); } 100%{ transform:translateX(240%) rotate(20deg); } }
 .ws-owned > *{ flex-shrink:0; }
-@media (prefers-reduced-motion:reduce){ .ws-owned,.ws-std.pop .ws-body,.ws-std.pop .ws-crown,.ws-shine{ animation:none; } #winscr{ transition:none; } }
-@media (max-width:560px){ #winscr{ font-size:16px; } #wsCard{ margin:18px 0 16px; } #winbar button{ min-width:130px; height:42px; } }
+@media (prefers-reduced-motion:reduce){ .ws-owned,.ws-ring.pop .ws-seal::after,.ws-ring.pop .ws-av,.ws-ring.pop .ws-rank,.ws-ring.pop .ws-name,.ws-ring.pop .ws-pts{ animation:none; } #winscr{ transition:none; } }
+@media (max-width:560px){ #winscr{ font-size:16px; } #wsCard{ margin:18px 0 16px; }  }
 
 /* ===== شرح اللعبة (بعد اللوبي وقبل أول جولة) ===== */
 #howto{ position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box; overflow-y:auto; background:rgba(8,4,16,.5); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); font-family:'IBM Plex Sans Arabic',sans-serif; opacity:0; transition:opacity .35s ease; }
@@ -213,3 +250,11 @@ button:focus-visible,input:focus-visible+i{ outline:3px solid var(--fire); outli
 .pz-box p{ margin:0 0 20px; color:#c9c3dc; font-size:14px; }
 #pzGo{ font:400 1.5em/1 Lalezar; padding:14px 34px; border-radius:16px; border:0; cursor:pointer; color:#fff; background:linear-gradient(90deg,#7c3aed,#a855f7); box-shadow:0 10px 28px rgba(139,92,246,.45); }
 #pzGo:hover,#pzGo:focus-visible{ transform:translateY(-2px); outline:3px solid #fff; outline-offset:2px; }
+
+/* لوبي ثابت (نفس css/agp-screens.css ← .lob-fit): اللوبي بقد الشاشة مهما كثر اللاعبين، والبطاقات تتمرّر داخل الكرت */
+.lob-fit .agps-page{display:flex;flex-direction:column;height:calc(100dvh/var(--agp-wide-zoom,1) - var(--agps-head-h));min-height:0}
+.lob-fit .agps-body{flex:1 1 auto;min-height:0;padding-bottom:4px}
+.lob-fit .agps-grid{min-height:0;grid-template-rows:minmax(0,1fr)}
+.lob-fit .lob-card{min-height:0;overflow:hidden}
+.lob-fit .lob-players{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(167,139,250,.45) transparent;padding-inline:4px;margin-inline:-4px}
+@media (max-width:759px),(max-height:600px){.lob-fit .agps-page{height:auto;min-height:calc(100dvh - var(--agps-head-h))}.lob-fit .agps-grid{grid-template-rows:none}.lob-fit .lob-card{overflow:visible}.lob-fit .lob-players{flex:none;max-height:62dvh}}

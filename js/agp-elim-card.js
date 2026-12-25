@@ -1194,6 +1194,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
          * entirely (iOS takes over the audio session on any play() call).
          * @returns {boolean} true if a card sound was started
          */
+        /** عنصر الصوت نفسه (المتجر يعرف منه متى بدأ ومتى خلص)، أو null. */
+        soundEl: function (actor) {
+            var tpl = templateFor(actor);
+            return (tpl && tpl.sound && audioFor(tpl)) || null;
+        },
         playSound: function (actor, volume) {
             var tpl = templateFor(actor);
             var a = tpl && audioFor(tpl);

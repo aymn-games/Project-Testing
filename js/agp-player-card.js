@@ -1443,6 +1443,12 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             };
         },
 
+        /** هل صورة الإطار نفسها متحركة؟ (غير اللمعة والفراشات) */
+        isAnimated: function (imageFilename) {
+            var tpl = FRAME_TEMPLATES[imageFilename] || {};
+            return Boolean(tpl.anim || tpl.fire || /^frame-[\w-]+\.(webp|svg)$/.test(imageFilename));
+        },
+
         /** يحمّل خط الاسم مسبقاً (للمعاينة بالبروفايل). */
         loadNameFont: loadNameFont,
 

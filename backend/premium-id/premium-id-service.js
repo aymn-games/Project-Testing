@@ -224,6 +224,18 @@ function freeCounts() {
     return out;
 }
 
+/** كم رقم ينباع بالفئة: المتوفر ناقص الأكواد اللي مع ناس وما اختاروا رقمهم للحين. */
+function sellableCount(tier) {
+    var t = tierInfo(tier);
+    if (!t) return 0;
+    return freeCount(t) - db.prepare('SELECT COUNT(*) AS n FROM premium_id_codes WHERE tier = ? AND redeemed_at IS NULL AND burned_at IS NULL').get(t.tier).n;
+}
+function sellableCounts() {
+    var out = {};
+    Object.keys(TIERS).forEach(function (k) { out[k] = Math.max(0, sellableCount(k)); });
+    return out;
+}
+
 function checkCode(userId, rawCode) {
     var c = loadCode(userId, rawCode);
     if (!c.success) return c;
@@ -263,6 +275,35 @@ function checkAvailability(userId, rawCode, rawId) {
         suggestions: reason ? suggestions(c.tier, w.id, taken) : [],
         groups: reason ? suggestionGroups(c.tier, w.id, taken) : []
     };
+}
+
+/* ---------- البحث قبل الشراء (المتجر، بدون كود ولا تسجيل دخول) ---------- */
+
+var lookups = {}, lookupsSince = 0;
+var LOOKUP_WINDOW_MS = 60 * 1000, MAX_LOOKUPS = 60;
+function lookupLimited(key) {
+    if (_now() - lookupsSince > LOOKUP_WINDOW_MS) { lookups = {}; lookupsSince = _now(); }
+    lookups[key] = (lookups[key] || 0) + 1;
+    return lookups[key] > MAX_LOOKUPS;
+}
+
+/**
+ * {id}: الرقم متوفر أو لا (الفئة من عدد خاناته) مع بدائل. {tier}: أرقام مميزة متوفرة بالفئة.
+ * @returns {{success, tier?, id?, available?, groups?, error?}}
+ */
+function lookup(clientKey, input) {
+    if (lookupLimited(clientKey)) return { success: false, error: 'rate_limited' };
+    var id = toLatinDigits(input.id).trim();
+    var t = tierInfo(id ? tierOfId(id) : input.tier);
+    if (!t) return { success: false, error: /^0/.test(id) ? 'leading_zero' : 'invalid_id' };
+    var taken = takenSet(t), out = { success: true, tier: t.tier };
+    if (id) { out.id = id; out.available = !taken[id]; }
+    if (id && !out.available) out.groups = suggestionGroups(t, id, taken);
+    else if (!id) {
+        var ids = featured(t, taken, MAX_FEATURED);
+        out.groups = ids.length ? [{ key: 'special', title: 'أرقام مميزة متوفرة', ids: ids }] : [];
+    }
+    return out;
 }
 
 /**
@@ -382,9 +423,12 @@ module.exports = {
     tiersList: tiersList,
     patternScore: patternScore,
     freeCounts: freeCounts,
+    sellableCount: sellableCount,
+    sellableCounts: sellableCounts,
     normalizeCode: normalizeCode,
     checkCode: checkCode,
     checkAvailability: checkAvailability,
+    lookup: lookup,
     claim: claim,
     myCodes: myCodes,
     generateCodes: generateCodes,
@@ -395,5 +439,5 @@ module.exports = {
     reserve: reserve,
     unreserve: unreserve,
     _setClock: function (fn) { _now = fn || function () { return Date.now(); }; },
-    _resetFails: function () { fails = {}; }
+    _resetFails: function () { fails = {}; lookups = {}; }
 };

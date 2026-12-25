@@ -742,6 +742,7 @@
     function showWin(st) {
         var w = st.winner, goals = st.playerGoals || {}, info = st.playerInfo || {};
         window.AGPChallengeWin.show({
+            game: 'بلنتي · مباراة بين بثين',
             color: COLORS[w], teamName: st.teams[w].name, streamer: M.sides[w],
             scoreHtml: st.forfeit != null
                 ? 'ما بقى لاعبين بـ ' + esc(st.teams[st.forfeit].name) + ' · الجولات <b>' + st.roundsWon[w] + '</b> مقابل <b>' + st.roundsWon[1 - w] + '</b>'

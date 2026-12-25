@@ -4,7 +4,7 @@
  * makeWolf() ← { root, bones, st, play(pose, rate), update(dt), snap() } والوضعيات بـ wolf-poses.js
  */
 import * as THREE from 'three';
-import { POSES, newPose, HIPS_Y, clamp, smooth } from './wolf-poses.js';
+import { POSES, RUN, newPose, HIPS_Y, clamp, smooth } from './wolf-poses.js';
 const T = THREE, V3 = T.Vector3, { abs, min, max, sin, cos, sqrt, PI } = Math, TAU = PI * 2;
 
 // ================================================================ النحت
@@ -257,6 +257,6 @@ export function makeWolf() {
     { const g = new T.Group(), ring = new T.Mesh(new T.TorusGeometry(.19, .06, 10, 28).rotateX(PI / 2).scale(1, 1, 1.1), accM); g.add(ring); const tail = new T.Mesh(new T.BoxGeometry(.07, .2, .03), accM); tail.scale.set(1.5, 1.4, 1.5); tail.position.set(.07, -.15, .22); tail.rotation.z = .25; g.add(tail); g.position.set(0, 1.58, .05).sub(REST.Neck); bones.Neck.add(g); accs.scarf = g; }
     { const g = new T.Group(), brim = new T.Mesh(new T.CylinderGeometry(.13, .13, .018, 26), accM), top = new T.Mesh(new T.CylinderGeometry(.085, .09, .16, 24), accM), band = new T.Mesh(new T.CylinderGeometry(.0915, .0915, .035, 24), bandM); top.position.y = .088; band.position.y = .03; g.add(brim, top, band); g.scale.setScalar(1.3); g.position.set(0, 2.03, .04).sub(REST.Head); g.rotation.set(-.18, 0, .12); bones.Head.add(g); accs.hat = g; }
     for (const k in accs) { accs[k].visible = false; accs[k].traverse(o => { if (o.isMesh) o.castShadow = true; }); }
-    function setOutfit(i) { const o = OUTFITS[i % OUTFITS.length]; paintPants(G.pantsG, o); strapM.color.set(o.strap); for (const k in accs) accs[k].visible = !!o.acc && o.acc[0] === k; if (o.acc) accM.color.set(o.acc[1]); }
+    function setOutfit(i) { RUN.i = i; /* ركضته ومشيته تتغيّر مع لبسه كل جولة */ const o = OUTFITS[i % OUTFITS.length]; paintPants(G.pantsG, o); strapM.color.set(o.strap); for (const k in accs) accs[k].visible = !!o.acc && o.acc[0] === k; if (o.acc) accM.color.set(o.acc[1]); }
     return { root, bones, st, update, snap, setOutfit, light(lv) { shells.forEach((s, i) => { s.visible = !lv || (lv === 1 && i % 2 === 1); }); } /* 0 فرو كامل، 1 نص الطبقات، 2 بدون طبقات */, play(p, rate = 10) { if (st.pose !== p) { st.pose = p; st.t = 0; } st.rate = rate; } };
 }

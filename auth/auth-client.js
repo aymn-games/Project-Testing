@@ -1470,7 +1470,7 @@ function requireAdmin(redirectTo, nonAdminRedirectTo) {
 
 global.AGPAuth = {
     API_BASE: API_BASE,
-    // طلب عام لأي مسار API (يرفق Token الجلسة تلقائياً) — يستخدمه المتجر (store/store-common.js).
+    // طلب عام لأي مسار API (يرفق Token الجلسة تلقائياً) — يستخدمه المتجر (js/agp-direct-pay.js و store/store-common.js).
     request: request,
     getToken: getToken,
     getCachedUser: getCachedUser,

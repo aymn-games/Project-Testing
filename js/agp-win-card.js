@@ -715,6 +715,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         },
 
         /** Plays the card's sound now (e.g. a profile button), ignoring the repeat gap. */
+        /** عنصر الصوت نفسه (المتجر يعرف منه متى بدأ ومتى خلص)، أو null. */
+        soundEl: function (player) {
+            var tpl = templateFor(player);
+            return (tpl && tpl.sound && audioFor(tpl)) || null;
+        },
         playSound: function (player, volume) {
             var tpl = templateFor(player);
             if (!tpl || !tpl.sound) return false;

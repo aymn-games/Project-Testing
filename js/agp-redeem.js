@@ -393,6 +393,10 @@
 
   try {
     var q = new URLSearchParams(location.search).get('code');
-    if (q) { rc.value = fmtCode(q); hitType(rc.value); }
+    if (q) {
+      rc.value = fmtCode(q); hitType(rc.value);
+      // جاي من «اختر رقمك» بعد الشراء: يفتح اختيار الرقم مباشرة
+      if (signedIn() && A && /^PID-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(rc.value)) openPid(rc.value);
+    }
   } catch (e) {}
 })();

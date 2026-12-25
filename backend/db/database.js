@@ -646,7 +646,7 @@ db.exec(`
     );
     CREATE INDEX IF NOT EXISTS idx_ticket_messages_ticket ON ticket_messages(ticket_id, created_at);
 
-    -- المتجر (store.html / admin-store.html / streamer-stats.html) — راجع
+    -- المتجر (frames.html / pricing.html / admin-store.html / streamer-stats.html) — راجع
     -- backend/store/store-service.js. كل الأسعار بالريال السعودي.
     -- kind: normal = تصنيف عادي، streamers = تصنيف "إطارات الاستريمرز"
     -- (منتجاته مربوطة باستريمر)، bundles = تصنيف الباكجات.
@@ -824,6 +824,18 @@ db.exec(`
 db.prepare("INSERT OR IGNORE INTO subscription_plans (months, name, pauses, active, updated_at) VALUES (1, 'شهر', 1, 1, ?), (2, 'شهرين', 2, 1, ?)").run(Date.now(), Date.now());
 ensureColumn('store_orders', 'payment_gateway', 'TEXT');
 ensureColumn('store_orders', 'moyasar_invoice_id', 'TEXT');
+ensureColumn('store_orders', 'zero_paylink_id', 'TEXT');
+// منتج ثابت بالصفحات (دخولية/آيدي/باقة…) — مفتاحه بـ store/direct-products.js.
+ensureColumn('store_products', 'sku', 'TEXT');
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_store_products_sku ON store_products(sku) WHERE sku IS NOT NULL');
+// التسويق بالعمولة: كود خصم له اسم مسوّق ونسبة عمولة. عمولة كل طلب تنحسب وتنحفظ وقت
+// إنشائه (تغيير النسبة بعدين ما يغيّر القديم). commission_subs=0: بدون الاشتراكات.
+ensureColumn('store_coupons', 'affiliate_name', 'TEXT');
+ensureColumn('store_coupons', 'commission_pct', 'INTEGER NOT NULL DEFAULT 0');
+ensureColumn('store_coupons', 'commission_subs', 'INTEGER NOT NULL DEFAULT 1');
+ensureColumn('store_orders', 'coupon_id', 'INTEGER');
+ensureColumn('store_orders', 'commission', 'REAL NOT NULL DEFAULT 0');
+db.exec('CREATE TABLE IF NOT EXISTS store_affiliate_payouts (id INTEGER PRIMARY KEY AUTOINCREMENT, coupon_id INTEGER NOT NULL, amount REAL NOT NULL, created_at INTEGER NOT NULL)');
 // حرق كود استرداد (استرجاع مبلغ مثلاً) — burned_at ليس NULL = الكود ملغي وما يُسترد.
 ensureColumn('frame_codes', 'burned_at', 'INTEGER');
 ensureColumn('card_codes', 'burned_at', 'INTEGER');

@@ -1,0 +1,39 @@
+/* نافذة الشراء المباشر (js/agp-direct-pay.js) — ألوان css/agp-site.css */
+.dp{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:16px;background:rgba(4,3,8,.8)}
+.dp[hidden]{display:none}
+.dp-box{width:min(460px,100%);max-height:100%;overflow:auto;padding:var(--s5);border-radius:var(--r-l);background:var(--glass-opaque);border:1px solid var(--line-2);box-shadow:var(--shadow);text-align:right}
+.dp-box h2{margin:0 0 var(--s2);font:700 var(--t-h2)/1.35 var(--f-display);color:var(--text)}
+.dp-box p{margin:0;color:var(--text-2);line-height:1.8}
+.dp-box.is-ok h2{color:var(--ok)}
+.dp-box.is-err h2{color:var(--danger)}
+.dp-no{display:flex;justify-content:space-between;align-items:center;margin-top:var(--s4);padding:var(--s3) var(--s4);border:1px solid var(--line);border-radius:var(--r-s);color:var(--text-2)}
+.dp-no b{font-family:var(--f-num);color:var(--text)}
+.dp-acts{display:flex;flex-wrap:wrap;gap:var(--s3);margin-top:var(--s5)}
+.dp-acts .btn{flex:1 1 150px;justify-content:center}
+
+/* السلة */
+.dp-list{list-style:none;margin:var(--s3) 0 0;padding:0}
+.dp-list li{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) 0;border-top:1px solid var(--line);color:var(--text)}
+.dp-list li span{flex:1}
+.dp-list b{font-family:var(--f-num);white-space:nowrap}
+.dp-rm{min-height:40px;padding:0 10px;border:0;border-radius:var(--r-s);background:var(--danger-bg);color:#f4c3cc;font:700 .85rem var(--f-ui);cursor:pointer}
+.dp-fab{position:fixed;inset-block-end:calc(20px + env(safe-area-inset-bottom));left:20px;z-index:70;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 20px;border-radius:999px;border:1px solid rgba(214,196,255,.28);background:linear-gradient(180deg,#a782ec,#7448c8);color:#fff;font:700 1rem var(--f-ui);box-shadow:var(--shadow);cursor:pointer}
+.dp-fab[hidden]{display:none}
+.dp-fab b{display:grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:999px;background:#fff;color:#4a2a92;font-family:var(--f-num)}
+.dp-fab:focus-visible,.dp-rm:focus-visible{outline:2px solid #e8d8a6;outline-offset:3px}
+.pl-add{width:100%;margin-top:10px;--h:48px;border-radius:16px;border:1px solid var(--line)}
+.pl-add.on{color:#7fd1ae;border-color:#7fd1ae}
+
+/* كود الخصم وطلباتي */
+.dp-off span,.dp-off b{color:#7fd1ae}
+.dp-coupon{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
+.dp-coupon input,.dp-q{flex:1;min-width:0;height:44px;padding:0 14px;border-radius:var(--r-s);border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);font:700 16px var(--f-ui);text-align:right}
+.dp-coupon input:focus-visible,.dp-q:focus-visible{outline:2px solid #e8d8a6;outline-offset:2px}
+.dp-box .dp-cmsg{flex-basis:100%;margin:0;color:#f4c3cc;font-size:.88rem}
+.dp-box .dp-cmsg:empty{display:none}
+.dp-q{width:100%;margin-top:var(--s3)}
+.dp-orders{max-height:50vh;overflow:auto}
+.dp-orders li[hidden]{display:none}
+.dp-orders li>span{display:grid;gap:4px}
+.dp-orders small{color:var(--text-2,#b9b2cc)}
+.pl-old{margin-inline-start:10px;font-size:.5em;opacity:.65}

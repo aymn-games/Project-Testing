@@ -1,6 +1,6 @@
 /**
  * AGP STORE ADMIN — لوحة إدارة المتجر (admin-store.html، أدمن فقط):
- * الإحصائيات، المنتجات، الباكجات، التصنيفات، الاستريمرز، العروض، أكواد الخصم.
+ * الإحصائيات، الطلبات، المنتجات، الباكجات، التصنيفات، الاستريمرز، العروض، أكواد الخصم والمسوّقين.
  * كل تعديل يُرسل فوراً لـ/api/admin/store/* (الحقول تُحفظ عند change، أي
  * بعد ما يخلص الأدمن كتابة الحقل) ثم تُعاد قراءة البيانات من السيرفر.
  */
@@ -14,12 +14,13 @@ var h = S.h;
 var EMBED = new URLSearchParams(location.search).get('embed') === '1';
 if (EMBED) document.documentElement.classList.add('st-embed');
 
-var TABS = [['stats', 'الإحصائيات'], ['products', 'المنتجات'], ['bundles', 'الباكجات'], ['cats', 'التصنيفات'], ['streamers', 'الاستريمرز'], ['offers', 'العروض'], ['coupons', 'أكواد الخصم']];
+var TABS = [['stats', 'الإحصائيات'], ['orders', 'الطلبات'], ['products', 'المنتجات'], ['bundles', 'الباكجات'], ['cats', 'التصنيفات'], ['streamers', 'الاستريمرز'], ['offers', 'العروض'], ['coupons', 'أكواد الخصم والمسوّقين']];
 
 var state = {
     gate: 'loading', // loading | login | forbidden | ready | error
     data: null,
-    tab: 'stats',
+    tab: location.hash === '#orders' ? 'orders' : 'stats',
+    od: { q: '', status: 'completed', list: null, more: false, error: '' },
     period: '30',
     q: '',
     filterCat: 'all',
@@ -32,7 +33,8 @@ var state = {
     ns: { name: '', user: '' },
     newSub: {},
     of: { pid: '', pct: 10, badge: '' },
-    nc: { code: '', pct: '' },
+    nc: { code: '', pct: '', aff: '', com: '', subs: true },
+    pay: {},
     ncErr: '',
     copied: null
 };
@@ -47,7 +49,8 @@ function catById(id) { return cats().filter(function (c) { return c.id === id; }
 function streamerById(id) { return streamers().filter(function (s) { return s.id === id; })[0] || null; }
 function productById(id) { return products().filter(function (p) { return p.id === id; })[0] || null; }
 function streamersCat() { return cats().filter(function (c) { return c.kind === 'streamers'; })[0] || null; }
-function baseProducts() { return products().filter(function (p) { return !p.items && !p.hidden; }); }
+function baseProducts() { return products().filter(function (p) { return !p.items && !p.plan; }); }
+function shownProducts() { return baseProducts().filter(function (p) { return !p.hidden; }); }
 
 function load() {
     return S.api('/api/admin/store/data').then(function (r) {
@@ -251,6 +254,50 @@ function tabStats() {
             }), recent.length ? null : h('div', { 'class': 'fhint', style: 'padding:12px 0;' }, 'ما فيه طلبات بهالفترة.'))));
 }
 
+var ORDER_STATUS = { completed: ['مدفوع ومسلّم', 'st-chip-green'], pending: ['بانتظار الدفع', 'st-chip-wait'], failed: ['ما اكتمل', 'st-chip-wait'] };
+var ordersSeq = 0;
+
+/** more: يضيف الصفحة التالية بدل ما يبدأ من جديد. */
+function loadOrders(more) {
+    var od = state.od, seq = ++ordersSeq;
+    var before = more && od.list && od.list.length ? od.list[od.list.length - 1].id : '';
+    return S.api('/api/admin/store/orders?q=' + encodeURIComponent(od.q.trim()) + '&status=' + od.status + '&before=' + before).then(function (r) {
+        if (seq !== ordersSeq) return;
+        od.error = r && r.success ? '' : S.errorText(r && r.error);
+        if (r && r.success) { od.list = more ? od.list.concat(r.orders) : r.orders; od.more = r.more; }
+        renderSoon();
+    });
+}
+
+function tabOrders() {
+    var od = state.od;
+    if (!od.list && !od.error) loadOrders();
+    var search = null;
+    return h('section', { 'class': 'sec' },
+        h('div', { 'class': 'toolbar-adm' },
+            fin(od.q, 'رقم الطلب، اسم العميل، الآيدي، الإيميل أو كود الخصم', function (v) { od.q = v; clearTimeout(search); search = setTimeout(function () { loadOrders(); }, 350); }, { type: 'search', 'aria-label': 'ابحث عن طلب' }),
+            select('sel', od.status, [['completed', 'المدفوعة'], ['pending', 'بانتظار الدفع'], ['failed', 'ما اكتملت'], ['', 'كل الطلبات']], function (v) { od.status = v; od.list = null; render(); }, { 'aria-label': 'حالة الطلب' })),
+        od.error ? h('div', { 'class': 'st-error' }, od.error) : null,
+        h('div', { 'class': 'list' }, (od.list || []).map(function (o) {
+            var st = ORDER_STATUS[o.status];
+            return h('div', { 'class': 'arow' },
+                h('div', { 'class': 'arow-name', style: 'gap:6px;' },
+                    h('div', { 'class': 'st-row', style: 'gap:10px;align-items:center;' },
+                        h('b', { dir: 'ltr', 'class': 'mono' }, '#' + o.id), h('span', { 'class': st[1] }, st[0]), h('span', { 'class': 'muted' }, S.dateShort(o.createdAt, true))),
+                    h('span', { style: 'color:#fff;' }, o.items.map(function (i) { return i.name; }).join('، ')),
+                    h('span', { 'class': 'muted' }, o.user ? 'العميل: ' + o.user.username + ' · #' + o.user.customId + (o.user.tiktok ? ' · @' + o.user.tiktok : '') : 'العميل حذف حسابه', o.coupon ? ' · كود ' + o.coupon : '')),
+                S.money(S.price(o.total)),
+                o.status === 'pending' ? h('button', { type: 'button', 'class': 'btn-soft', title: 'لو العميل يقول دفع وما وصله: نسأل بوابة الدفع ونسلّم الطلب لو مدفوع', onclick: function () {
+                    act('order/verify', { id: o.id }).then(function (r) {
+                        if (r.success) S.flash(r.status === 'completed' ? 'مدفوع، وانضاف لحساب العميل' : 'ما اندفع للحين', r.status !== 'completed');
+                        loadOrders();
+                    });
+                } }, 'تحقق من الدفع') : null);
+        }), od.list && !od.list.length ? h('div', { 'class': 'empty-box', style: 'font-size:14px;' }, 'ما فيه طلبات مطابقة.') : null,
+            !od.list && !od.error ? h('div', { 'class': 'st-loading' }, 'جاري التحميل…') : null),
+        od.more ? h('button', { type: 'button', 'class': 'btn-soft', onclick: function () { loadOrders(true); } }, 'عرض المزيد') : null);
+}
+
 function tabProducts() {
     var sc = streamersCat();
     var q = state.q.trim();
@@ -318,13 +365,14 @@ function productRow(p) {
             h('span', null, 'خصم'),
             inlineInput('', off, function (v) { set({ offPct: Number(v) || 0 }); }, { type: 'number', min: '0', max: '90', placeholder: '0', inputmode: 'numeric', 'aria-label': 'نسبة الخصم' }), h('span', null, '٪')),
         inlineInput('badge-in', p.badge, function (v) { set({ badge: v }); }, { placeholder: 'شارة', 'aria-label': 'الشارة' }),
-        select('sel sel--row', p.delivery, deliveryOptions(), function (v) { set({ delivery: v }); }, { style: 'flex:0 1 190px;', title: 'وش ينضاف لمقتنيات المشتري بعد الدفع', 'aria-label': 'التسليم للبروفايل' }),
-        h('button', { type: 'button', 'class': 'btn-danger', style: 'min-height:42px;padding:0 14px;', onclick: function () { if (window.confirm('حذف «' + p.name + '»؟')) act('product/delete', { id: p.id }); } }, 'حذف'));
+        p.sku ? h('span', { 'class': 'muted', style: 'flex:0 1 190px;font-size:13px;' }, 'منتج ثابت: يتسلّم تلقائياً') : select('sel sel--row', p.delivery, deliveryOptions(), function (v) { set({ delivery: v }); }, { style: 'flex:0 1 190px;', title: 'وش ينضاف لمقتنيات المشتري بعد الدفع', 'aria-label': 'التسليم للبروفايل' }),
+        h('button', { type: 'button', 'class': 'toggle-pill' + (p.hidden ? ' off' : ''), 'aria-pressed': p.hidden ? 'false' : 'true', onclick: function () { set({ hidden: !p.hidden }); } }, p.hidden ? 'مخفي' : 'معروض'),
+        p.sku ? null : h('button', { type: 'button', 'class': 'btn-danger', style: 'min-height:42px;padding:0 14px;', onclick: function () { if (window.confirm('حذف «' + p.name + '»؟')) act('product/delete', { id: p.id }); } }, 'حذف'));
 }
 
 function tabBundles() {
     var nb = state.nb;
-    var base = baseProducts();
+    var base = shownProducts();
     var sel = nb.items;
     var sum = base.filter(function (p) { return sel.indexOf(p.id) !== -1; }).reduce(function (a, p) { return a + p.price; }, 0);
     var price = Number(nb.price);
@@ -491,6 +539,27 @@ function tabOffers() {
         })) : h('div', { 'class': 'empty-box', style: 'padding:30px 10px;font-size:14px;' }, 'ما فيه عروض فعّالة.'));
 }
 
+function affiliateUrl(c, page) { return new URL(page, location.href.split(/[?#]/)[0]).href; }
+function copy(text) { navigator.clipboard.writeText(text).then(function () { S.flash('انتسخ الرابط'); }, function () { window.prompt('انسخ الرابط:', text); }); }
+
+/** المسوّق: حسابه، رابط التسويق، صفحة أرباحه، وتسجيل اللي حوّلته له. */
+function affiliateBox(c) {
+    var a = c.affiliate;
+    var link = 'affiliate.html?c=' + c.id + '&t=' + a.token;
+    return h('div', { style: 'display:flex;flex-direction:column;gap:8px;margin-top:6px;font-size:13px;color:#c9c3dc;' },
+        h('b', { style: 'color:#fff;' }, 'المسوّق: ' + a.name + ' · عمولته ' + a.pct + '٪' + (a.subs ? '' : ' (بدون الاشتراكات)')),
+        h('span', null, 'أرباحه ' + S.price(c.earned) + ' · وصله ' + S.price(c.paid) + ' · باقي له ' + S.price(c.due) + ' ر.س'),
+        h('div', { 'class': 'st-row', style: 'gap:8px;' },
+            h('button', { type: 'button', 'class': 'btn-soft', onclick: function () { copy(affiliateUrl(c, 'frames.html?ref=' + c.code)); } }, 'نسخ رابط التسويق'),
+            h('button', { type: 'button', 'class': 'btn-soft', onclick: function () { copy(affiliateUrl(c, link)); } }, 'نسخ صفحة أرباحه')),
+        c.due > 0 ? h('div', { 'class': 'st-row', style: 'gap:8px;' },
+            fin(state.pay[c.id] == null ? c.due : state.pay[c.id], '0', function (v) { state.pay[c.id] = v; }, { type: 'number', min: '0', step: '0.01', style: 'flex:1 1 90px;width:auto;min-width:0;min-height:40px;', 'aria-label': 'المبلغ المحوّل لـ' + a.name }),
+            h('button', { type: 'button', 'class': 'btn-soft', onclick: function () {
+                var amount = Number(state.pay[c.id] == null ? c.due : state.pay[c.id]);
+                if (window.confirm('تسجّل إنك حوّلت ' + S.price(amount) + ' ر.س لـ' + a.name + '؟')) act('affiliate/payout', { id: c.id, amount: amount }).then(function (r) { if (r.success) { delete state.pay[c.id]; render(); } });
+            } }, 'سجّل تحويل')) : null);
+}
+
 function tabCoupons() {
     var nc = state.nc;
     var codeIn = fin(nc.code, 'الكود مثل SUMMER15', function (v) {
@@ -504,14 +573,21 @@ function tabCoupons() {
             h('label', { 'class': 'box-in', style: 'flex:0 0 140px;min-height:46px;border-radius:12px;padding:0 12px;' },
                 fin(nc.pct, '10', function (v) { nc.pct = v; }, { type: 'number', min: '1', max: '90', inputmode: 'numeric', 'class': '', style: 'font-size:14px;font-weight:400;', 'aria-label': 'نسبة الخصم' }),
                 h('span', { style: 'font-size:13px;' }, '٪ خصم')),
+            fin(nc.aff, 'اسم المسوّق (اختياري)', function (v) { nc.aff = v; }, { style: 'flex:1 1 180px;width:auto;', 'aria-label': 'اسم المسوّق' }),
+            h('label', { 'class': 'box-in', style: 'flex:0 0 150px;min-height:46px;border-radius:12px;padding:0 12px;' },
+                fin(nc.com, '10', function (v) { nc.com = v; }, { type: 'number', min: '1', max: '90', inputmode: 'numeric', 'class': '', style: 'font-size:14px;font-weight:400;', 'aria-label': 'نسبة عمولة المسوّق' }),
+                h('span', { style: 'font-size:13px;' }, '٪ عمولته')),
+            h('label', { style: 'display:flex;align-items:center;gap:8px;min-height:46px;font-size:13px;color:#c9c3dc;' },
+                h('input', { type: 'checkbox', checked: nc.subs ? 'checked' : null, onchange: function (e) { nc.subs = e.target.checked; } }), 'العمولة تشمل الاشتراكات'),
             h('button', { type: 'button', 'class': 'btn-add', onclick: function () {
                 var code = nc.code.trim();
                 var p = Number(nc.pct);
                 if (!code) { state.ncErr = 'اكتب الكود'; render(); return; }
                 if (!(p >= 1 && p <= 90)) { state.ncErr = 'النسبة من 1 إلى 90'; render(); return; }
                 if (D().coupons.some(function (c) { return c.code.toLowerCase() === code.toLowerCase(); })) { state.ncErr = 'الكود موجود'; render(); return; }
-                act('coupon/create', { code: code, pct: p }).then(function (r) {
-                    if (r.success) { state.nc = { code: '', pct: '' }; state.ncErr = ''; }
+                if (nc.aff.trim() && !(Number(nc.com) >= 1 && Number(nc.com) <= 90)) { state.ncErr = S.errorText('invalid_commission'); render(); return; }
+                act('coupon/create', { code: code, pct: p, affiliateName: nc.aff, commissionPct: Number(nc.com), commissionSubs: nc.subs }).then(function (r) {
+                    if (r.success) { state.nc = { code: '', pct: '', aff: '', com: '', subs: true }; state.ncErr = ''; }
                     else state.ncErr = S.errorText(r.error);
                     render();
                 });
@@ -519,9 +595,10 @@ function tabCoupons() {
             state.ncErr ? h('span', { 'class': 'ferr', style: 'align-self:center;' }, state.ncErr) : null),
         h('div', { 'class': 'cards cards--coupons' }, D().coupons.map(function (c) {
             return h('div', { 'class': 'coupon-card' + (c.active ? '' : ' off') },
-                h('div', { style: 'flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;' },
+                h('div', { style: (c.affiliate ? 'flex:1 1 100%;' : 'flex:1;') + 'min-width:0;display:flex;flex-direction:column;gap:4px;' },
                     h('span', { 'class': 'code', dir: 'ltr' }, c.code),
-                    h('span', { style: 'font-size:13px;color:#a29cb6;' }, 'خصم ' + c.pct + '٪ على الطلب')),
+                    h('span', { style: 'font-size:13px;color:#a29cb6;' }, 'خصم ' + c.pct + '٪ · ' + c.uses + ' طلب · مبيعات ' + S.price(c.sales) + ' ر.س'),
+                    c.affiliate ? affiliateBox(c) : null),
                 h('button', { type: 'button', 'class': 'toggle-pill' + (c.active ? '' : ' off'), 'aria-pressed': c.active ? 'true' : 'false', onclick: function () { act('coupon/toggle', { id: c.id }); } }, c.active ? 'فعّال' : 'موقوف'),
                 h('button', { type: 'button', 'class': 'btn-danger', style: 'min-height:36px;', onclick: function () { if (window.confirm('حذف الكود ' + c.code + '؟')) act('coupon/delete', { id: c.id }); } }, 'حذف'));
         })));
@@ -534,10 +611,11 @@ function renderSoon() {
     clearTimeout(renderTimer);
     renderTimer = setTimeout(function () {
         var active = document.activeElement;
-        var isSearch = active && active.getAttribute('aria-label') === 'ابحث عن منتج';
+        var label = active && active.getAttribute('aria-label');
+        var isSearch = label === 'ابحث عن منتج' || label === 'ابحث عن طلب';
         render();
         if (isSearch) {
-            var again = document.querySelector('[aria-label="ابحث عن منتج"]');
+            var again = document.querySelector('[aria-label="' + label + '"]');
             if (again) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
         }
     }, 200);
@@ -573,6 +651,7 @@ function renderInto(root) {
 
     var counts = {
         stats: D().orders.length,
+        orders: D().orders.length,
         products: baseProducts().length,
         bundles: products().filter(function (p) { return p.items; }).length,
         cats: cats().length,
@@ -580,7 +659,7 @@ function renderInto(root) {
         offers: baseProducts().filter(function (p) { return p.oldPrice; }).length,
         coupons: D().coupons.length
     };
-    var body = { stats: tabStats, products: tabProducts, bundles: tabBundles, cats: tabCats, streamers: tabStreamers, offers: tabOffers, coupons: tabCoupons }[state.tab]();
+    var body = { stats: tabStats, orders: tabOrders, products: tabProducts, bundles: tabBundles, cats: tabCats, streamers: tabStreamers, offers: tabOffers, coupons: tabCoupons }[state.tab]();
 
     root.replaceChildren(
         h('header', { 'class': 'adm-head' },
@@ -589,7 +668,7 @@ function renderInto(root) {
                 h('h1', null, 'إدارة المتجر'),
                 h('p', null, 'كل تعديل يُحفظ تلقائياً ويظهر في المتجر مباشرة.')),
             h('div', { 'class': 'st-row', style: 'gap:8px;' },
-                h('a', { 'class': 'btn btn-primary', href: 'store.html', target: EMBED ? '_blank' : null, rel: EMBED ? 'noopener' : null }, h('span', null, 'عرض المتجر'), h('span', null, '←')))),
+                h('a', { 'class': 'btn btn-primary', href: 'frames.html', target: EMBED ? '_blank' : null, rel: EMBED ? 'noopener' : null }, h('span', null, 'عرض المتجر'), h('span', null, '←')))),
         h('nav', { 'class': 'adm-nav', role: 'tablist' }, TABS.map(function (t) {
             var on = state.tab === t[0];
             return h('button', { type: 'button', role: 'tab', 'aria-selected': on ? 'true' : 'false', 'class': 'adm-tab' + (on ? ' on' : ''), onclick: function () { state.tab = t[0]; render(); } },
