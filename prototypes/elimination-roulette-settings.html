@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>نموذج — إعدادات روليت الإقصاء</title>
+<!-- نموذج تجريبي فقط: ما هو مربوط بالبث ولا يحفظ شي. الصفحة الحقيقية: games/elimination-roulette/index.html -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="../assets/tiktok-gifts/tiktok-gifts.js"></script>
+<style>
+:root{
+  --bg:#07060b;
+  --surface:rgba(20,18,29,.78);
+  --surface-2:rgba(255,255,255,.04);
+  --line:rgba(255,255,255,.08);
+  --line-strong:rgba(255,255,255,.14);
+  --text:#f4f2f8;
+  --text-2:#e7e3ef;
+  --muted:#a29cb2;           /* 6.9:1 على الخلفية */
+  --accent:#a78bfa;
+  --accent-strong:#7c3aed;
+  --accent-ink:#ddd6fe;
+  --danger:#fca5a5;
+  --ok:#34d399;
+  --info:#60a5fa;
+
+  /* مقاسات مرنة — تكبر وتصغر مع الشاشة بدون قفزات */
+  --gap:clamp(12px, 1.6vw, 20px);
+  --pad-card:clamp(16px, 2.2vw, 26px);
+  --fs-title:clamp(26px, 4.4vw, 48px);
+  --fs-section:clamp(16px, 1.3vw, 18px);
+  --fs-label:clamp(15px, 1.15vw, 16px);
+  --fs-hint:clamp(13px, 1vw, 14px);
+  --ctl:40px;                /* ارتفاع عناصر التحكم مع الماوس */
+  --header-h:clamp(56px, 7vh, 76px);
+  --radius-card:22px;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+/* اللمس (جوال/ايباد): أهداف لمس 44px على الأقل */
+@media (pointer:coarse){ :root{ --ctl:44px; } }
+/* شاشات قصيرة (جوال بالعرض): هيدر أصغر */
+@media (max-height:520px){ :root{ --header-h:52px; --fs-title:24px; } }
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;color-scheme:dark}
+body{
+  margin:0;min-height:100dvh;background:var(--bg);color:var(--text);
+  font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;line-height:1.5;
+  background-image:
+    radial-gradient(60vmax 40vmax at 85% -10%, rgba(124,58,237,.16), transparent 60%),
+    radial-gradient(50vmax 35vmax at 0% 110%, rgba(167,139,250,.08), transparent 60%);
+  background-attachment:fixed;
+}
+::selection{background:rgba(167,139,250,.35);color:#fff}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:999px}
+html{scrollbar-color:rgba(167,139,250,.35) transparent;scrollbar-width:thin}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:rgba(167,139,250,.3);border-radius:10px;border:3px solid var(--bg)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ───────── الهيدر ───────── */
+.top{
+  position:sticky;top:0;z-index:40;height:calc(var(--header-h) + env(safe-area-inset-top));
+  padding:env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;
+  background:rgba(9,8,14,.8);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.top .logo{height:calc(var(--header-h) - 18px);max-width:40vw;object-fit:contain;justify-self:center}
+.btn-ghost{
+  justify-self:start;height:var(--ctl);padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;gap:8px;
+  border:1px solid rgba(248,113,113,.28);background:var(--surface-2);color:var(--danger);font-weight:600;font-size:14px;white-space:nowrap;
+  transition:background .2s, border-color .2s;
+}
+@media (hover:hover){.btn-ghost:hover{background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.45)}}
+.btn-ghost svg{width:18px;height:18px;flex-shrink:0}
+@media (max-width:380px){ .btn-ghost .txt{display:none} .btn-ghost{width:var(--ctl);padding:0;justify-content:center} }
+
+/* ───────── الصفحة ───────── */
+.page{
+  width:100%;max-width:1120px;margin-inline:auto;
+  padding:0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+}
+.intro{
+  display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;
+  padding:clamp(20px, 4vh, 40px) 0 clamp(16px, 3vh, 28px);
+}
+.intro h1{margin:0;font-size:var(--fs-title);font-weight:700;line-height:1.15;letter-spacing:-.01em;text-wrap:balance}
+.status{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.chip{
+  height:32px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:8px;
+  font-size:13px;font-weight:600;border:1px solid;
+}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+.chip.live{color:var(--ok);background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.3)}
+.chip.live .dot{animation:pulse 2s var(--ease) infinite}
+.chip.off{color:var(--danger);background:rgba(248,113,113,.08);border-color:rgba(248,113,113,.3)}
+.chip-link{color:#fff;background:var(--accent-strong);border-color:transparent;text-decoration:none}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* الشبكة: عمود واحد بالجوال، عمودين من ~760px، والقسم الكامل يمتد بالعرض */
+.grid{display:grid;grid-template-columns:1fr;gap:var(--gap);align-items:start}
+@media (min-width:760px){ .grid{grid-template-columns:1fr 1fr} .card.full{grid-column:1 / -1} }
+/* جوال بالعرض: عمودين حتى لو العرض صغير، عشان ما يصير تمرير طويل */
+@media (max-height:520px) and (min-width:560px){ .grid{grid-template-columns:1fr 1fr} .card.full{grid-column:1 / -1} }
+
+.card{
+  container-type:inline-size;
+  padding:calc(var(--pad-card) - 6px) var(--pad-card) calc(var(--pad-card) - 10px);
+  border-radius:var(--radius-card);background:var(--surface);border:1px solid var(--line);
+  box-shadow:0 18px 50px -20px rgba(0,0,0,.6);
+}
+.card h2{margin:0 0 4px;padding:6px 0 12px;font-size:var(--fs-section);font-weight:700;color:var(--text);border-bottom:1px solid var(--line)}
+
+/* ───────── صف الإعداد: العنوان يمين، التحكم يسار ───────── */
+.row{
+  display:flex;justify-content:space-between;align-items:center;gap:12px 16px;
+  min-height:60px;padding:10px 0;
+}
+.row + .row,.row.sep{border-top:1px solid rgba(255,255,255,.05)}
+.label{display:flex;align-items:flex-start;gap:10px;min-width:0;text-align:right;flex:1 1 auto}
+.label .tag{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:9px}
+.label-text{display:flex;flex-direction:column;gap:3px;min-width:0}
+.label-text .name{font-size:var(--fs-label);font-weight:600;color:var(--text-2)}
+.label-text .hint{font-size:var(--fs-hint);color:var(--muted);line-height:1.6;text-wrap:pretty;max-width:52ch}
+.ctl{flex:0 0 auto}
+/* لما يضيق الكرت: التحكم ينزل تحت العنوان ويأخذ العرض كامل — ما فيه نص مقصوص ولا أزرار متلاصقة */
+@container (max-width:340px){
+  .row.stack{flex-direction:column;align-items:stretch}
+  .row.stack .ctl{width:100%}
+  .row.stack .seg{display:flex}
+  .row.stack .seg button{flex:1}
+  .row.stack .field{width:100%}
+}
+
+/* خانة النص */
+.field{position:relative;width:min(220px, 46cqi)}
+.field input{
+  width:100%;height:var(--ctl);border-radius:999px;border:1px solid var(--line);background:var(--surface-2);
+  padding:0 16px;text-align:center;font-weight:600;font-size:16px;transition:border-color .2s, background .2s;
+}
+.field input::placeholder{color:#938da3}
+.field input:focus{outline:none;border-color:rgba(167,139,250,.6);background:rgba(167,139,250,.06)}
+.field.invalid input{border-color:rgba(248,113,113,.7);background:rgba(248,113,113,.06)}
+.err{display:none;margin-top:6px;font-size:13px;color:var(--danger);text-align:center}
+.field.invalid .err{display:block}
+
+/* عدّاد − رقم + */
+.stepper{display:inline-flex;align-items:center;padding:3px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line)}
+.stepper button{width:var(--ctl);height:calc(var(--ctl) - 6px);border:none;border-radius:999px;background:transparent;color:var(--muted);display:grid;place-items:center;transition:background .2s,color .2s}
+.stepper button svg{width:18px;height:18px}
+@media (hover:hover){.stepper button:not(:disabled):hover{background:rgba(255,255,255,.08);color:#fff}}
+.stepper button:active:not(:disabled){transform:scale(.92)}
+.stepper button:disabled{opacity:.35;cursor:not-allowed}
+.stepper input{width:3.4ch;min-width:48px;height:calc(var(--ctl) - 6px);border:none;background:transparent;text-align:center;font-weight:700;font-size:17px;color:var(--accent-ink);font-variant-numeric:tabular-nums}
+.stepper input:focus{outline:none}
+.stepper:focus-within{border-color:rgba(167,139,250,.5)}
+
+/* أزرار الاختيار (كبسولة) */
+.seg{display:inline-flex;gap:3px;padding:3px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line)}
+.seg button{
+  min-height:calc(var(--ctl) - 6px);padding:0 16px;border:none;border-radius:999px;background:transparent;
+  color:var(--muted);font-weight:600;font-size:14px;white-space:nowrap;transition:background .25s var(--ease), color .25s;
+}
+@media (hover:hover){.seg button:not([aria-checked="true"]):hover{color:var(--text)}}
+.seg button[aria-checked="true"]{background:var(--accent-strong);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.seg .num{font-variant-numeric:tabular-nums}
+
+/* مفتاح التشغيل */
+.switch{width:54px;height:32px;border:none;border-radius:999px;padding:3px;background:rgba(255,255,255,.12);display:flex;transition:background .25s}
+.switch::after{content:"";width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:transform .3s var(--ease)}
+.switch[aria-checked="true"]{background:var(--accent-strong)}
+.switch[aria-checked="true"]::after{transform:translateX(-22px)} /* RTL: المفعّل يروح يسار */
+@media (pointer:coarse){.switch{width:58px;height:34px}.switch::after{width:28px;height:28px}.switch[aria-checked="true"]::after{transform:translateX(-24px)}}
+
+/* اختيار الدعم */
+.support{display:none;gap:14px;align-items:center;padding:4px 0 14px}
+.support.show{display:flex}
+.gift-box{
+  flex-shrink:0;width:clamp(84px, 22cqi, 104px);aspect-ratio:1;border-radius:18px;border:1.5px dashed rgba(167,139,250,.45);
+  background:rgba(167,139,250,.06);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px;
+  transition:transform .2s var(--ease), border-color .2s;
+}
+.gift-box.chosen{border-style:solid;border-color:rgba(167,139,250,.7)}
+.gift-box img{width:52%;aspect-ratio:1;object-fit:contain}
+.gift-box .plus{width:30px;height:30px;color:var(--accent)}
+.gift-box .gname{max-width:100%;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (hover:hover){.gift-box:hover{transform:translateY(-2px)}}
+.support-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+.support-info .name{font-weight:700;font-size:var(--fs-label)}
+.support-info .sub{font-size:var(--fs-hint);color:var(--muted)}
+.support-count{display:none;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.support.has .support-count{display:flex}
+.support-count span{font-size:14px;font-weight:600;color:var(--text-2)}
+
+/* ───────── زر البدء: ثابت تحت ───────── */
+.actions{
+  position:sticky;bottom:0;z-index:30;margin-top:var(--gap);
+  padding:14px 0 max(16px, env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  background:linear-gradient(to top, var(--bg) 55%, rgba(7,6,11,0));
+}
+.start{
+  width:min(100%, 420px);height:clamp(52px, 7vh, 60px);border:none;border-radius:999px;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  background:var(--accent-strong);color:#fff;font-weight:700;font-size:clamp(17px, 1.6vw, 19px);
+  box-shadow:0 12px 28px -10px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.2);
+  transition:transform .2s var(--ease), background .2s;
+}
+@media (hover:hover){.start:hover{background:#6d28d9}}
+.start:active{transform:scale(.98)}
+.start svg{width:20px;height:20px}
+.start-note{margin:0;font-size:13px;color:var(--muted);text-align:center}
+@media (max-height:520px){ .actions{padding-top:8px} .start{height:48px} }
+
+/* ───────── نافذة اختيار الدعم: Bottom sheet بالجوال، نافذة بالوسط بالشاشات الكبيرة ───────── */
+dialog.sheet{
+  padding:0;border:1px solid rgba(167,139,250,.3);background:rgba(13,12,19,.98);color:var(--text);
+  width:min(860px, calc(100vw - 32px));max-height:min(80dvh, 720px);border-radius:24px;
+  box-shadow:0 30px 90px rgba(0,0,0,.6);overflow:hidden;
+}
+dialog.sheet[open]{display:flex;flex-direction:column;animation:popIn .35s var(--ease)}
+dialog.sheet::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(8px)}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 20px 12px}
+.sheet-head h3{margin:0;font-size:19px}
+.icon-btn{width:var(--ctl);height:var(--ctl);border-radius:999px;border:1px solid var(--line-strong);background:var(--surface-2);display:grid;place-items:center}
+.icon-btn svg{width:18px;height:18px}
+.gift-grid{
+  overflow-y:auto;overscroll-behavior:contain;padding:4px 20px 20px;
+  display:grid;grid-template-columns:repeat(auto-fill, minmax(96px, 1fr));gap:10px;
+}
+.gift{
+  display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;min-width:0;
+  border-radius:14px;border:1.5px solid var(--line);background:var(--surface-2);transition:border-color .2s, background .2s;
+}
+@media (hover:hover){.gift:hover{background:rgba(167,139,250,.1)}}
+.gift[aria-pressed="true"]{border-color:var(--accent);background:rgba(167,139,250,.14)}
+.gift img{width:44px;height:44px;object-fit:contain}
+.gift .gname{max-width:100%;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gift .coins{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+@media (max-width:640px){
+  dialog.sheet{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:24px 24px 0 0;border-bottom:none;max-height:78dvh;padding-bottom:env(safe-area-inset-bottom)}
+  dialog.sheet[open]{animation:sheetUp .4s var(--ease)}
+  .sheet-head::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:4px;background:var(--line-strong)}
+  .gift-grid{grid-template-columns:repeat(auto-fill, minmax(84px, 1fr))}
+}
+@keyframes popIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
+
+/* تنبيه */
+.toast{
+  position:fixed;left:50%;top:calc(var(--header-h) + env(safe-area-inset-top) + 12px);z-index:60;transform:translate(-50%,-8px);
+  max-width:calc(100vw - 32px);padding:10px 20px;border-radius:999px;background:rgba(13,12,19,.96);
+  border:1px solid rgba(248,113,113,.4);color:var(--danger);font-weight:600;font-size:14px;text-align:center;
+  opacity:0;pointer-events:none;transition:opacity .25s, transform .3s var(--ease);
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;animation-iteration-count:1!important}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <button class="btn-ghost" type="button" aria-label="خروج إلى مكتبة الألعاب">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7" transform="matrix(-1 0 0 1 24 0)"/><line x1="15" y1="12" x2="3" y2="12" transform="matrix(-1 0 0 1 24 0)"/></svg>
+    <span class="txt">خروج</span>
+  </button>
+  <img class="logo" src="../logo.png" alt="ألعاب أيمن">
+  <span></span>
+</header>
+
+<main class="page">
+  <div class="intro">
+    <h1>روليت الإقصاء</h1>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="s-entry">
+      <h2 id="s-entry">الدخول</h2>
+      <div class="rows">
+        <div class="row stack">
+          <div class="label"><div class="label-text"><label class="name" for="keyword">كلمة الدخول</label><span class="hint">يكتبها المشاهد بالتعليقات عشان يدخل</span></div></div>
+          <div class="ctl field" id="kwField">
+            <input id="keyword" type="text" placeholder="مثلاً: دخول" autocomplete="off" enterkeyhint="done" aria-describedby="kwErr">
+            <div class="err" id="kwErr" role="alert">اكتب كلمة الدخول</div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="label"><div class="label-text"><span class="name" id="l-max">الحد الأقصى للاعبين</span><span class="hint">من 2 إلى 200</span></div></div>
+          <div class="ctl stepper" role="group" aria-labelledby="l-max">
+            <button type="button" data-step="-1" aria-label="إنقاص"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+            <input id="maxPlayers" type="text" inputmode="numeric" value="100" aria-labelledby="l-max">
+            <button type="button" data-step="1" aria-label="زيادة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+          </div>
+        </div>
+        <div class="row stack">
+          <div class="label"><div class="label-text"><span class="name" id="l-who">المسموح لهم</span></div></div>
+          <div class="ctl seg" role="radiogroup" aria-labelledby="l-who" data-key="who">
+            <button type="button" role="radio" aria-checked="false">المتابعين فقط</button>
+            <button type="button" role="radio" aria-checked="true">الجميع</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="s-match">
+      <h2 id="s-match">المباراة</h2>
+      <div class="rows">
+        <div class="row stack">
+          <div class="label"><div class="label-text"><span class="name" id="l-mode">شكل العجلة</span></div></div>
+          <div class="ctl seg" role="radiogroup" aria-labelledby="l-mode" data-key="mode">
+            <button type="button" role="radio" aria-checked="true">روليت</button>
+            <button type="button" role="radio" aria-checked="false">سكرول</button>
+          </div>
+        </div>
+        <div class="row stack">
+          <div class="label"><div class="label-text"><span class="name" id="l-sec">وقت الإقصاء</span><span class="hint">بالثواني</span></div></div>
+          <div class="ctl seg" role="radiogroup" aria-labelledby="l-sec" data-key="elimSec">
+            <button type="button" role="radio" aria-checked="false"><span class="num">20</span></button>
+            <button type="button" role="radio" aria-checked="true"><span class="num">25</span></button>
+            <button type="button" role="radio" aria-checked="false"><span class="num">35</span></button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="label"><div class="label-text"><span class="name" id="l-sound">الأصوات</span></div></div>
+          <button class="ctl switch" type="button" role="switch" aria-checked="true" aria-labelledby="l-sound"></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card full" aria-labelledby="s-back">
+      <h2 id="s-back">الرجوع للعبة</h2>
+      <div class="rows">
+        <div>
+          <div class="row">
+            <div class="label"><span class="tag" style="background:var(--ok)"></span><div class="label-text"><span class="name" id="l-sup">الرجوع عن طريق الدعم</span><span class="hint">اللاعب المُقصى يرجع للعبة إذا أرسل الدعم المحدد</span></div></div>
+            <button class="ctl switch" id="supOn" type="button" role="switch" aria-checked="false" aria-labelledby="l-sup" aria-controls="support"></button>
+          </div>
+          <div class="support" id="support">
+            <button class="gift-box" id="giftBox" type="button" aria-haspopup="dialog" aria-label="اختيار نوع الدعم">
+              <svg class="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              <span class="gname">اختر الدعم</span>
+            </button>
+            <div class="support-info">
+              <div><div class="name" id="supTitle">ما اخترت نوع الدعم</div><div class="sub" id="supSub">اضغط المربع واختر الهدية</div></div>
+              <div class="support-count">
+                <span id="l-supc">عدد مرات الرجوع لكل لاعب</span>
+                <div class="stepper" role="group" aria-labelledby="l-supc">
+                  <button type="button" data-step="-1" aria-label="إنقاص"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+                  <input id="supCount" type="text" inputmode="numeric" value="1" aria-labelledby="l-supc">
+                  <button type="button" data-step="1" aria-label="زيادة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row sep">
+          <div class="label"><span class="tag" style="background:var(--info)"></span><div class="label-text"><span class="name" id="l-fr">إرجاع صديق عند تكرار الاختيار</span><span class="hint">إذا توقفت العجلة على نفس اللاعب في دورتين متتاليتين، يختار لاعب مُقصى ليرجعه للعبة. وإذا ما فيه لاعب مُقصى، يختار لاعب ليقصيه</span></div></div>
+          <button class="ctl switch" type="button" role="switch" aria-checked="false" aria-labelledby="l-fr"></button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="actions">
+    <button class="start" id="start" type="button">
+      ابدأ — افتح اللوبي
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <p class="start-note" id="startNote" hidden></p>
+  </div>
+</main>
+
+<dialog class="sheet" id="sheet" aria-labelledby="sheetTitle">
+  <div class="sheet-head">
+    <h3 id="sheetTitle">اختر نوع الدعم</h3>
+    <button class="icon-btn" type="button" id="sheetClose" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  </div>
+  <div class="gift-grid" id="giftGrid"></div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(s){ return document.querySelector(s); };
+  // للنموذج فقط: ?live=0 يعرض حالة "غير متصل بالبث"
+  var live = new URLSearchParams(location.search).get('live') !== '0';
+
+  // حالة البث
+  $('#status').innerHTML = live
+    ? '<span class="chip live"><span class="dot"></span>متصل بالبث</span>'
+    : '<span class="chip off"><span class="dot"></span>غير متصل بالبث</span><a class="chip chip-link" href="#">ابدأ البث ونتصل تلقائياً</a>';
+  if (!live){ var n=$('#startNote'); n.hidden=false; n.textContent='ابدأ البث على حسابك المربوط أولاً — نتصل تلقائياً'; }
+
+  // أزرار الاختيار
+  document.querySelectorAll('.seg').forEach(function(g){
+    var btns = g.querySelectorAll('button');
+    btns.forEach(function(b){ b.addEventListener('click', function(){ btns.forEach(function(x){ x.setAttribute('aria-checked', x===b?'true':'false'); }); }); });
+  });
+
+  // مفاتيح التشغيل
+  document.querySelectorAll('.switch').forEach(function(s){
+    s.addEventListener('click', function(){ s.setAttribute('aria-checked', s.getAttribute('aria-checked')==='true'?'false':'true'); s.dispatchEvent(new Event('change')); });
+  });
+  $('#supOn').addEventListener('change', function(){ $('#support').classList.toggle('show', this.getAttribute('aria-checked')==='true'); });
+
+  // العدّادات
+  function bindStepper(input, min, max){
+    var wrap = input.parentNode, up = wrap.querySelector('[data-step="1"]'), down = wrap.querySelector('[data-step="-1"]');
+    function set(v){ v = Math.max(min, Math.min(max, parseInt(String(v).replace(/[٠-٩]/g,function(d){return d.charCodeAt(0)-1632;}),10) || min)); input.value=v; up.disabled = v>=max; down.disabled = v<=min; }
+    up.addEventListener('click', function(){ set(+input.value+1); });
+    down.addEventListener('click', function(){ set(+input.value-1); });
+    input.addEventListener('change', function(){ set(input.value); });
+    set(input.value);
+  }
+  bindStepper($('#maxPlayers'), 2, 200);
+  bindStepper($('#supCount'), 1, 10);
+
+  // الدعم
+  var gifts = ((window.AymanGamesPlatform||{}).tiktokGifts||{}).list || [];
+  var G = window.AymanGamesPlatform.tiktokGifts, chosen = null;
+  var grid = $('#giftGrid'), sheet = $('#sheet');
+  grid.innerHTML = gifts.map(function(g,i){
+    return '<button class="gift" type="button" aria-pressed="false" data-i="'+i+'"><img src="'+G.iconUrl(g)+'" alt="" loading="lazy"><span class="gname">'+g.label+'</span><span class="coins">'+g.coins+' كوينز</span></button>';
+  }).join('');
+  grid.addEventListener('click', function(e){
+    var b = e.target.closest('.gift'); if(!b) return;
+    chosen = gifts[+b.dataset.i];
+    grid.querySelectorAll('.gift').forEach(function(x){ x.setAttribute('aria-pressed', x===b?'true':'false'); });
+    var box = $('#giftBox');
+    box.classList.add('chosen');
+    box.innerHTML = '<img src="'+G.iconUrl(chosen)+'" alt=""><span class="gname">'+chosen.label+'</span>';
+    box.setAttribute('aria-label','نوع الدعم: '+chosen.label+' — تغيير');
+    $('#supTitle').textContent = chosen.label;
+    $('#supSub').textContent = chosen.coins+' كوينز · اضغط المربع للتغيير';
+    $('#support').classList.add('has');
+    sheet.close();
+  });
+  $('#giftBox').addEventListener('click', function(){ sheet.showModal(); });
+  $('#sheetClose').addEventListener('click', function(){ sheet.close(); });
+  sheet.addEventListener('click', function(e){ if(e.target===sheet) sheet.close(); });
+
+  // التنبيه
+  var tt;
+  function toast(msg){ var t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove('show'); }, 2600); }
+
+  // كلمة الدخول: الخطأ يطلع تحت الخانة نفسها، ويختفي أول ما يكتب
+  $('#keyword').addEventListener('input', function(){ $('#kwField').classList.remove('invalid'); });
+
+  // البدء
+  $('#start').addEventListener('click', function(){
+    if (!live) return toast('ابدأ البث أولاً — نتصل تلقائياً');
+    if (!$('#keyword').value.trim()){
+      $('#kwField').classList.add('invalid');
+      $('#keyword').focus({preventScroll:true});
+      $('#keyword').scrollIntoView({block:'center', behavior:'smooth'});
+      return;
+    }
+    if ($('#supOn').getAttribute('aria-checked')==='true' && !chosen){ toast('اختر نوع الدعم أو أوقف الرجوع عن طريق الدعم'); $('#giftBox').focus(); return; }
+    toast('نموذج فقط — بالصفحة الحقيقية هنا يفتح اللوبي');
+  });
+})();
+</script>
+</body>
+</html>
