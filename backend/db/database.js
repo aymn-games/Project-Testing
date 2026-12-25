@@ -836,6 +836,8 @@ ensureColumn('user_characters', 'look', 'TEXT');
 ensureColumn('user_frames', 'name_font', 'TEXT');
 ensureColumn('user_frames', 'name_color', 'TEXT');
 ensureColumn('user_frames', 'name_size', 'INTEGER');
+// شكل الاسم (حدود/توهج/بارز/مائل) — للإطارات اللي بـNAME_SHAPE_FRAME_FILES. NULL = عادي.
+ensureColumn('user_frames', 'name_shape', 'TEXT');
 ensureColumn('users', 'tiktok_username', 'TEXT');
 ensureColumn('users', 'tiktok_verified', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('users', 'tiktok_verification_code', 'TEXT');

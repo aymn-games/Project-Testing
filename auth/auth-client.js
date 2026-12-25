@@ -871,13 +871,13 @@ function equipFrame(frameType, frameRef) {
 }
 
 /** Owner saves the custom name on a frame that allows it (frame.nameCustomizable).
- * style: {text, font, color, size} — empty text goes back to the TikTok name.
+ * style: {text, font, color, size, shape} — empty text goes back to the TikTok name.
  * result.error: not_owned | not_customizable | name_too_long | invalid_chars |
- * invalid_name | invalid_font | invalid_color */
+ * invalid_name | invalid_font | invalid_color | invalid_shape */
 function setFrameName(frameType, frameRef, style) {
     style = style || {};
     return request('/api/collectibles/frame-name', { method: 'POST', body: {
-        frameType: frameType, frameRef: frameRef, text: style.text, font: style.font, color: style.color, size: style.size
+        frameType: frameType, frameRef: frameRef, text: style.text, font: style.font, color: style.color, size: style.size, shape: style.shape
     } });
 }
 

@@ -214,7 +214,11 @@ function getUserFrames(userId) {
  * أضف اسم ملفه هنا — والخطوط/الألوان نفس المفاتيح بـNAME_FONTS/NAME_COLORS
  * بـjs/agp-player-card.js.
  * ------------------------------------------------------------------ */
-var NAME_STYLE_FRAME_FILES = ['frame-naif.png', 'frame-red-lily.png', 'frame-hathat.png', 'frame-hathat1.png', 'frame-pink-kitty.png', 'frame-spider-hero.png', 'frame-silver.png'];
+var NAME_STYLE_FRAME_FILES = ['frame-naif.png', 'frame-red-lily.png', 'frame-hathat.png', 'frame-hathat1.png', 'frame-pink-kitty.png', 'frame-spider-hero.png', 'frame-silver.png', 'frame-azooz-boss.png'];
+// شكل الاسم (نفس مفاتيح NAME_SHAPES بـjs/agp-player-card.js)، للإطارات هذي بس
+// (وnameShapes: true بقالبها). أول شكل = العادي.
+var NAME_SHAPE_FRAME_FILES = ['frame-azooz-boss.png'];
+var NAME_SHAPES = ['normal', 'outline', 'glow', 'raised', 'italic'];
 var NAME_FONTS = ['cairo', 'tajawal', 'reem-kufi', 'lalezar', 'amiri', 'diwany'];
 var NAME_COLORS = ['silver', 'gold', 'white', 'red', 'pink', 'purple', 'blue', 'sky', 'green', 'brown'];
 var NAME_TEXT_MAX = 16;
@@ -298,12 +302,14 @@ function isNameStyleFrame(imageFilename) {
 /** التخصيص المحفوظ بصف user_frames، أو null لو ما كتب اسم. */
 function rowCustomName(row) {
   if (!row || !row.name_text) return null;
-  return {
+  var out = {
     text: row.name_text,
     font: NAME_FONTS.indexOf(row.name_font) >= 0 ? row.name_font : NAME_FONTS[0],
     color: NAME_COLORS.indexOf(row.name_color) >= 0 ? row.name_color : NAME_COLORS[0],
     size: Math.max(NAME_SIZE_MIN, Math.min(NAME_SIZE_MAX, parseInt(row.name_size, 10) || 100))
   };
+  if (NAME_SHAPES.indexOf(row.name_shape) > 0) out.shape = row.name_shape;
+  return out;
 }
 
 /**
@@ -321,7 +327,7 @@ function cleanFrameName(text) {
 
 /**
  * صاحب الإطار يحفظ تخصيص اسمه. text فاضي = يرجع لاسم تيك توك.
- * @param {{frameType, frameRef, text, font, color, size}} input
+ * @param {{frameType, frameRef, text, font, color, size, shape}} input
  */
 function setFrameName(userId, input) {
   input = input || {};
@@ -337,12 +343,14 @@ function setFrameName(userId, input) {
   var color = String(input.color || NAME_COLORS[0]);
   if (NAME_FONTS.indexOf(font) < 0) return { success: false, error: 'invalid_font' };
   if (NAME_COLORS.indexOf(color) < 0) return { success: false, error: 'invalid_color' };
+  var shape = NAME_SHAPE_FRAME_FILES.indexOf(display.imageFilename) >= 0 ? String(input.shape || NAME_SHAPES[0]) : NAME_SHAPES[0];
+  if (NAME_SHAPES.indexOf(shape) < 0) return { success: false, error: 'invalid_shape' };
   var size = parseInt(input.size, 10);
   if (!(size >= NAME_SIZE_MIN && size <= NAME_SIZE_MAX)) size = 100;
 
-  db.prepare('UPDATE user_frames SET name_text = ?, name_font = ?, name_color = ?, name_size = ? WHERE id = ?')
-    .run(cleaned.text || null, font, color, size, row.id);
-  return { success: true, customName: rowCustomName({ name_text: cleaned.text || null, name_font: font, name_color: color, name_size: size }) };
+  db.prepare('UPDATE user_frames SET name_text = ?, name_font = ?, name_color = ?, name_size = ?, name_shape = ? WHERE id = ?')
+    .run(cleaned.text || null, font, color, size, shape, row.id);
+  return { success: true, customName: rowCustomName({ name_text: cleaned.text || null, name_font: font, name_color: color, name_size: size, name_shape: shape }) };
 }
 
 /** الأدمن يصفّر اسم مستخدم على إطار (يرجع لاسم تيك توك). */

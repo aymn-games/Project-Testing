@@ -1422,7 +1422,7 @@ function handleEquipFrame(req, res, body, user) {
 
 /**
  * صاحب الإطار يحفظ تخصيص اسمه عليه (للإطارات اللي تسمح بس).
- * body: {frameType, frameRef, text, font, color, size} — text فاضي = اسم تيك توك.
+ * body: {frameType, frameRef, text, font, color, size, shape} — text فاضي = اسم تيك توك.
  */
 function handleSetFrameName(req, res, body, user) {
   var result = collectiblesService.setFrameName(user.id, body || {});
