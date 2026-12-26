@@ -126,6 +126,7 @@
             } else if (m.t === 'err') {
                 if (m.err === 'login') fatal('انتهت جلستك', 'سجّل دخولك مرة ثانية.', '<a class="btn" href="login.html?next=' + encodeURIComponent('control.html' + location.search) + '">تسجيل الدخول</a>');
                 else if (m.err === 'revoked') fatal('تم إيقاف التحكم', 'الستريمر أوقف صلاحية التحكم عنك. لو رجّعها تقدر تفتح لوحة التحكم من بروفايلك.', '<a class="btn ghost" href="profile.html">بروفايلي</a>', '⛔');
+                else if (m.err === 'locked') fatal('التحكم مقفل', 'التحكم عن بعد للستريمر المشترك بباقة شهرية، واشتراك هذا الستريمر منتهي. يرجع لك أول ما يجدّد.', '<a class="btn ghost" href="profile.html">بروفايلي</a>', '🔒');
                 else fatal('ما عندك صلاحية', 'هذا الستريمر ما أعطاك صلاحية التحكم، أو أوقفها.', '<a class="btn ghost" href="profile.html">بروفايلي</a>');
             }
         };

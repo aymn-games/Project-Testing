@@ -392,3 +392,23 @@ test('التجربة المجانية: يوم واحد بعد بدء القفل�
         config.subscriptionEnforcement = saved;
     }
 });
+
+test('hasPlanSubscription: باقة فعلية بس — بدون اشتراك أو تجربة = مقفل، حتى والقفل العام مطفي', function () {
+    var old = config.subscriptionEnforcement;
+    config.subscriptionEnforcement = false;
+    try {
+        var u = makeUser('plan', true);
+        assert.equal(sub.hasPlanSubscription(u.id), false);
+        assert.equal(sub.redeem(u, gen(1)).success, true);
+        assert.equal(sub.hasPlanSubscription(u.id), true);
+        assert.equal(sub.pause(u).success, true);
+        assert.equal(sub.hasPlanSubscription(u.id), true);
+        sub.resume(u);
+        db.prepare('UPDATE streamer_subscriptions SET is_trial = 1 WHERE user_id = ?').run(u.id);
+        assert.equal(sub.hasPlanSubscription(u.id), false);
+        db.prepare('UPDATE streamer_subscriptions SET is_trial = 0, ends_at = ? WHERE user_id = ?').run(clock - 1000, u.id);
+        assert.equal(sub.hasPlanSubscription(u.id), false); // بدون أيام سماح
+        sub.setOpenEnded(u.id, true);
+        assert.equal(sub.hasPlanSubscription(u.id), true);
+    } finally { config.subscriptionEnforcement = old; }
+});

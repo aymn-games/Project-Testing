@@ -8,6 +8,10 @@
  * تيك توك يطلع له زر «لوحة التحكم» ببروفايله، ويتحكم من جواله
  * (control.html عبر remote-control-server.js)، وأوامره بالشات تنقبل.
  *
+ * الميزة مقفلة إلا للستريمر المشترك بباقة (isUnlocked — الأدمن مستثنى). الاشتراك
+ * المطلوب اشتراك الستريمر، مو المتحكم. لو انتهى تتوقف الصلاحيات كلها وتبقى
+ * قائمة المتحكمين محفوظة وترجع مع التجديد.
+ *
  * أي تغيير يُبلَّغ للمستمعين (onChange) عشان خادم WebSocket يقفل الوصول
  * فوراً عن اللي انشالت صلاحيته، ويحدّث قائمة المتحكمين عند الستريمر.
  *
@@ -20,6 +24,8 @@ var MAX_CONTROLLERS = 5;
 
 var _db = null;
 function db() { return _db || require('../db/database'); }
+var _hasPlan = null;
+function hasPlan(userId) { return (_hasPlan || require('../subscriptions/subscription-service').hasPlanSubscription)(userId); }
 var _listeners = [];
 
 function now() { return Date.now(); }
@@ -35,6 +41,13 @@ function emit(streamerId) {
     _listeners.forEach(function (fn) { try { fn(streamerId); } catch (e) {} });
 }
 
+/** هل الميزة مفتوحة لهذا الستريمر؟ مشترك بباقة، أو أدمن. */
+function isUnlocked(streamerId) {
+    var row = db().prepare('SELECT role FROM users WHERE id = ?').get(streamerId);
+    if (!row) return false;
+    return row.role === 'admin' || !!hasPlan(streamerId);
+}
+
 /** المفتاح العام: مفعّل لين يطفيه الستريمر بنفسه (ما فيه صف = ما لمسه = مفعّل). */
 function isMasterOn(streamerId) {
     var row = db().prepare('SELECT enabled FROM remote_control_settings WHERE streamer_id = ?').get(streamerId);
@@ -43,12 +56,13 @@ function isMasterOn(streamerId) {
 
 /**
  * إعدادات الستريمر كاملة (لنافذة الإدارة ببروفايله).
- * @returns {{enabled:boolean, max:number, controllers:Array<{username, enabled, createdAt, account:{name, avatar}|null}>}}
+ * @returns {{locked:boolean, enabled:boolean, max:number, controllers:Array<{username, enabled, createdAt, account:{name, avatar}|null}>}}
  */
 function getConfig(streamerId) {
     var rows = db().prepare('SELECT tiktok_username, enabled, created_at FROM remote_controllers WHERE streamer_id = ? ORDER BY created_at ASC, rowid ASC').all(streamerId);
     var findAcc = db().prepare('SELECT tiktok_display_name, username, tiktok_avatar_url FROM users WHERE tiktok_verified = 1 AND tiktok_username = ? COLLATE NOCASE');
     return {
+        locked: !isUnlocked(streamerId),
         enabled: isMasterOn(streamerId),
         max: MAX_CONTROLLERS,
         controllers: rows.map(function (r) {
@@ -106,9 +120,9 @@ function removeController(streamerId, username) {
     return { success: true };
 }
 
-/** يوزرات المتحكمين الفعّالين الحين (فاضية لو المفتاح العام مطفي). */
+/** يوزرات المتحكمين الفعّالين الحين (فاضية لو المفتاح العام مطفي أو الستريمر غير مشترك). */
 function activeUsernames(streamerId) {
-    if (!isMasterOn(streamerId)) return [];
+    if (!isMasterOn(streamerId) || !isUnlocked(streamerId)) return [];
     return db().prepare('SELECT tiktok_username FROM remote_controllers WHERE streamer_id = ? AND enabled = 1').all(streamerId)
         .map(function (r) { return r.tiktok_username; });
 }
@@ -118,12 +132,16 @@ function userTikTok(user) {
     return user && user.tiktok_verified ? cleanUsername(user.tiktok_username) : '';
 }
 
+/** هل الستريمر معطيه الصلاحية (بغض النظر عن اشتراكه)؟ — لرسالة «اشتراك الستريمر منتهي». */
+function isGranted(user, streamerId) {
+    var u = userTikTok(user);
+    if (!u || !streamerId || user.id === streamerId || !isMasterOn(streamerId)) return false;
+    return !!db().prepare('SELECT 1 FROM remote_controllers WHERE streamer_id = ? AND tiktok_username = ? AND enabled = 1').get(streamerId, u);
+}
+
 /** هل حساب الموقع هذا يقدر يتحكم بألعاب هذا الستريمر الحين؟ */
 function canControl(user, streamerId) {
-    var u = userTikTok(user);
-    if (!u || !streamerId || (user.id === streamerId)) return false;
-    if (!isMasterOn(streamerId)) return false;
-    return !!db().prepare('SELECT 1 FROM remote_controllers WHERE streamer_id = ? AND tiktok_username = ? AND enabled = 1').get(streamerId, u);
+    return isGranted(user, streamerId) && isUnlocked(streamerId);
 }
 
 /**
@@ -138,7 +156,7 @@ function accessFor(user) {
         'LEFT JOIN remote_control_settings s ON s.streamer_id = c.streamer_id ' +
         'JOIN users u ON u.id = c.streamer_id ' +
         'WHERE c.tiktok_username = ? AND c.enabled = 1 AND COALESCE(s.enabled, 1) = 1 AND u.id != ? ORDER BY c.created_at ASC, c.rowid ASC'
-    ).all(u, user.id).map(function (r) {
+    ).all(u, user.id).filter(function (r) { return isUnlocked(r.id); }).map(function (r) {
         return { id: r.id, customId: r.custom_id || null, name: r.tiktok_display_name || r.username || 'ستريمر', avatar: r.tiktok_avatar_url || null };
     });
 }
@@ -152,15 +170,18 @@ function streamerInfo(streamerId) {
 module.exports = {
     MAX_CONTROLLERS: MAX_CONTROLLERS,
     cleanUsername: cleanUsername,
+    isUnlocked: isUnlocked,
     getConfig: getConfig,
     setEnabled: setEnabled,
     addController: addController,
     setControllerEnabled: setControllerEnabled,
     removeController: removeController,
     activeUsernames: activeUsernames,
+    isGranted: isGranted,
     canControl: canControl,
     accessFor: accessFor,
     streamerInfo: streamerInfo,
     onChange: function (fn) { _listeners.push(fn); },
-    _setDb: function (d) { _db = d; }
+    _setDb: function (d) { _db = d; },
+    _setHasPlan: function (fn) { _hasPlan = fn; }
 };
