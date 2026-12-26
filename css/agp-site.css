@@ -936,7 +936,18 @@ main .glass{background-color:rgba(20,16,34,.86)}
 .gl-play:active { transform: translateY(3px); box-shadow: rgb(79, 37, 150) 0px 1px 0px, rgba(255, 255, 255, 0.35) 0px 1px 0px inset; }
 .gl-play .gl-ms { font-size: 19px; transform: translateX(calc(var(--h,0) * -4px)); transition: transform 0.25s; }
 .gl-card.gl-maint .gl-badge { background: rgba(251, 191, 36, 0.14); color: rgb(252, 211, 77); border-color: rgba(251, 191, 36, 0.5); }
-.gl-badge.gl-badge-upd { background: oklch(0.65 0.17 160 / 0.16); color: oklch(0.84 0.13 160); border-color: oklch(0.65 0.17 160 / 0.5); }
+/* شارات المكتبة: لوحة نيون — جديدة (أخضر)، محدّثة (أزرق)، رائجة (برتقالي). applyTags بـjs/agp-games-library.js */
+.gl-neons { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; margin-inline-end: auto; padding-inline-start: 6px; }
+.gl-neon { --n: #4dffb8; padding: 3px 13px 5px; font-size: 17px; line-height: 1.5; font-weight: 500; white-space: nowrap; color: #fff; border: 2px solid #fff; border-color: color-mix(in srgb, var(--n) 35%, #fff); border-radius: 13px; text-shadow: 0 0 4px var(--n), 0 0 11px var(--n), 0 0 24px var(--n); box-shadow: 0 0 5px var(--n), 0 0 16px -1px var(--n), inset 0 0 9px var(--n); }
+.gl-neon-upd { --n: #6db3ff; }
+.gl-neon-hot { --n: #ffa14d; }
+/* شارتين على نفس اللعبة: فوق بعض وأصغر */
+.gl-neon:not(:only-child) { padding: 0 9px 2px; font-size: 12px; border-width: 1.5px; border-radius: 9px; }
+.gl-card:hover .gl-neon { animation: gl-neon-flick .5s steps(1); }
+@keyframes gl-neon-flick { 0%, 40% { opacity: .35; } 20%, 60% { opacity: 1; } 80% { opacity: .6; } }
+@media (max-width: 640px) { .gl-neon { font-size: 15px; padding: 2px 11px 4px; } }
+@media (max-width: 360px) { .gl-neon:only-child { font-size: 13px; padding: 1px 8px 3px; } }
+@media (prefers-reduced-motion: reduce) { .gl-card:hover .gl-neon { animation: none; } }
 .gl-card:hover{--h:1}
 .gl-info{display:flex;flex-wrap:wrap;gap:8px}
 .gl-info>span{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:oklch(0.8 0.03 300);padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}

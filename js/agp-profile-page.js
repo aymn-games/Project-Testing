@@ -2181,9 +2181,9 @@
     });
   }
 
-  /* ---------- أكواد ساعات البث: كود إطار مجاني لكل ساعة بث (للمشترك)
+  /* ---------- أكواد ساعات البث: كود اختيار إطار (كل الإطارات) لكل ساعة ونص بث (للمشترك)
    * backend/collectibles/hourly-frame-reward.js — كل كود يستخدم مرة وحدة:
-   * «استرداد» لحسابك، «منح» لعضو بفريقك، أو تنسخه وتعطيه أي أحد. */
+   * «استرداد» تختار إطارك، «منح» لعضو بفريقك يختار هو، أو تنسخه وتعطيه أي أحد. */
   var HOURLY_GRANT_ERRORS = {
     not_team_member: 'هذا الشخص مو بفريقك.',
     already_owned: 'هذا الشخص عنده الإطار من قبل.',
@@ -2201,9 +2201,10 @@
       h('summary', { text: 'كيف تشتغل؟' }),
       h('ul', { class: 'pf-steps' }, [
         'كل ساعة ونص بث كاملة (وقت المباريات المكتملة) يطلع لك كود إطار مجاني — للمشتركين.',
+        'الكود فيه كل الإطارات، واللي يسترده يختار الإطار اللي يبيه.',
         'يطلع لك إشعار بصفحة اللعبة أول ما يطلع الكود.',
-        '«استرداد»: الإطار ينضاف لمقتنياتك.',
-        '«منح»: تختار عضو من فريقك، والإطار يوصل لحسابه مباشرة.',
+        '«استرداد»: تختار إطارك، وينضاف لمقتنياتك.',
+        '«منح»: تختار عضو من فريقك، ويوصله الكود بقسم «أكوادي» يختار إطاره.',
         'أو انسخ الكود وأعطه أي أحد، يسترده من «أكوادي».',
         'كل كود يستخدم مرة وحدة، وبدون حد لعدد الأكواد.'
       ].map(function (t) { return h('li', { text: t }); }))
@@ -2217,9 +2218,8 @@
         : !r.subscriber ? 'المكافأة للمشتركين — اشترك وتبدأ تجمع كود كل ساعة ونص بث.'
         : 'باقي ' + (Math.round((t.intervalMs || 5400000) / 60000) - mins) + ' دقيقة على الكود الجاي · أكواد اليوم: ' + t.issued;
       head.appendChild(panel(null, null, [h('div', { class: 'pf-lrow' }, [
-        r.frame && r.frame.imageFilename ? h('img', { src: r.frame.imageFilename, alt: '', class: 'pf-av', style: 'object-fit:contain;background:transparent' }) : null,
         h('div', { class: 'pf-lrow-txt' }, [
-          h('div', { class: 'pf-lrow-t', text: r.frame && r.frame.displayNameAr ? 'إطار ' + r.frame.displayNameAr : 'كود إطار كل ساعة ونص بث' }),
+          h('div', { class: 'pf-lrow-t', text: 'كود اختيار إطار كل ساعة ونص بث' }),
           h('div', { class: 'pf-lrow-s', text: note })
         ])
       ])]));
@@ -2243,13 +2243,18 @@
           copy.addEventListener('click', function () { copyText(c.code, function () { showToast('انسخ الكود'); }); });
           actions.appendChild(copy);
         } else {
-          actions.appendChild(pill(c.burned ? 'موقوف' : c.redeemedBySelf ? 'استرديته' : 'مستخدم', c.burned ? '' : 'ok'));
+          actions.appendChild(pill(c.burned ? 'موقوف' : c.redeemedBySelf ? 'استرديته' : c.grantedTo && !c.grantedTo.redeemed ? 'ممنوح' : 'مستخدم', c.burned ? '' : 'ok'));
         }
-        var status = c.burned ? null : c.redeemedBy ? 'استخدمه ' + (c.redeemedBy.name || ('#' + c.redeemedBy.customId)) : null;
+        var who = function (u) { return u.name || ('#' + u.customId); };
+        var status = c.burned ? null
+          : c.grantedTo ? (c.grantedTo.redeemed ? 'استخدمه ' : 'ممنوح لـ ') + who(c.grantedTo)
+          : c.redeemedBy ? 'استخدمه ' + who(c.redeemedBy) : null;
+        // الإطار اللي انختار (أو إطار الكود القديم)، وإلا «اختيار إطار»
+        var frameLabel = (c.frame && c.frame.displayNameAr) || (c.kind === 'choice' && !done ? 'اختيار إطار من كل الإطارات' : '');
         list.appendChild(h('div', { class: 'pf-lrow pf-code-row' + (done ? ' dim' : '') }, [
           h('div', { class: 'pf-lrow-txt' }, [
             h('div', { class: 'pf-code-v', text: c.code }),
-            metaLine([(c.frame && c.frame.displayNameAr) || '', new Date(c.createdAt).toLocaleDateString('ar-u-ca-gregory', { day: 'numeric', month: 'long' }), status])
+            metaLine([frameLabel, new Date(c.createdAt).toLocaleDateString('ar-u-ca-gregory', { day: 'numeric', month: 'long' }), status])
           ]),
           actions
         ]));
@@ -2267,9 +2272,10 @@
     });
   }
 
-  // نافذة «منح» كود ساعة البث: تختار عضو من فريقك، والإطار يوصل لحسابه مباشرة
+  // نافذة «منح» كود ساعة البث: تختار عضو من فريقك، ويوصله الكود بـ«أكوادي» يختار إطاره
+  // (الأكواد القديمة بإطار واحد: الإطار يوصل لحسابه مباشرة)
   function openHourlyGrantModal(c) {
-    var sheet = openSheet('منح الكود', 'اختر عضو من فريقك، ويوصله الإطار بحسابه مباشرة.');
+    var sheet = openSheet('منح الكود', c.kind === 'choice' ? 'اختر عضو من فريقك، ويوصله الكود بحسابه يختار إطاره بنفسه.' : 'اختر عضو من فريقك، ويوصله الإطار بحسابه مباشرة.');
     var filter = h('input', { type: 'search', class: 'pf-input pf-input-sm', placeholder: 'ابحث بالاسم أو اليوزر', 'aria-label': 'ابحث بفريقك' });
     var list = h('div', { class: 'pf-list pf-list-scroll' }, [h('div', { class: 'pf-skel-row' })]);
     sheet.body.appendChild(filter);
@@ -2291,7 +2297,7 @@
           act.addEventListener('click', function () {
             act.disabled = true; act.textContent = 'جارٍ...';
             window.AGPAuth.grantHourlyFrameCode(c.code, m.customId).then(function (r) {
-              if (r && r.success) { granted = true; showToast('وصل الإطار لـ ' + m.name); sheet.close(); return; }
+              if (r && r.success) { granted = true; showToast(r.kind === 'choice' ? 'وصل الكود لـ ' + m.name : 'وصل الإطار لـ ' + m.name); sheet.close(); return; }
               act.disabled = false; act.textContent = 'منح';
               showToast(HOURLY_GRANT_ERRORS[r && r.error] || 'تعذّر المنح، حاول مرة ثانية.', true);
             }).catch(function () { act.disabled = false; act.textContent = 'منح'; });
