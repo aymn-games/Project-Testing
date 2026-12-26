@@ -73,8 +73,10 @@
    عبر `AGP.gameManager.registerGame(...)` بعد حدث `platform:ready`.
 2. تحميل ملفات النواة بالترتيب أعلاه، ثم `auth/auth-client.js` و
    `js/agp-game-shell.js` قبل ملف اللعبة.
-3. شاشة الإعدادات عبر `settingsFields` في `agp-game-shell.js` (قواعد الشكل
-   والاتجاه في `CLAUDE.md` بالجذر تُطبَّق تلقائياً).
+3. شاشة الإعدادات واللوبي وشاشة الفوز بالتنسيق المعتمد: الملف المشترك `js/agp-screens.js`
+   (`mountSettings` / `mountLobby` أو `mountTeamLobby` / `mountWin` أو `mountTeamWin`).
+   الخطوات بـ`docs/SETTINGS_LOBBY_STYLE.md` والسكل `agp-standard-screens`. لا تبنيها بالشل (`settingsFields`)
+   ولا بكود خاص باللعبة.
 4. انضمام لاعبي البث يمر عبر `AGP.playerSource` / `AGP.keywordManager` /
    `AGP.queueManager` — لا `AGP.player.addPlayer` مباشرة.
 5. دورة الجولة تُبلَّغ بالأحداث العامة (`game:roundStarted` / `game:roundEnded` /
@@ -85,6 +87,10 @@
    بمكتبة الألعاب الحالية: أضف اللعبة لـ`REAL_GAMES` و`CARD_INFO` بـ`js/agp-games-library.js`
    (وسجل تحديثها بـ`GAME_UPDATES` بنفس الملف).
    تلقائياً عبر `agp-registry.js`.
+   - **شارات المكتبة آلية، لا تكتبها بالبطاقة:** «جديدة» (أول 3 أيام) و«محدّثة» (3 أيام من آخر تغيير بملفات
+     `games/<id>/` أو من تاريخها بـ`GAME_UPDATES`) و«رائجة» (الأكثر بثاً آخر 7 أيام). أضف تاريخ نزول اللعبة
+     لـ`CREATED` بنفس الملف (لو نسيته ياخذه السيرفر من أول ما يلقاها). `badge` بـ`CARD_INFO` لشارات الحالة بس
+     (مثل «نسخة تجريبية»). التفاصيل: `applyTags` بنفس الملف و`backend/stats/game-tags-service.js`.
 8. اللعبة المستضافة خارجياً تُربط عبر `AGP.gameBridge.connect(...)` — لا
    `postMessage` يدوي.
 9. لعبة يدخلها اللاعبون من جوالاتهم (باركود): لازم يكون لها رقم غرفة من

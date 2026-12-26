@@ -255,6 +255,12 @@
         out.sort(function (a, b) { return a.coins - b.coins; });
         return (_gifts = out);
     }
+    // قائمة هدايا السيرفر الكاملة وصلت (assets/tiktok-gifts): نحدّث نفس المصفوفة بمكانها، فأي شاشة ماسكتها تشوف الجديد
+    window.addEventListener('agp:tiktok-gifts-updated', function () {
+        if (!_gifts) return;
+        var keep = _gifts; _gifts = null; var fresh = gifts();
+        keep.length = 0; Array.prototype.push.apply(keep, fresh); _gifts = keep;
+    });
     function giftById(id) {
         var all = gifts();
         for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
@@ -293,12 +299,15 @@
                     if (payload.elimCard !== undefined) known.elimCard = payload.elimCard || null;
                     if (payload.winCard !== undefined) known.winCard = payload.winCard || null;
                     var wv = winVideoOf(payload); if (wv) known.winVideo = wv;
+                    // شكل شخصية البروفايل يوصل مع كل تعليق، فأي تعديل يحفظه اللاعب يطلع على طول
+                    if (payload.characterLook !== undefined) known.look = payload.characterLook || null;
+                    if (payload.character !== undefined) known.character = payload.character || null;
                     return byId[payload.id];
                 }
                 var base = String(payload.name || payload.id).trim() || String(payload.id);
                 var name = base, k = 2;
                 while (byName[name]) name = base + ' ' + (k++);
-                byName[name] = { id: payload.id, avatar: payload.avatarUrl || null, frame: payload.frame || null, elimCard: payload.elimCard || null, winCard: payload.winCard || null, winVideo: winVideoOf(payload) };
+                byName[name] = { id: payload.id, avatar: payload.avatarUrl || null, frame: payload.frame || null, elimCard: payload.elimCard || null, winCard: payload.winCard || null, winVideo: winVideoOf(payload), look: payload.characterLook || null, character: payload.character || null };
                 byId[payload.id] = name;
                 return name;
             },
@@ -306,6 +315,9 @@
             avatar: function (name) { return (byName[name] && byName[name].avatar) || null; },
             id: function (name) { return (byName[name] && byName[name].id) || null; },
             winVideo: function (name) { return (byName[name] && byName[name].winVideo) || null; },
+            // شخصية البروفايل (docs/CHARACTERS.md): الشكل المحفوظ أو null، والجنس 'boy'/'girl'/'any'/null
+            look: function (name) { return (byName[name] && byName[name].look) || null; },
+            character: function (name) { return (byName[name] && byName[name].character) || null; },
             // اللاعب بصيغة AGP ({id, name, avatarUrl, elimCard}) — لبطاقة الإقصاء ونقاط المنصة
             player: function (name) {
                 var p = byName[name] || {};

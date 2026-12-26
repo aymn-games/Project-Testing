@@ -816,10 +816,10 @@
   function openFrameNameEditor(p, f) {
     var PC = window.AymanGamesPlatform && window.AymanGamesPlatform.playerCard;
     if (!PC || !PC.nameStyleOptions) return showToast('التخصيص ما تحمّل، حدّث الصفحة.', true);
-    var opts = PC.nameStyleOptions();
+    var opts = PC.nameStyleOptions(f.imageFilename);
     var MAX = 16;
     var cur = f.customName || {};
-    var st = { text: cur.text || '', font: cur.font || opts.fonts[0].key, color: cur.color || opts.colors[0].key, size: cur.size || 100 };
+    var st = { text: cur.text || '', font: cur.font || opts.fonts[0].key, color: cur.color || opts.defaultColor || opts.colors[0].key, size: Math.min(cur.size || 100, opts.sizeMax), shape: cur.shape || 'normal' };
     var tiktokName = p.tiktok_display_name || p.tiktok_username || p.display_name || p.username || 'اسمك';
     var sheet = openSheet('تخصيص الاسم', 'اسمك هنا يطلع على إطارك باللوبي بدل اسم تيك توك.');
     var sheetEl = sheet.body.closest('.agp-ed-sheet');
@@ -832,7 +832,7 @@
         id: 'preview', name: tiktokName, avatarUrl: p.avatar_image_base64 || p.tiktok_avatar_url || null,
         frame: { imageFilename: f.imageFilename, customName: st.text.trim() ? st : null, color: f.color || null, tpl: f.tpl || null }
       }, { showFrame: true });
-      var z = Math.max(0.8, Math.min(1.7, ((stage.clientWidth || 300) - 24) / 300));
+      var z = Math.max(0.8, Math.min(opts.shapes ? 1.45 : 1.7, ((stage.clientWidth || 300) - 24) / 300));
       stage.innerHTML = '';
       stage.appendChild(h('span', { class: 'pf-fn-stage-tag', text: 'معاينة اللوبي' }));
       stage.appendChild(h('div', { style: 'zoom:' + z.toFixed(2), html: html }));
@@ -882,11 +882,29 @@
         if (on) colorName.textContent = c.label;
         var b = h('button', { type: 'button', class: 'pf-fn-sw' + (on ? ' on' : ''), role: 'radio', 'aria-checked': on ? 'true' : 'false', 'aria-label': c.label, title: c.label,
           style: 'background:' + c.swatch + ';box-shadow:' + (on ? '' : '0 0 10px ' + c.swatch + '55') });
-        b.addEventListener('click', function () { st.color = c.key; drawColors(); paint(); });
+        b.addEventListener('click', function () { st.color = c.key; drawColors(); drawShapes(); paint(); });
         swatches.appendChild(b);
       });
     }
+
+    // الشكل (حدود/توهج/بارز/مائل) — للإطارات اللي تدعمه بس (opts.shapes)
+    var shapesBox = h('div', { class: 'pf-fn-fonts', role: 'radiogroup', 'aria-label': 'الشكل' });
+    function drawShapes() {
+      if (!opts.shapes) return;
+      var c = opts.colors.filter(function (x) { return x.key === st.color; })[0];
+      shapesBox.innerHTML = '';
+      opts.shapes.forEach(function (s) {
+        var on = st.shape === s.key;
+        var b = h('button', { type: 'button', class: 'pf-fn-font' + (on ? ' on' : ''), role: 'radio', 'aria-checked': on ? 'true' : 'false', title: s.label }, [
+          h('b', { style: 'overflow:visible;--n:4;color:' + (c ? c.swatch : '#fff') + ';' + opts.shapeCss(s.key, st.color), text: 'اسمك' }),
+          h('span', { text: s.label })
+        ]);
+        b.addEventListener('click', function () { st.shape = s.key; drawShapes(); paint(); });
+        shapesBox.appendChild(b);
+      });
+    }
     drawColors();
+    drawShapes();
 
     // الحجم: − شريط + والقيمة
     var val = h('span', { class: 'pf-fn-val' });
@@ -898,7 +916,7 @@
     val.textContent = st.size + '%';
 
     function save(clear) {
-      var payload = clear ? { text: '', font: st.font, color: st.color, size: st.size } : st;
+      var payload = clear ? { text: '', font: st.font, color: st.color, size: st.size, shape: st.shape } : st;
       return window.AGPAuth.setFrameName(f.frameType, f.frameRef, payload).then(function (r) {
         if (r && r.success) { showToast(clear ? 'رجع اسم تيك توك.' : 'انحفظ اسمك.'); setTimeout(function () { window.location.reload(); }, 600); return r; }
         showToast(FRAME_NAME_ERRORS[r && r.error] || 'تعذّر الحفظ، حاول مرة ثانية.', true);
@@ -918,7 +936,8 @@
       row('الاسم', null, h('div', { class: 'pf-fn-field' }, [input, count])),
       row('الخط', null, fontsBox),
       row('اللون', colorName, swatches),
-      row('الحجم', null, h('div', { class: 'pf-fn-size' }, [minus, slider, plus, val]))
+      row('الحجم', null, h('div', { class: 'pf-fn-size' }, [minus, slider, plus, val])),
+      opts.shapes ? row('الشكل', null, shapesBox) : null
     ]));
     sheet.body.appendChild(h('div', { class: 'pf-fn-actions' }, [saveBtn, f.customName ? resetBtn : null]));
     paint();
@@ -1875,7 +1894,7 @@
       if (products.length) {
         box.appendChild(panel(active ? 'جدّد من المتجر' : 'اشترك من المتجر', 'الدفع يفعّل اشتراكك تلقائياً، ولو فعّال يتمدّد.' + (products.some(function (pr) { return pr.veyro; }) ? ' باقة «+ فيرو» تفعّل معه اشتراك فيرو بنفس المدة.' : ''), [
           h('div', { class: 'pf-sub-buy' }, products.map(function (pr) {
-            return h('a', { class: 'pf-btn pf-btn-ghost', href: 'store.html' + (pr.categoryId ? '#c-' + pr.categoryId : ''), 'data-product': String(pr.id) }, [
+            return h('a', { class: 'pf-btn pf-btn-ghost', href: 'pricing.html', 'data-product': String(pr.id) }, [
               icon('crown'), (active ? 'جدّد ' : 'اشترك ') + monthsText(pr.months) + (pr.veyro ? ' + فيرو' : ''), h('span', { class: 'pf-sub-price num', text: pr.price + ' ر.س' })
             ]);
           }))
@@ -2162,9 +2181,9 @@
     });
   }
 
-  /* ---------- أكواد ساعات البث: كود إطار مجاني لكل ساعة بث (للمشترك)
+  /* ---------- أكواد ساعات البث: كود اختيار إطار (كل الإطارات) لكل ساعة ونص بث (للمشترك)
    * backend/collectibles/hourly-frame-reward.js — كل كود يستخدم مرة وحدة:
-   * «استرداد» لحسابك، «منح» لعضو بفريقك، أو تنسخه وتعطيه أي أحد. */
+   * «استرداد» تختار إطارك، «منح» لعضو بفريقك يختار هو، أو تنسخه وتعطيه أي أحد. */
   var HOURLY_GRANT_ERRORS = {
     not_team_member: 'هذا الشخص مو بفريقك.',
     already_owned: 'هذا الشخص عنده الإطار من قبل.',
@@ -2182,9 +2201,10 @@
       h('summary', { text: 'كيف تشتغل؟' }),
       h('ul', { class: 'pf-steps' }, [
         'كل ساعة ونص بث كاملة (وقت المباريات المكتملة) يطلع لك كود إطار مجاني — للمشتركين.',
+        'الكود فيه كل الإطارات، واللي يسترده يختار الإطار اللي يبيه.',
         'يطلع لك إشعار بصفحة اللعبة أول ما يطلع الكود.',
-        '«استرداد»: الإطار ينضاف لمقتنياتك.',
-        '«منح»: تختار عضو من فريقك، والإطار يوصل لحسابه مباشرة.',
+        '«استرداد»: تختار إطارك، وينضاف لمقتنياتك.',
+        '«منح»: تختار عضو من فريقك، ويوصله الكود بقسم «أكوادي» يختار إطاره.',
         'أو انسخ الكود وأعطه أي أحد، يسترده من «أكوادي».',
         'كل كود يستخدم مرة وحدة، وبدون حد لعدد الأكواد.'
       ].map(function (t) { return h('li', { text: t }); }))
@@ -2198,9 +2218,8 @@
         : !r.subscriber ? 'المكافأة للمشتركين — اشترك وتبدأ تجمع كود كل ساعة ونص بث.'
         : 'باقي ' + (Math.round((t.intervalMs || 5400000) / 60000) - mins) + ' دقيقة على الكود الجاي · أكواد اليوم: ' + t.issued;
       head.appendChild(panel(null, null, [h('div', { class: 'pf-lrow' }, [
-        r.frame && r.frame.imageFilename ? h('img', { src: r.frame.imageFilename, alt: '', class: 'pf-av', style: 'object-fit:contain;background:transparent' }) : null,
         h('div', { class: 'pf-lrow-txt' }, [
-          h('div', { class: 'pf-lrow-t', text: r.frame && r.frame.displayNameAr ? 'إطار ' + r.frame.displayNameAr : 'كود إطار كل ساعة ونص بث' }),
+          h('div', { class: 'pf-lrow-t', text: 'كود اختيار إطار كل ساعة ونص بث' }),
           h('div', { class: 'pf-lrow-s', text: note })
         ])
       ])]));
@@ -2224,13 +2243,18 @@
           copy.addEventListener('click', function () { copyText(c.code, function () { showToast('انسخ الكود'); }); });
           actions.appendChild(copy);
         } else {
-          actions.appendChild(pill(c.burned ? 'موقوف' : c.redeemedBySelf ? 'استرديته' : 'مستخدم', c.burned ? '' : 'ok'));
+          actions.appendChild(pill(c.burned ? 'موقوف' : c.redeemedBySelf ? 'استرديته' : c.grantedTo && !c.grantedTo.redeemed ? 'ممنوح' : 'مستخدم', c.burned ? '' : 'ok'));
         }
-        var status = c.burned ? null : c.redeemedBy ? 'استخدمه ' + (c.redeemedBy.name || ('#' + c.redeemedBy.customId)) : null;
+        var who = function (u) { return u.name || ('#' + u.customId); };
+        var status = c.burned ? null
+          : c.grantedTo ? (c.grantedTo.redeemed ? 'استخدمه ' : 'ممنوح لـ ') + who(c.grantedTo)
+          : c.redeemedBy ? 'استخدمه ' + who(c.redeemedBy) : null;
+        // الإطار اللي انختار (أو إطار الكود القديم)، وإلا «اختيار إطار»
+        var frameLabel = (c.frame && c.frame.displayNameAr) || (c.kind === 'choice' && !done ? 'اختيار إطار من كل الإطارات' : '');
         list.appendChild(h('div', { class: 'pf-lrow pf-code-row' + (done ? ' dim' : '') }, [
           h('div', { class: 'pf-lrow-txt' }, [
             h('div', { class: 'pf-code-v', text: c.code }),
-            metaLine([(c.frame && c.frame.displayNameAr) || '', new Date(c.createdAt).toLocaleDateString('ar-u-ca-gregory', { day: 'numeric', month: 'long' }), status])
+            metaLine([frameLabel, new Date(c.createdAt).toLocaleDateString('ar-u-ca-gregory', { day: 'numeric', month: 'long' }), status])
           ]),
           actions
         ]));
@@ -2248,9 +2272,10 @@
     });
   }
 
-  // نافذة «منح» كود ساعة البث: تختار عضو من فريقك، والإطار يوصل لحسابه مباشرة
+  // نافذة «منح» كود ساعة البث: تختار عضو من فريقك، ويوصله الكود بـ«أكوادي» يختار إطاره
+  // (الأكواد القديمة بإطار واحد: الإطار يوصل لحسابه مباشرة)
   function openHourlyGrantModal(c) {
-    var sheet = openSheet('منح الكود', 'اختر عضو من فريقك، ويوصله الإطار بحسابه مباشرة.');
+    var sheet = openSheet('منح الكود', c.kind === 'choice' ? 'اختر عضو من فريقك، ويوصله الكود بحسابه يختار إطاره بنفسه.' : 'اختر عضو من فريقك، ويوصله الإطار بحسابه مباشرة.');
     var filter = h('input', { type: 'search', class: 'pf-input pf-input-sm', placeholder: 'ابحث بالاسم أو اليوزر', 'aria-label': 'ابحث بفريقك' });
     var list = h('div', { class: 'pf-list pf-list-scroll' }, [h('div', { class: 'pf-skel-row' })]);
     sheet.body.appendChild(filter);
@@ -2272,7 +2297,7 @@
           act.addEventListener('click', function () {
             act.disabled = true; act.textContent = 'جارٍ...';
             window.AGPAuth.grantHourlyFrameCode(c.code, m.customId).then(function (r) {
-              if (r && r.success) { granted = true; showToast('وصل الإطار لـ ' + m.name); sheet.close(); return; }
+              if (r && r.success) { granted = true; showToast(r.kind === 'choice' ? 'وصل الكود لـ ' + m.name : 'وصل الإطار لـ ' + m.name); sheet.close(); return; }
               act.disabled = false; act.textContent = 'منح';
               showToast(HOURLY_GRANT_ERRORS[r && r.error] || 'تعذّر المنح، حاول مرة ثانية.', true);
             }).catch(function () { act.disabled = false; act.textContent = 'منح'; });

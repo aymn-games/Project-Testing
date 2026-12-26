@@ -46,8 +46,8 @@
         supType: SETUP.supType && SETUP.supType.id || null,
         supName: SETUP.supType && SETUP.supType.name || '',
         supCount: Math.max(1, Math.min(10, +SETUP.supCount || 1)),
-        // جودة الرسومات: عالية · متوازنة (الافتراضي) · ضعيفة
-        quality: ({ 'عالية': 'high', 'ضعيفة': 'low', high: 'high', low: 'low' })[pick('quality', '')] || 'mid'
+        // جودة الرسومات (نفس خيارات كل الألعاب الثري دي): تلقائي (الافتراضي) · ضعيفة جداً · ضعيفة · متوازنة · قوية — js/agp-gfx.js
+        quality: ({ 'تلقائي': 'auto', 'ضعيفة جداً': 'min', 'ضعيفة': 'low', 'متوازنة': 'mid', 'قوية': 'high', 'عالية': 'high' })[pick('quality', '')] || 'auto'
     };
 
     // نفس أشكال شخصيات سفينة النجاة (games/survival-ship/game.html) — للي ما عندهم شخصية أنمي
@@ -135,7 +135,7 @@
     // ---------- المشهد ----------
     function pushScene() {
         scene.scene = {
-            names: true, quality: CFG.quality, cam: S.cam, row: S.row, finish: CFG.mode === 'steps', win: S.winners, rows: S.rows,
+            names: true, quality: gfxQ(), cam: S.cam, row: S.row, finish: CFG.mode === 'steps', win: S.winners, rows: S.rows,
             players: S.players.map(function (p) {
                 return { id: p.id, name: p.name, skin: p.look.skin, hair: p.look.hair, girl: p.look.girl, outfit: p.look.outfit, pants: p.look.pants, vrm: p.vrm, vrmLook: p.vrmLook || null, row: p.row, lane: p.lane, fall: p.fall, rise: p.rise || 0 };
             })
@@ -213,7 +213,7 @@
         S.qs = []; S.rows = []; S.row = 0; S.winners = []; S.broke = false; S.pts = {}; S.ptsState = 'idle'; S.reported = false; S.lastOne = false; S.supUsed = {}; S.reviveQ = [];
         S.cam = 'overview'; S.phase = 'intro';
         ensureRows(CFG.mode === 'steps' ? CFG.steps : 6);
-        $('win').hidden = true;
+        $('win').hidden = true; hideWinScr();
         pushScene(); render();
         // شاشة الاستعداد: الكاميرا تستعرض الجسر واللاعبين على منصة البداية، والمباراة ما تبدأ إلا لما الستريمر يضغط «ابدأ المباراة»
         $('introC').textContent = S.players.length + ' لاعب على منصة البداية';
@@ -286,7 +286,7 @@
         logEv(winners.length ? '👑' : '💀', winners.length ? 'الفائز: ' + winners.map(function (p) { return p.name; }).join('، ') : 'سقط الجميع');
         pushScene(); render(); if (winners.length) sWin();
         reportPoints(winners);
-        later(function () { renderWin(); $('win').hidden = false; }, winners.length ? 2600 : 1600);
+        later(function () { renderWin(); $('win').hidden = false; if (showWinScr(winners)) $('win').style.display = 'none'; }, winners.length ? 2600 : 1600);
     }
 
     // ---------- نقاط المنصة (إلزامي لكل لعبة — CLAUDE.md) ----------
@@ -314,6 +314,24 @@
 
     // ---------- شاشة الفوز (نفس قالب روليت الإقصاء) ----------
     var CROWN = '<svg width="60" height="40" viewBox="0 0 60 40" style="display:block;fill:#a78bfa;stroke:#6d28d9;stroke-linejoin:round"><polygon points="6,36 4,15 15,25 30,5 45,25 56,15 54,36" stroke-width="1.5"></polygon><circle cx="6" cy="13" r="4" stroke-width="1.5"></circle><circle cx="30" cy="4" r="4.5" stroke-width="1.5"></circle><circle cx="54" cy="13" r="4" stroke-width="1.5"></circle><rect x="6" y="32" width="48" height="6" rx="1.5" stroke-width="1.5"></rect></svg>';
+    // شاشة الفوز الموحّدة (js/agp-screens.js): فائز واحد = mountWin، أكثر من واحد = mountTeamWin «الناجون».
+    // #win القديمة تبقى (مخفية) عشان التحكم عن بعد، وتطلع هي بس لو سقط الجميع.
+    var WIN1 = null, WINT = null, WPTS = null;
+    if (window.AGPScreens) AGPScreens.watchPoints(function (v) { WPTS = v; if (WIN1 && WIN1.isOpen()) WIN1.setPoints(v); if (WINT && WINT.isOpen()) WINT.setPoints(v); });
+    function hideWinScr() { if (WIN1) WIN1.hide(); if (WINT) WINT.hide(); $('win').style.display = ''; }
+    function showWinScr(winners) {
+        var SC = window.AGPScreens; if (!SC || !winners.length) return false;
+        var h = { game: 'الهاوية', onAgain: function () { hideWinScr(); $('wSame').click(); }, onNew: function () { $('wNew').click(); }, onExit: function () { $('wExit').click(); } };
+        var total = Object.keys(participants).length, P = function (p) { var pl = reg.player(p.name); return { id: pl.id, name: p.name, avatar: pl.avatarUrl || null, winCard: pl.winCard || null, winVideo: reg.winVideo ? reg.winVideo(p.name) || null : null }; };
+        if (winners.length === 1) {
+            if (!WIN1) WIN1 = SC.mountWin(h);
+            WIN1.show({ player: P(winners[0]), total: total, points: WPTS, line2: CFG.mode === 'last' || S.lastOne ? 'آخر ناجي من ' + total + ' لاعب' : 'وصل خط النجاة' });
+        } else {
+            if (!WINT) WINT = SC.mountTeamWin(h);
+            WINT.show({ team: { name: 'الناجون', color: '#a78bfa' }, players: winners.map(P), mvpId: null, points: WPTS, sub: 'وصلوا خط النجاة ' + winners.length + ' من ' + total });
+        }
+        return true;
+    }
     function renderWin() {
         var ws = S.players.filter(function (p) { return S.winners.indexOf(p.id) >= 0; }), n = ws.length, total = Object.keys(participants).length;
         $('winH').textContent = n ? (n === 1 ? '🏆 الفائز في لعبة "الهاوية"' : '🏆 الفائزين في لعبة "الهاوية"') : '💀 سقط الجميع في الهاوية';
@@ -378,7 +396,9 @@
 
     // ---------- أزرار ----------
     function goLobby() { if (DEMO && !FLOW) { $('setPanel').hidden = true; return newDemo(); } clearAll(); try { localStorage.removeItem(AB.keys.roster); localStorage.removeItem(AB.keys.players); } catch (e) {} location.href = 'lobby.html'; }
-    function saveSetup() { if (DEMO && !FLOW) return; SETUP.answerSec = String(CFG.answerSec); SETUP.sound = CFG.sound; SETUP.quality = ({ high: 'عالية', mid: 'متوازنة', low: 'ضعيفة' })[CFG.quality]; AB.writeJSON(AB.keys.setup, SETUP); }
+    // «تلقائي» يختار حسب الجهاز (AGPGfx.tierOf)، والمشهد يستلم الدرجة الفعلية
+    function gfxQ() { var G = window.AGPGfx; if (CFG.quality !== 'auto') return CFG.quality; return G ? G.KEYS[G.tierOf('auto')] : 'mid'; }
+    function saveSetup() { if (DEMO && !FLOW) return; SETUP.answerSec = String(CFG.answerSec); SETUP.sound = CFG.sound; SETUP.quality = ({ auto: 'تلقائي', min: 'ضعيفة جداً', low: 'ضعيفة', mid: 'متوازنة', high: 'قوية' })[CFG.quality]; AB.writeJSON(AB.keys.setup, SETUP); }
     function paintSettings() {
         [].forEach.call($('sSec').querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-v') === CFG.answerSec)); });
         [].forEach.call($('sGfx').querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === CFG.quality)); });
@@ -469,7 +489,7 @@
     // ---------- التحكم عن بعد (js/agp-remote-control.js): الجسر والسؤال بالجوال + أزرار كل مرحلة + نفس إعدادات المباراة ----------
     (function attachRemote() {
         var RC = AGP.remoteControl; if (!RC || typeof RC.attach !== 'function') return;
-        var SECS = [10, 15, 20, 30], GFX = ['high', 'mid', 'low'], GFX_N = ['عالية', 'متوازنة', 'ضعيفة'];
+        var SECS = [10, 15, 20, 30], GFX = ['auto', 'min', 'low', 'mid', 'high'], GFX_N = ['تلقائي', 'ضعيفة جداً', 'ضعيفة', 'متوازنة', 'قوية'];
         var autoOn = function () { return $('bAuto').getAttribute('aria-checked') === 'true'; };
         var settings = RC.matchSettings([
             { key: 'answerSec', type: 'choice', label: 'وقت الإجابة (ثانية)', options: SECS.map(String), section: 'إعدادات المباراة', note: 'من السؤال الجاي' },

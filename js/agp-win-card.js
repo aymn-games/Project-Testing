@@ -289,6 +289,56 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             fallbackColor: '#f3c43a',
             backGlow: '255,90,20'
         },
+        // أندروميدا — منح محدود. WebP متحرك (600×815، 15 إطار/ثانية، 6 ثواني
+        // يتكرر) من مقطع صاحب المشروع بخلفية خضراء: سماء اللوحين تتحرك بلقطات
+        // المقطع نفسه، والباقي ثابت مثله، وفُرّغ الأخضر. الفتحة دائرة
+        // (150→449 × 83→382)، الاسم باللوح الأول والنقاط/الترتيب بالثاني.
+        'andromeda': {
+            image: 'win-card-andromeda.webp',
+            width: 600,
+            height: 815,
+            photoHole: { x: 149, y: 82, w: 302, h: 302 },
+            holeBleed: 4,
+            nameBox: { x: 125, y: 452, w: 350, h: 70 },
+            detailBox: { x: 125, y: 604, w: 350, h: 95 },
+            detailScale: 0.72,                                 // اللوح قصير — ثلاث أسطر تدخل داخله
+            textColor: 'linear-gradient(180deg,#ffffff 0%,#fff0cf 55%,#f6cf8a 100%)',
+            detailColor: 'linear-gradient(180deg,#ffffff 0%,#fff0cf 55%,#f6cf8a 100%)',
+            fallbackBg: '#160a33',
+            fallbackColor: '#f6cf8a'
+        },
+        // أكا AKA (نيون بنفسجي) — منح محدود. الأصل JPG 896×1152 بخلفية سوداء: فُرّغ
+        // الأسود بشفافية التوهج نفسه، وبقي جسم الحلقة واللوح شبه صلبين عشان يبانون على
+        // أي خلفية. حافة الصورة تختفي تحت الحلقة (مركزها 452,518). لوح واحد فيه الاسم
+        // بس (بدون نقاط ولا ترتيب) بطلب صاحب المشروع.
+        'aka': {
+            image: 'win-card-aka.webp',
+            width: 896,
+            height: 1152,
+            photoHole: { x: 200, y: 266, w: 504, h: 504 },
+            holeBleed: 6,
+            nameBox: { x: 187, y: 890, w: 540, h: 136 },
+            nameScale: 1.2,
+            maxLines: 0,                                       // الاسم بس
+            textColor: 'linear-gradient(180deg,#ffffff 0%,#f6e6ff 55%,#e3b8ff 100%)',
+            fallbackBg: '#12052a',
+            fallbackColor: '#e3b8ff'
+        },
+        // عزوز الثاني — منح محدود. 490×485. «عزوز» مطبوعة باللوح، فـprintedName
+        // يخفي اسم الفايز فوقها (يبقى كـtitle)، وما فيه كرت سفلي للأسطر.
+        'azooz-boss': {
+            image: 'win-card-azooz-boss.png',
+            width: 490,
+            height: 485,
+            photoHole: { x: 179, y: 203, w: 132, h: 134 },
+            holeBleed: 4,
+            nameBox: { x: 20, y: 335, w: 450, h: 90 },
+            maxLines: 0,
+            printedName: true,
+            fallbackBg: '#111216',
+            fallbackColor: '#ffffff',
+            sound: 'win-card-azooz-boss.mp3'                   // من صاحب المشروع، 10.9 ثانية بمستوى 40%
+        },
         // حتحت — منح محدود. تصميم تحت البحر (فارس + «حتحت» فوق الحلقة، الحلقة
         // ظاهرة كاملة)، الأصل JPG 1184×1680: فُرّغت الفتحة الداكنة داخل الحلقة
         // (256→929 × 366→998) وبقيت أذرع الأخطبوط والموج فوقها. الصورة مستطيل
@@ -639,8 +689,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             injectStyles();
 
             var name = playerName(player);
-            var nameStyle = boxStyle(tpl.nameBox, tpl) + 'font-size:' + nameFontSize(name) +
-                ';background-image:' + tpl.textColor + ';';
+            // nameScale (اختياري): يكبّر خط الاسم للوح طويل.
+            // printedName: الاسم مطبوع بصورة البطاقة نفسها — لا نكتب اسم الفايز فوقه (يبقى كـtitle).
+            var nameHtml = tpl.printedName ? '' :
+                '<div class="agp-wincard-text" style="' + boxStyle(tpl.nameBox, tpl) + 'font-size:' + (tpl.nameScale ? (parseFloat(nameFontSize(name)) * tpl.nameScale).toFixed(2) + 'cqw' : nameFontSize(name)) +
+                ';background-image:' + tpl.textColor + ';">' + escapeHtml(name) + '</div>';
 
             var list = normalizeLines(lines);
             // lineOrder (اختياري، البطاقات المرفوعة): أي الأسطر تطلع وبأي ترتيب —
@@ -659,12 +712,13 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             if (tpl.sound && !(opts && opts.silent)) playOnce(player, tpl, opts && opts.volume);
             return '<div class="agp-wincard' + (pop ? ' agp-wincard-pop' : '') + '" style="aspect-ratio:' + tpl.width + '/' + tpl.height + ';' + zoomStyle(tpl) +
                 (tpl.petal ? '--p1:' + tpl.petal[0] + ';--p2:' + tpl.petal[1] + ';' : '') +
-                (tpl.backGlow ? '--g:' + tpl.backGlow + ';' : '') + '">' +
+                (tpl.backGlow ? '--g:' + tpl.backGlow + ';' : '') + '"' +
+                (tpl.printedName ? ' title="' + escapeHtml(name) + '"' : '') + '>' +
                 avatarHtml(player, tpl) +
                 (tpl.backGlow ? '<div class="agp-wc-backglow"></div>' : '') +
                 '<img class="agp-wincard-frame' + (tpl.backGlow ? ' agp-wincard-glowframe' : '') + (tpl.up && tpl.up.glow ? ' agp-wc-upglow' : '') + '" src="' + escapeHtml(asset(tpl.image)) + '" alt=""' +
                 (tpl.up && tpl.up.glow ? ' style="--agp-wc-ug:' + tpl.up.glow + ';"' : '') + '>' +
-                '<div class="agp-wincard-text" style="' + nameStyle + '">' + escapeHtml(name) + '</div>' +
+                nameHtml +
                 (detailHtml ? '<div class="agp-wincard-detail" style="' + boxStyle(tpl.detailBox, tpl) + '">' + detailHtml + '</div>' : '') +
                 (tpl.fx ? fxHtml(player, tpl, name + '|' + list.join('|')) : '') +
                 (tpl.up ? upFxHtml(player, tpl) : '') +
@@ -679,6 +733,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         },
 
         /** Plays the card's sound now (e.g. a profile button), ignoring the repeat gap. */
+        /** عنصر الصوت نفسه (المتجر يعرف منه متى بدأ ومتى خلص)، أو null. */
+        soundEl: function (player) {
+            var tpl = templateFor(player);
+            return (tpl && tpl.sound && audioFor(tpl)) || null;
+        },
         playSound: function (player, volume) {
             var tpl = templateFor(player);
             if (!tpl || !tpl.sound) return false;

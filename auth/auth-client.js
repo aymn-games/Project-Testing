@@ -659,7 +659,7 @@ function showHourlyFrameCodesNotice(codes) {
         code.textContent = c.code;
         var name = document.createElement('span');
         name.style.cssText = 'font-size:11.5px;color:#a99fd0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
-        name.textContent = (c.frame && c.frame.displayNameAr) || '';
+        name.textContent = (c.frame && c.frame.displayNameAr) || (c.kind === 'choice' ? 'تختار إطارك من كل الإطارات' : '');
         t.appendChild(code); if (name.textContent) t.appendChild(name);
         var copy = document.createElement('button');
         copy.type = 'button'; copy.textContent = 'نسخ';
@@ -871,13 +871,13 @@ function equipFrame(frameType, frameRef) {
 }
 
 /** Owner saves the custom name on a frame that allows it (frame.nameCustomizable).
- * style: {text, font, color, size} — empty text goes back to the TikTok name.
+ * style: {text, font, color, size, shape} — empty text goes back to the TikTok name.
  * result.error: not_owned | not_customizable | name_too_long | invalid_chars |
- * invalid_name | invalid_font | invalid_color */
+ * invalid_name | invalid_font | invalid_color | invalid_shape */
 function setFrameName(frameType, frameRef, style) {
     style = style || {};
     return request('/api/collectibles/frame-name', { method: 'POST', body: {
-        frameType: frameType, frameRef: frameRef, text: style.text, font: style.font, color: style.color, size: style.size
+        frameType: frameType, frameRef: frameRef, text: style.text, font: style.font, color: style.color, size: style.size, shape: style.shape
     } });
 }
 
@@ -1481,7 +1481,7 @@ function requireAdmin(redirectTo, nonAdminRedirectTo) {
 
 global.AGPAuth = {
     API_BASE: API_BASE,
-    // طلب عام لأي مسار API (يرفق Token الجلسة تلقائياً) — يستخدمه المتجر (store/store-common.js).
+    // طلب عام لأي مسار API (يرفق Token الجلسة تلقائياً) — يستخدمه المتجر (js/agp-direct-pay.js و store/store-common.js).
     request: request,
     getToken: getToken,
     getCachedUser: getCachedUser,

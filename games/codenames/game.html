@@ -22,6 +22,10 @@
 <script src="../../js/agp-live-watch.js"></script>
 <script src="../../js/agp-player-card.js"></script>
 <script src="../../js/agp-win-card.js"></script>
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="../../js/agp-screens.js"></script>
 <script src="codenames-easy-words.js"></script>
 <script src="codenames-words.js"></script>
 <script src="codenames-chars.js"></script>
@@ -688,7 +692,7 @@ input:focus{outline:none}
     </div>
   </sc-if>
 
-  <sc-if value="{{ isOver }}" hint-placeholder-val="{{ false }}">
+  <sc-if value="{{ false }}" hint-placeholder-val="{{ false }}">
     <div data-screen-label="Winner" style="position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;align-items:center;padding:16px;overflow-y:auto;box-sizing:border-box;background:rgba(8,4,16,.5);backdrop-filter:blur(14px);font-family:'Zain',sans-serif;animation:fade .3s ease">
       <sc-if value="{{ winAssassin }}" hint-placeholder-val="{{ false }}">
         <span aria-hidden="true" style="position:fixed;inset:0;pointer-events:none;animation:skullFlash 1.6s ease 1"></span>
@@ -807,7 +811,19 @@ class Component extends DCLogic {
     this.matchStartedAt=null; this.reported=false;
     return {board,starter,turn:starter};
   }
-  componentDidMount(){
+  // شاشة الفوز الموحّدة (js/agp-screens.js): فوز الفريق، أو فوز لاعب بالوضع الفردي — بدل شاشة القالب القديمة
+  mountWinScr(){ const V=()=>this.renderVals(), o={ game:'كود نيمز', onAgain:()=>V().rematch(), onNew:()=>V().newMatch(), onExit:()=>V().confirmExit() };
+    this.TW=AGPScreens.mountTeamWin(o); this.WIN=AGPScreens.mountWin(o);
+    AGPScreens.watchPoints(v=>{ this._pts=v; this.syncWin(); }); }
+  syncWin(){ if(!this.TW) return; const s=this.state, open=s.phase==='over'&&!!s.win;
+    if(!open){ if(this.TW.isOpen()) this.TW.hide(); if(this.WIN.isOpen()) this.WIN.hide(); if(this._wk!=null) this._pts=undefined; this._wk=null; return; }
+    const solo=!!(false), team=solo?null:({name:s.teams[s.win.team].name,color:TC[s.win.team].c}), names=(s.players[s.win.team])||[], key=JSON.stringify([solo,team&&team.name,names]);
+    if(this._wk!==key){ this._wk=key; this._wp=this._pts;
+      const mk=n=>{ const p=this.reg.player(n); return {id:n,name:n,avatar:p.avatarUrl||null,winCard:p.winCard||null}; };
+      if(solo){ const p=mk(names[0]); p.winVideo=(this.reg.winVideo&&this.reg.winVideo(names[0]))||null; this.WIN.show({ player:p, total:1, points:this._pts }); }
+      else this.TW.show({ team, players:team?names.map(mk):[], mvpId:null, points:this._pts, sub:(s.win.reason==='assassin'?'الفريق الخصم فتح الصندوق الأسود':'كشف كل صناديقه'), line:'تعادل · ما فيه فريق فاز' }); }
+    else if(this._wp!==this._pts){ this._wp=this._pts; (solo?this.WIN:this.TW).setPoints(this._pts); } }
+  componentDidMount(){ this.mountWinScr();
     this.fit=()=>this.setState({narrow:innerWidth<820,scale:Math.min(innerWidth/1920,(innerHeight-80)/1000)}); this.fit(); addEventListener('resize',this.fit);
     CN.connect(); this.unsub=CN.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower));
     this.unsubSt=CN.onStatus(st=>this.setState({reconnecting:st==='connecting'||st==='disconnected'||st==='error'}));
@@ -911,7 +927,7 @@ class Component extends DCLogic {
         canPick:ph==='guess',
         tiles:S.board.map((b,i)=>{ const rev=b.open||b.auto; return {w:b.w,t:rev?b.t:null,auto:!!b.auto,pick:picks.indexOf(i)+1,votes:b.votes.length}; }) } }; }
   // support.js يمرّر prevProps فقط — نتابع آخر لوحة أرسلناها بأنفسنا
-  componentDidUpdate(){ const S=this.state, st=JSON.stringify([S.turn,S.phase,S.hint,this.turnId||0]);
+  componentDidUpdate(){ this.syncWin(); const S=this.state, st=JSON.stringify([S.turn,S.phase,S.hint,this.turnId||0]);
     if(this._syncedBoard!==S.board||this._syncedSt!==st){ this._syncedSt=st; this.sync(); }
     const sig=JSON.stringify([this.state.roles[1].spy,this.state.roles[2].spy]); if(sig!==this._spySig){ this._spySig=sig;
       // تغيّر السباي ماستر لفريق: الجوالات اللي دخلت بطلب مقبول لهالفريق تنقفل فوراً (الباركود الخاص يبطل في updateSlots)

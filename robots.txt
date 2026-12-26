@@ -9,6 +9,7 @@ Disallow: /dashboard/
 Disallow: /dashboard-core/
 Disallow: /stream-studio.html
 Disallow: /streamer-stats.html
+Disallow: /affiliate.html
 Disallow: /profile.html
 Disallow: /login.html
 Disallow: /signup.html

@@ -5866,7 +5866,7 @@
                 f.appendChild(pl);
                 if (!st.gamesSubscriber && st.plans.some(function (p) { return p.price && p.discount === 0; })) f.appendChild(el('div', 'fine', 'مشتركين منصة الألعاب لهم خصم على اشتراك فيرو.'));
                 var sbtn = el('a', 'ob-btn primary lg', 'اشترك من المتجر');
-                sbtn.href = st.url || '../store.html';
+                sbtn.href = st.url || '../frames.html';
                 f.appendChild(sbtn);
             }
             var cf = el('form', 'ob-glogin');

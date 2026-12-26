@@ -798,7 +798,39 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         box.innerHTML = iconHtml + '<h2>' + title + '</h2><p class="agp-shell-status">' + escapeHtml(sub) + '</p>';
     }
 
+    /* اللوبي الموحّد (js/agp-screens.js — نفس لوبي روليت الإقصاء): يشتغل بس للعبة اللي تحمّل
+     * agp-screens.js قبل هذا الملف؛ غيرها يبقى على لوبي الشل القديم تحت بدون أي تغيير.
+     * الدخول والطرد وبدء الجولة كلها نفس دوال الشل (handleStartRoundClick / AGP.player.removePlayer). */
+    var _uLob = null;
+    function unifiedLobbyOn() { return !!(window.AGPScreens && window.AGPScreens.mountLobby); }
+    function renderUnifiedLobby() {
+        var S = window.AGPScreens, max = _settingsValues.maxPlayers;
+        if (!_uLob) {
+            _uLob = S.mountLobby({
+                title: _config.lobbyTitle || String(document.title || '').split(' — ')[0],
+                keyword: _lastKeyword, max: max ? String(max) : '∞', startLabel: 'ابدأ المباراة',
+                onStart: handleStartRoundClick,
+                onKick: function (id) { if (AGP.player && typeof AGP.player.removePlayer === 'function') AGP.player.removePlayer(id); },
+                onExit: function () { S.askExit('ترجع للإعدادات؟', function () { _uLob.show(false); renderSettingsScreen(false); if (_overlayEl) _overlayEl.style.display = ''; }); }
+            });
+            _uLob.root.style.zIndex = '99999'; // فوق هيدر الشل الثابت (#agp-persistent-header = 99998)
+        }
+        if (_uLob.setKeyword) _uLob.setKeyword(_lastKeyword);
+        if (_uLob.setMax) _uLob.setMax(max ? String(max) : '∞');
+        // الألعاب تخفي طبقة «جاري الاتصال» حقتها لما يصير الصندوق agp-lobby-box (تراقبه بـMutationObserver على المحتوى)
+        var box = el('agp-shell-box');
+        if (box) { box.className = 'agp-lobby-box'; box.innerHTML = ''; }
+        hideOverlay(); _uLob.show(true); renderUnifiedLobbyPlayers();
+    }
+    function renderUnifiedLobbyPlayers() {
+        if (!_uLob || _roundStarted) return;
+        var players = AGP.gameManager.getPlayers();
+        _uLob.render(players.map(function (p) { return { id: p.id, name: p.name || p.username || p.id, avatar: p.avatarUrl || p.avatar || null, frame: p.frame && p.frame.imageFilename ? p.frame : null }; }));
+        _uLob.setStart(players.length >= (_config.minPlayersToStart || 1));
+    }
+
     function renderLobbyScreen() {
+        if (unifiedLobbyOn()) return renderUnifiedLobby();
         var box = el('agp-shell-box');
         box.className = 'agp-lobby-box';
         box.innerHTML =
@@ -819,6 +851,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     }
 
     function renderLobbyPlayerList() {
+        if (_uLob) renderUnifiedLobbyPlayers();
         var list = el('agp-lobby-list');
         if (!list) return;
         var players = AGP.gameManager.getPlayers();
@@ -867,6 +900,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     function handleStartRoundClick() {
         var minPlayers = _config.minPlayersToStart || 1;
         if (AGP.gameManager.getPlayers().length < minPlayers) {
+            if (_uLob) { _uLob.toast('محتاج ' + minPlayers + ' لاعبين على الأقل قبل بدء الجولة'); return; }
             renderLobbyScreen();
             var status = el('agp-lobby-list');
             if (status) {
@@ -881,6 +915,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         AGP.gameManager.closeRegistration();
         AGP.keywordManager.deactivate();
         _roundStarted = true;
+        if (_uLob) _uLob.show(false);
         AGP.events.emit('game:roundStarted', { id: _config.gameId });
         hideOverlay();
         if (typeof _config.onStartRound === 'function') {

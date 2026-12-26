@@ -378,6 +378,22 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             nameLeftPct: 43.28, nameTopPct: 38.88, nameWidthPct: 32.23, nameHeightPct: 33.72,
             printedName: true
         },
+        // إطار "عزوز الثاني" — منح محدود، ضمن باكج «عزوز الثاني». متحرك: WebP (12 لقطة
+        // بالثانية، 6 ثواني يتكرر بدون قفزة) من مقطع صاحب المشروع بخلفية خضراء: العصا
+        // تلف وراسها يلمع، والباقي ثابت. الفراغ تحت لوح «عزوز» انعبّى رخام أسود وصار
+        // لوح اسم اللاعب (وانشالت الزخرفة المدلّاة بنصه)، وطرف العصا تحت الكرسي مخفي.
+        // الـpng لقطة ثابتة بنفس المقاسات للمعاينات. مركز الفتحة 238,258.5 على 1140×498.
+        'frame-azooz-boss.png': {
+            canvasW: 1140, canvasH: 498, contentTop: 8, contentHeight: 484,
+            avatarLeftPct: 9.82, avatarTopPct: 25.62, avatarWidthPct: 22.11, avatarHeightPct: 52.07,
+            nameLeftPct: 41.23, nameTopPct: 59.50, nameWidthPct: 23.33, nameHeightPct: 15.29,
+            anim: 'frame-azooz-boss.webp',
+            nameShapes: true,                                 // صاحبه يختار شكل الاسم من البروفايل بعد
+            nameSizeMax: 150,                                 // أكبر من كذا يطلع فوق كلمة «عزوز»
+            fitFont: true, shrinkName: true,
+            kickPos: [95, 14],                                // × باللوبي يمين القبعة، بعيد عن الاسم والعصا
+            overflowTop: true
+        },
         // إطار "الخفاش البرونزي" — منح محدود (خارج المتجر وعرض الإطارات).
         // مقاس بالبكسل على 2157×729: نافذة المحتوى = أعلى/أسفل بكسل غير شفاف
         // (20→711)، مربع الصورة = حدود الفتحة الدائرية الشفافة (392→846 ×
@@ -706,6 +722,30 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             edgeGlow: '255,90,20',                            // حدود نارية تتنفس تبيّن الإطار على خلفية اللوبي الغامقة
             fitFont: true
         },
+        // [أندروميدا] منح محدود — WebP متحرك (848×299، 15 إطار/ثانية، 6 ثواني
+        // يتكرر) من مقطع صاحب المشروع بخلفية خضراء: سماء اللوح تتحرك بلقطات
+        // المقطع نفسه، والباقي ثابت مثله. فُرّغ الأخضر وبقايا تصميم ثاني كانت
+        // مقصوصة على الحافة اللي فوق. الفتحة مركزها 204,144 ونصف قطرها 88،
+        // والصورة دائرة 184 تدخل تحت الحلقة شوي. content 7→294.
+        'frame-andromeda.webp': {
+            canvasW: 848, canvasH: 299, contentTop: 7, contentHeight: 287,
+            avatarLeftPct: 13.21, avatarTopPct: 15.68, avatarWidthPct: 21.70, avatarHeightPct: 64.11,
+            nameLeftPct: 42.45, nameTopPct: 37.98, nameWidthPct: 44.34, nameHeightPct: 33.10
+        },
+        // [سيلفر] منح محدود — باكج مع بطاقة الإقصاء «سيلفر». الأصل 1080×508
+        // بخلفية غامقة قريبة من لون الأقمشة، فُرّغت وتكبّر مرتين (2160×1008).
+        // الفتحة بيضاوية شوي (أعرض من طولها) مركزها 461,541، والصورة 556×546
+        // تدخل تحت الحلقة. الاسم بين النجمتين المرسومتين باللوح (1398→1880).
+        'frame-silver.png': {
+            canvasW: 2160, canvasH: 1008, contentTop: 57, contentHeight: 943,
+            avatarLeftPct: 8.47, avatarTopPct: 22.38, avatarWidthPct: 25.74, avatarHeightPct: 57.90,
+            nameLeftPct: 64.72, nameTopPct: 40.67, nameWidthPct: 22.31, nameHeightPct: 22.80,
+            textColor: '#3a2410', fitFont: true,
+            overflowTop: true,     // الدفة والأعلام تطلع برا ارتفاع البطاقة بدل ما تنقص
+            nameColor: 'brown',    // لون الاسم المخصص الافتراضي (اللوح فاتح)
+            shrinkName: true,      // المساحة بين النجمتين ضيقة: الاسم الطويل يصغر بدل ما ينقص
+            kickPos: [94.4, 26]    // × باللوبي على العلم فوق اللوح، فما ياخذ من مساحة الاسم
+        },
         'frame-girls-bunny-blue.png': {
             canvasW: 2158, canvasH: 729, contentTop: 29, contentHeight: 511,
             avatarLeftPct: 12.23, avatarTopPct: 29.55, avatarWidthPct: 17.15, avatarHeightPct: 68.88,
@@ -775,9 +815,23 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         'purple': { label: 'بنفسجي', color: '#b18cff' },
         'blue': { label: 'أزرق', color: '#4d97ff' },
         'sky': { label: 'سماوي', color: '#5ec2ff' },
-        'green': { label: 'أخضر', color: '#2fd47a' }
+        'green': { label: 'أخضر', color: '#2fd47a' },
+        // plate: يطلع بالمحرر بس للإطار اللي لونه الافتراضي هو (nameColor بقالبه) — للوح الفاتح.
+        'brown': { label: 'بني غامق', color: '#3a2410', swatch: '#5a3a1c', plate: true }
     };
     var NAME_SIZE_MIN = 80, NAME_SIZE_MAX = 220;
+    // شكل الاسم — يطلع بالمحرر للإطار اللي بقالبه nameShapes: true. (c = لون الاسم)
+    // filter مو text-shadow، عشان يشتغل مع الألوان المتدرجة (فضي/ذهبي) بعد.
+    function shade(hex, k) { return '#' + [1, 3, 5].map(function (i) { return ('0' + Math.round(parseInt(hex.substr(i, 2), 16) * k).toString(16)).slice(-2); }).join(''); }
+    var NAME_SHAPES = {
+        'normal': { label: 'عادي' },
+        // حدود فاتحة (اللوح أسود)، وذهبية لو الاسم نفسه أبيض أو فضي
+        'outline': { label: 'حدود', css: function (c) { var o = c === '#ffffff' || c === '#c9ced6' ? '#c8922e' : '#ffffff'; return 'text-shadow:none;filter:drop-shadow(.035em 0 0 ' + o + ') drop-shadow(-.035em 0 0 ' + o + ') drop-shadow(0 .035em 0 ' + o + ') drop-shadow(0 -.035em 0 ' + o + ');'; } },
+        'glow': { label: 'توهج', css: function (c) { return 'text-shadow:none;filter:drop-shadow(0 0 .08em ' + c + ') drop-shadow(0 0 .28em ' + c + ');'; } },
+        // بارز: جسم الحرف بدرجة أغمق من لون الاسم نفسه
+        'raised': { label: 'بارز', css: function (c) { var a = shade(c, 0.55), b = shade(c, 0.38); return 'text-shadow:none;filter:drop-shadow(0 .05em 0 ' + a + ') drop-shadow(0 .05em 0 ' + b + ') drop-shadow(0 .06em .08em #000);'; } },
+        'italic': { label: 'مائل', css: function () { return 'transform:skewX(-14deg);'; } }
+    };
 
     // مجلد الموقع من رابط هذا الملف نفسه، عشان الخط المحلي يتحمّل من أي عمق.
     var SITE_BASE = (function () {
@@ -826,20 +880,22 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             text: String(c.text),
             font: NAME_FONTS[c.font] ? c.font : 'cairo',
             color: NAME_COLORS[c.color] ? c.color : 'silver',
-            size: size >= NAME_SIZE_MIN && size <= NAME_SIZE_MAX ? size : 100
+            size: size >= NAME_SIZE_MIN && size <= NAME_SIZE_MAX ? size : 100,
+            shape: NAME_SHAPES[c.shape] ? c.shape : 'normal'
         };
     }
 
     /** ستايل نص الاسم المخصص (الخط واللون والحجم) فوق لوح الاسم. */
-    function customNameCss(cn, nameHeightPx, nameWidthPx) {
+    function customNameCss(cn, nameHeightPx, nameWidthPx, tight, sizeMax) {
         loadNameFont(cn.font);
         var f = NAME_FONTS[cn.font], c = NAME_COLORS[cn.color];
-        var px = nameHeightPx * 0.62 * cn.size / 100;
+        var px = nameHeightPx * 0.62 * Math.min(cn.size, sizeMax || NAME_SIZE_MAX) / 100;
         // اسم طويل يصغر لين يدخل اللوح (تقدير ~0.58 من حجم الخط لكل حرف) بدل ما ينقص بـ«…».
         var len = Array.from(cn.text).length;
-        if (nameWidthPx && len) px = Math.min(px, nameWidthPx * 0.92 / (len * 0.58));
-        px = Math.max(9, Math.round(px));
-        var css = "font-family:'" + f.family + "',Cairo,sans-serif;font-size:" + px + 'px;line-height:1;white-space:nowrap;';
+        if (nameWidthPx && len) px = Math.min(px, nameWidthPx * 0.92 / (len * (tight ? 0.52 : 0.58)));
+        // tight (shrinkName بالقالب): لوح ضيّق — يصغر تحت 9px بدل ما ينقص، وسطر أطول عشان ما تنقص ذيول الحروف.
+        px = tight ? Math.max(4, Math.floor(px * 2) / 2) : Math.max(9, Math.round(px));
+        var css = "font-family:'" + f.family + "',Cairo,sans-serif;font-size:" + px + 'px;line-height:' + (tight ? 1.7 : 1) + ';white-space:nowrap;';
         if (c.gradient) {
             css += 'background-image:' + c.gradient + ';-webkit-background-clip:text;background-clip:text;' +
                 '-webkit-text-fill-color:transparent;color:transparent;text-shadow:none;' +
@@ -847,7 +903,16 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         } else {
             css += 'color:' + c.color + ';-webkit-text-fill-color:' + c.color + ';';
         }
+        var shape = NAME_SHAPES[cn.shape];
+        if (shape && shape.css) css += shape.css(c.swatch || c.color);
         return css;
+    }
+
+    // shrinkName (اختياري بقالب الإطار): خط الاسم الطويل يصغر (لين 48%) عشان يدخل
+    // لوح ضيّق. بـem فيمشي مع أي حجم خط تحطه اللعبة على اللوح.
+    function shrinkNameCss(name, nameHeightPx, nameWidthPx) {
+        var need = Array.from(String(name)).length * 0.56 * Math.max(9, Math.round(nameHeightPx * 0.65));
+        return 'font-size:' + Math.round(Math.max(0.48, Math.min(1, nameWidthPx / need)) * 100) / 100 + 'em;line-height:1.5';
     }
 
     // frame (اختياري) = player.frame: إطار مرفوع من صفحة التصاميم قالبه يوصل
@@ -1216,7 +1281,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var nameHtml = tpl.printedName ? '' :
             '<span class="agp-pcard-tpl-name" data-agp-pcard-name="1" style="' + nameStyle + '">' +
             '<span class="agp-pcard-name-inner"' +
-            (customName ? ' style="' + escapeHtml(customNameCss(customName, layout.nameHeightPx, tpl.nameWidthPct / 100 * layout.cardWidthPx)) + '"' : '') + '>' +
+            (!customName && tpl.shrinkName ? ' dir="auto" style="' + shrinkNameCss(name, layout.nameHeightPx, tpl.nameWidthPct / 100 * layout.cardWidthPx) + '"' : '') +
+            (customName ? ' style="' + escapeHtml(customNameCss(customName, layout.nameHeightPx, tpl.nameWidthPct / 100 * layout.cardWidthPx, tpl.shrinkName, tpl.nameSizeMax)) + '"' : '') + '>' +
             escapeHtml(customName ? customName.text : name) + '</span>' +
             '</span>';
 
@@ -1357,14 +1423,30 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
     AGP.playerCard = {
 
-        /** خيارات تخصيص الاسم على الإطار (لصفحة البروفايل): {fonts, colors, sizeMin, sizeMax}. */
-        nameStyleOptions: function () {
+        /**
+         * خيارات تخصيص الاسم على الإطار (لصفحة البروفايل): {fonts, colors, shapes, defaultColor, sizeMin, sizeMax}.
+         * shapes = null للإطار اللي ما يدعم شكل الاسم (nameShapes بقالبه).
+         * إطار لوحه فاتح (nameColor بقالبه): لونه الغامق يطلع أول الألوان وهو الافتراضي.
+         */
+        nameStyleOptions: function (imageFilename) {
+            var tpl = imageFilename ? FRAME_TEMPLATES[imageFilename] : null, def = (tpl && tpl.nameColor) || null;
+            var keys = Object.keys(NAME_COLORS).filter(function (k) { return k !== def && !NAME_COLORS[k].plate; });
+            if (def) keys.unshift(def);
             return {
                 fonts: Object.keys(NAME_FONTS).map(function (k) { return { key: k, label: NAME_FONTS[k].label, family: NAME_FONTS[k].family }; }),
-                colors: Object.keys(NAME_COLORS).map(function (k) { var c = NAME_COLORS[k]; return { key: k, label: c.label, swatch: c.swatch || c.color }; }),
+                colors: keys.map(function (k) { var c = NAME_COLORS[k]; return { key: k, label: c.label, swatch: c.swatch || c.color }; }),
+                shapes: tpl && tpl.nameShapes ? Object.keys(NAME_SHAPES).map(function (k) { return { key: k, label: NAME_SHAPES[k].label }; }) : null,
+                shapeCss: function (shape, color) { var s = NAME_SHAPES[shape], c = NAME_COLORS[color]; return s && s.css && c ? s.css(c.swatch || c.color) : ''; },
+                defaultColor: def,
                 sizeMin: NAME_SIZE_MIN,
-                sizeMax: NAME_SIZE_MAX
+                sizeMax: (tpl && tpl.nameSizeMax) || NAME_SIZE_MAX
             };
+        },
+
+        /** هل صورة الإطار نفسها متحركة؟ (غير اللمعة والفراشات) */
+        isAnimated: function (imageFilename) {
+            var tpl = FRAME_TEMPLATES[imageFilename] || {};
+            return Boolean(tpl.anim || tpl.fire || /^frame-[\w-]+\.(webp|svg)$/.test(imageFilename));
         },
 
         /** يحمّل خط الاسم مسبقاً (للمعاينة بالبروفايل). */
