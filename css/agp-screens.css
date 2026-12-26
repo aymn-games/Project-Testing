@@ -72,6 +72,8 @@
 .ws-ov[hidden],#champBg[hidden],.ws-bg[hidden],.lob[hidden]{display:none}
 /* خلفية المنصة تحت شاشة الفوز، فتبقى بنفسجية غامقة وما تتلوّن من مشهد اللعبة */
 #champBg,.ws-bg{position:fixed;inset:0;z-index:84;overflow:hidden;background:#07060b;animation:agpsFade .3s ease}
+/* mountWin({clear:true}): مشهد اللعبة يبان وراها. بدون تمويه (blur) لأنه ثقيل فوق الثري دي */
+.ws-bg.clear{background:rgba(7,6,11,.66)}.ws-ov.clear{background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 .ws-in{margin:auto 0;text-align:center;max-width:100%;display:flex;flex-direction:column;align-items:center}
 .ws-vid{position:relative;overflow:hidden;flex:none;width:clamp(160px,22vh,260px);height:clamp(160px,22vh,260px);margin-bottom:18px;border-radius:24px;box-sizing:border-box;border:1px dashed rgba(167,139,250,.4);background:rgba(255,255,255,.03);animation:agpsAgpPop .45s cubic-bezier(.2,1,.3,1) both}.ws-vid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .ws-who{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin:clamp(18px,4vh,56px) 0 clamp(16px,3.5vh,44px)}
@@ -90,7 +92,7 @@
 .ws-ring.pop .ws-av{animation:wsPop .5s cubic-bezier(.2,1.2,.4,1) both}
 .ws-rank{position:absolute;z-index:2;bottom:6%;left:50%;transform:translateX(-50%);padding:3px 13px;border-radius:999px;font:900 15px/1.3 'Alexandria',sans-serif;color:#f5f3ff;background:linear-gradient(180deg,#7c5bd6,#5b3fb0);border:2px solid #0d0a18;box-shadow:0 4px 12px rgba(0,0,0,.4)}
 .ws-ring.pop .ws-rank{animation:wsRank .45s cubic-bezier(.2,1.4,.4,1) .45s both}
-.ws-name{display:block;margin-top:clamp(10px,1.8vh,18px);max-width:min(560px,90vw);font:900 clamp(26px,4.2vh,38px)/1.2 'Alexandria','IBM Plex Sans Arabic',sans-serif;color:#f4f2f8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws-name{display:block;padding-block:.25em;margin:calc(clamp(10px,1.8vh,18px) - .25em) 0 -.25em;max-width:min(560px,90vw);font:900 clamp(26px,4.2vh,38px)/1.2 'Alexandria','IBM Plex Sans Arabic',sans-serif;color:#f4f2f8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ws-pts{margin-top:6px;font:500 15px/1.5 'Alexandria','IBM Plex Sans Arabic',sans-serif;color:#a59bc9}
 .ws-pts b{color:#ddd6fe;font-weight:700}
 .ws-pts b:not(.num),.ws-pts b:not(.num)+.ws-dot{display:none}

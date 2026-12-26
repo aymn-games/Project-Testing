@@ -1423,7 +1423,7 @@ function handleEquipFrame(req, res, body, user) {
 
 /**
  * صاحب الإطار يحفظ تخصيص اسمه عليه (للإطارات اللي تسمح بس).
- * body: {frameType, frameRef, text, font, color, size} — text فاضي = اسم تيك توك.
+ * body: {frameType, frameRef, text, font, color, size, shape} — text فاضي = اسم تيك توك.
  */
 function handleSetFrameName(req, res, body, user) {
   var result = collectiblesService.setFrameName(user.id, body || {});
@@ -2577,7 +2577,37 @@ function handlePublicLiveStreams(req, res) {
   });
   var streams = Object.keys(byUser).map(function (k) { return byUser[k]; })
     .sort(function (x, y) { return (y.viewers || 0) - (x.viewers || 0); });
-  sendJson(res, 200, { success: true, streams: streams });
+  sendJson(res, 200, { success: true, streams: streams, challenges: listPublicChallenges() });
+}
+
+/** تحديات البثين الشغّالة الآن (بطاقة وحدة للستريمرين) — حقول عامة فقط، وبس لو
+ * واحد من البثين على الأقل متصل فعلاً. */
+function listPublicChallenges() {
+  var matches = [];
+  try { matches = require('../challenge/challenge-match').listActiveMatches(); } catch (err) { logger.error('Public live streams: challenges failed:', err); }
+  return matches.filter(function (m) {
+    return m.sides.some(function (s) { return s.stream === 'connected'; });
+  }).map(function (m) {
+    return {
+      id: m.id,
+      game: m.game,
+      gameName: m.gameName,
+      status: m.over ? 'over' : (m.phase === 'lobby' || m.phase === 'ready' ? 'lobby' : 'playing'),
+      round: m.roundsWon && !m.over ? m.round : null,
+      sides: m.sides.map(function (s, i) {
+        var u = null;
+        try { u = authService.adminLookupUser(s.customId, 'profile'); } catch (err) { logger.error('Public live streams: user lookup failed:', err); }
+        return {
+          name: (u && u.tiktok_display_name) || s.tiktok,
+          tiktok: s.tiktok,
+          customId: s.customId,
+          score: m.over && m.roundsWon ? m.roundsWon[i] : s.score, // النهاية بالجولات، وأثناء اللعب نتيجة الجولة الحالية
+          viewers: typeof s.viewers === 'number' ? s.viewers : null,
+          live: s.stream === 'connected'
+        };
+      })
+    };
+  });
 }
 
 /** نبضة حضور شاشة المذيع — body: { game: '<slug>', leave?: true }. اليوزر من الجلسة حصراً. */
