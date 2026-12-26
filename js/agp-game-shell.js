@@ -817,6 +817,9 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         }
         if (_uLob.setKeyword) _uLob.setKeyword(_lastKeyword);
         if (_uLob.setMax) _uLob.setMax(max ? String(max) : '∞');
+        // الألعاب تخفي طبقة «جاري الاتصال» حقتها لما يصير الصندوق agp-lobby-box (تراقبه بـMutationObserver على المحتوى)
+        var box = el('agp-shell-box');
+        if (box) { box.className = 'agp-lobby-box'; box.innerHTML = ''; }
         hideOverlay(); _uLob.show(true); renderUnifiedLobbyPlayers();
     }
     function renderUnifiedLobbyPlayers() {

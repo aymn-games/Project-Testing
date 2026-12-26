@@ -63,7 +63,7 @@ var scr = AGPScreens.mountSettings({ title: 'اسم اللعبة', S: S, values:
 ## 3) شاشة الفوز
 | الحالة | الدالة |
 |---|---|
-| فائز واحد | `mountWin({ game, onAgain, onNew, onExit })` ثم `show({ player: { id, name, avatar, winCard, winVideo }, total, points })` |
+| فائز واحد | `mountWin({ game, onAgain, onNew, onExit, clear? })` (`clear:true` = خلفية معتمة شفافة ومشهد اللعبة وراها) ثم `show({ player: { id, name, avatar, winCard, winVideo }, total, points })` |
 | فريق فائز، أو أكثر من فائز | `mountTeamWin({ game, onAgain, onNew, onExit })` ثم `show({ team: { name, color }, players, mvpId, points, sub })` |
 
 - الأزرار الثلاثة ثابتة: «إعادة بنفس اللاعبين»، «مباراة جديدة»، «خروج».
