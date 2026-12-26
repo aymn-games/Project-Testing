@@ -57,6 +57,7 @@ var mergeDonations = require('../streamlabs/donations-stats').mergeDonations;
 var fs = require('fs');
 var roomLookupService = require('../rooms/room-lookup-service');
 var gamePrefsService = require('../game-prefs/game-prefs-service');
+var gameSettingsService = require('../game-settings/game-settings-service');
 var favoritesService = require('../favorites/favorites-service');
 var remoteControlService = require('../remote-control/remote-control-service');
 var phoneRoomService = require('../phone-room/phone-room-service');
@@ -126,6 +127,9 @@ var ROUTES = [
   // كلمة الدخول وأسماء/كلمات الفريقين المشتركة بين كل الألعاب — js/agp-shared-prefs.js
   { method: 'GET', path: '/api/game-prefs', requireAuth: true, handler: handleGetGamePrefs },
   { method: 'POST', path: '/api/game-prefs', requireAuth: true, handler: handleSaveGamePrefs },
+  // إعدادات كل لعبة بحساب المذيع (تبقى مهما مرت أيام أو غيّر جهازه) — game-settings/game-settings-service.js
+  { method: 'GET', path: '/api/game-settings', requireAuth: true, handler: handleGetGameSettings },
+  { method: 'POST', path: '/api/game-settings', requireAuth: true, handler: handleSaveGameSettings },
   { method: 'GET', path: '/api/favorites', requireAuth: true, handler: handleGetFavorites },
   { method: 'POST', path: '/api/favorites', requireAuth: true, handler: handleSetFavorite },
   // «التحكم عن بعد» — الستريمر يدير المتحكمين، والمتحكم يشوف مين أعطاه صلاحية (remote-control/)
@@ -424,6 +428,8 @@ var ROUTES = [
   { method: 'GET', path: '/api/public/last-week-ranking', requireAuth: false, handler: handleLastWeekRanking },
   // ---- البثوث الشغّالة الآن (بطاقات مكتبة الألعاب) — عام، حقول عامة فقط.
   { method: 'GET', path: '/api/public/live-streams', requireAuth: false, handler: handlePublicLiveStreams },
+  // شارات المكتبة الآلية (جديدة/محدّثة/رائجة) — backend/stats/game-tags-service.js
+  { method: 'GET', path: '/api/public/game-tags', requireAuth: false, handler: handlePublicGameTags },
   // نبضة حضور من شاشة المذيع بألعاب الباركود (المافيا، محطة سهيل، حفلة
   // الميلاد، من الأمبوستر) — تطلّعها بالقائمة فوق بدون اتصال تيك توك.
   // راجع backend/stats/live-presence.js
@@ -1650,6 +1656,19 @@ function handleSaveGamePrefs(req, res, body, user) {
   sendJson(res, r.success ? 200 : (r.error === 'not_found' ? 404 : 400), r);
 }
 
+/** GET /api/game-settings?game=<id> → { success, settings|null, updatedAt } */
+function handleGetGameSettings(req, res, body, user) {
+  var game = new URLSearchParams((req.url || '').split('?')[1] || '').get('game') || '';
+  var r = gameSettingsService.get(user.id, game);
+  sendJson(res, r.success ? 200 : (r.error === 'not_found' ? 404 : 400), r);
+}
+
+/** POST /api/game-settings { game, settings } → { success, settings, updatedAt } */
+function handleSaveGameSettings(req, res, body, user) {
+  var r = gameSettingsService.save(user.id, String((body && body.game) || ''), body && body.settings);
+  sendJson(res, r.success ? 200 : (r.error === 'not_found' ? 404 : 400), r);
+}
+
 /** GET /api/favorites → { success, favorites: [gameId, ...] } (الأحدث أول) */
 function handleGetFavorites(req, res, body, user) {
   sendJson(res, 200, { success: true, favorites: favoritesService.get(user.id) });
@@ -2477,6 +2496,12 @@ function handleAdminStreamerStats(req, res) {
 /** الأدمن فقط — إحصائيات المستخدمين المجمَّعة. */
 function handleAdminUserStats(req, res) {
   sendJson(res, 200, { success: true, stats: authService.getAdminUserStats() });
+}
+
+/** GET /api/public/game-tags → { success, hot: [slug], updated: [slug], added: { slug: ms } } — شارات بطاقات المكتبة. */
+function handlePublicGameTags(req, res) {
+  var t = require('../stats/game-tags-service').getTags();
+  sendJson(res, 200, { success: true, hot: t.hot, updated: t.updated, added: t.added });
 }
 
 /**

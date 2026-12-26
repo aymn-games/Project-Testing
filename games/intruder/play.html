@@ -57,14 +57,14 @@ a{color:#a78bfa}a:hover{color:#c4b5fd}
   </sc-if>
 
 
-  <div style="position:absolute;left:0;right:0;bottom:0;top:{{ topPx }}px">
+  <div style="position:absolute;left:0;right:0;bottom:0;top:{{ topPx }}px;--u:{{ uiU }}">
     <sc-if value="{{ inVent }}" hint-placeholder-val="{{ false }}">
       <div style="position:absolute;inset:0;z-index:6;pointer-events:none;background:radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 90px, rgba(0,0,0,.55) 260px)">
-        <span style="position:absolute;left:50%;top:calc(50% + 70px);transform:translateX(-50%);padding:4px 12px;border-radius:999px;background:rgba(6,8,13,.85);border:2px solid #06080d;font:800 14px 'Zain';color:#fca5a5;white-space:nowrap">🕳️ داخل الفتحة · تطلع تلقائياً بعد {{ ventSec }} ث</span>
+        <span style="position:absolute;left:50%;top:calc(50% + 70px*var(--u));transform:translateX(-50%);padding:4px 12px;border-radius:999px;background:rgba(6,8,13,.85);border:2px solid #06080d;font:800 calc(14px*var(--u)) 'Zain';color:#fca5a5;white-space:nowrap">🕳️ داخل الفتحة · تطلع تلقائياً بعد {{ ventSec }} ث</span>
         <sc-for list="{{ ventArrows }}" as="v" hint-placeholder-count="2">
-          <button onClick="{{ v.go }}" aria-label="{{ v.n }}" style="position:absolute;left:{{ v.l }};top:{{ v.t }};transform:translate(-50%,-50%);pointer-events:auto;width:72px;height:72px;border-radius:50%;cursor:pointer;border:3px solid #06080d;background:#dc2626;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;box-shadow:0 4px 0 #06080d" style-active="transform:translate(-50%,-48%)">
-            <span style="display:block;font:900 26px/1 'Zain';transform:{{ v.rot }}">➜</span>
-            <span style="font:800 11px 'Zain';white-space:nowrap">{{ v.n }}</span>
+          <button onClick="{{ v.go }}" aria-label="{{ v.n }}" style="position:absolute;left:{{ v.l }};top:{{ v.t }};transform:translate(-50%,-50%);pointer-events:auto;width:calc(72px*var(--u));height:calc(72px*var(--u));border-radius:50%;cursor:pointer;border:3px solid #06080d;background:#dc2626;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;box-shadow:0 4px 0 #06080d" style-active="transform:translate(-50%,-48%)">
+            <span style="display:block;font:900 calc(26px*var(--u))/1 'Zain';transform:{{ v.rot }}">➜</span>
+            <span style="font:800 calc(11px*var(--u)) 'Zain';white-space:nowrap">{{ v.n }}</span>
           </button>
         </sc-for>
       </div>
@@ -76,30 +76,30 @@ a{color:#a78bfa}a:hover{color:#c4b5fd}
     </div>
 
     <sc-if value="{{ hud }}" hint-placeholder-val="{{ false }}">
-      <div style="position:absolute;top:{{ barTop }}px;left:50%;transform:translateX(-50%);width:{{ barW }};display:flex;align-items:center;gap:10px;padding:7px 14px;border-radius:999px;background:rgba(10,9,15,.82);border:1px solid rgba(255,255,255,.1);box-sizing:border-box;pointer-events:none;z-index:4">
-        <div style="flex:1;height:10px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden"><div style="height:100%;width:{{ taskPct }}%;background:linear-gradient(90deg, #22c55e, #6ee7b7);border-radius:999px;transition:width .4s"></div></div>
-        <span style="font:900 14px 'Zain';color:#6ee7b7;font-variant-numeric:tabular-nums;white-space:nowrap">{{ taskPct }}%</span>
+      <div style="position:absolute;top:{{ barTop }}px;left:50%;transform:translateX(-50%);width:min(calc(460px*var(--u)), calc(100vw - 24px));display:flex;align-items:center;gap:calc(10px*var(--u));padding:calc(7px*var(--u)) calc(14px*var(--u));border-radius:999px;background:rgba(10,9,15,.82);border:1px solid rgba(255,255,255,.1);box-sizing:border-box;pointer-events:none;z-index:4">
+        <div style="flex:1;height:calc(10px*var(--u));border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden"><div style="height:100%;width:{{ taskPct }}%;background:linear-gradient(90deg, #22c55e, #6ee7b7);border-radius:999px;transition:width .4s"></div></div>
+        <span style="font:900 calc(14px*var(--u)) 'Zain';color:#6ee7b7;font-variant-numeric:tabular-nums;white-space:nowrap">{{ taskPct }}%</span>
         <sc-if value="{{ hasTimer }}" hint-placeholder-val="{{ false }}">
-          <span style="padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.08);font:900 14px 'Zain';color:#fde68a;font-variant-numeric:tabular-nums;white-space:nowrap" dir="ltr">⏱ {{ timeLeft }}</span>
+          <span style="padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.08);font:900 calc(14px*var(--u)) 'Zain';color:#fde68a;font-variant-numeric:tabular-nums;white-space:nowrap" dir="ltr">⏱ {{ timeLeft }}</span>
         </sc-if>
       </div>
-      <div style="position:absolute;top:{{ hudTop }}px;right:12px;left:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none">
-        <div style="display:flex;flex-direction:column;gap:8px;max-width:min(300px,46vw)">
+      <div style="position:absolute;top:{{ hudTop }}px;right:12px;left:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none;z-index:4">
+        <div style="display:flex;flex-direction:column;gap:calc(8px*var(--u));max-width:min(calc(300px*var(--u)),46vw)">
           <sc-if value="{{ hasMates }}" hint-placeholder-val="{{ false }}">
-            <span style="padding:6px 12px;border-radius:12px;background:rgba(10,9,15,.8);font:700 14px 'Zain';color:#fca5a5">معك: {{ mates }}</span>
+            <span style="padding:calc(6px*var(--u)) calc(12px*var(--u));border-radius:12px;background:rgba(10,9,15,.8);font:700 calc(14px*var(--u)) 'Zain';color:#fca5a5">معك: {{ mates }}</span>
           </sc-if>
           <sc-if value="{{ showTasks }}" hint-placeholder-val="{{ false }}">
-            <div style="padding:10px 12px;border-radius:14px;background:rgba(10,9,15,.8);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:4px">
+            <div style="padding:calc(10px*var(--u)) calc(12px*var(--u));border-radius:calc(14px*var(--u));background:rgba(10,9,15,.8);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:4px">
               <sc-for list="{{ myTasks }}" as="t" hint-placeholder-count="4">
-                <span style="font:700 14px/1.4 'Zain';color:{{ t.c }};text-decoration:{{ t.dec }}">{{ t.txt }}</span>
+                <span style="font:700 calc(14px*var(--u))/1.4 'Zain';color:{{ t.c }};text-decoration:{{ t.dec }}">{{ t.txt }}</span>
               </sc-for>
             </div>
           </sc-if>
         </div>
-        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex:1;max-width:{{ colW }}px">
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:calc(8px*var(--u));flex:1;max-width:{{ colW }}px">
 
           <sc-if value="{{ showMiniBtn }}" hint-placeholder-val="{{ true }}">
-            <button onClick="{{ toggleMini }}" style="pointer-events:auto;height:32px;padding:0 12px;border-radius:999px;cursor:pointer;display:flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.12);background:rgba(10,9,15,.82);color:#ddd6fe;font:700 13px 'Zain'">🗺️ {{ miniLbl }}</button>
+            <button onClick="{{ toggleMini }}" style="pointer-events:auto;height:calc(32px*var(--u));padding:0 calc(12px*var(--u));border-radius:999px;cursor:pointer;display:flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.12);background:rgba(10,9,15,.82);color:#ddd6fe;font:700 calc(13px*var(--u)) 'Zain'">🗺️ {{ miniLbl }}</button>
           </sc-if>
           <sc-if value="{{ showMini }}" hint-placeholder-val="{{ true }}">
             <div style="width:{{ miniW }}px;height:{{ miniH }}px;max-width:100%;border-radius:14px;background:rgba(10,9,15,.78);border:1px solid rgba(255,255,255,.1);overflow:hidden;box-sizing:border-box;padding:6px">
@@ -107,35 +107,51 @@ a{color:#a78bfa}a:hover{color:#c4b5fd}
             </div>
           </sc-if>
           <sc-if value="{{ reactorOn }}" hint-placeholder-val="{{ false }}">
-            <span style="padding:8px 14px;border-radius:12px;background:rgba(127,29,29,.85);border:1px solid #f87171;font:800 16px 'Zain';color:#fecaca;animation:pulse 1s ease-in-out infinite">☢️ أصلحوا المفاعل وإلا يفوز الامبوستر · {{ reactorSec }} ث</span>
+            <span style="padding:calc(8px*var(--u)) calc(14px*var(--u));border-radius:12px;background:rgba(127,29,29,.85);border:1px solid #f87171;font:800 calc(16px*var(--u)) 'Zain';color:#fecaca;animation:pulse 1s ease-in-out infinite">☢️ أصلحوا المفاعل وإلا يفوز الامبوستر · {{ reactorSec }} ث</span>
           </sc-if>
           <sc-if value="{{ lockOn }}" hint-placeholder-val="{{ false }}">
-            <span style="padding:6px 12px;border-radius:12px;background:rgba(10,9,15,.85);border:1px solid rgba(248,113,113,.5);font:700 14px 'Zain';color:#fca5a5">🚪 أبواب مقفلة: {{ lockTxt }}</span>
+            <span style="padding:calc(6px*var(--u)) calc(12px*var(--u));border-radius:12px;background:rgba(10,9,15,.85);border:1px solid rgba(248,113,113,.5);font:700 calc(14px*var(--u)) 'Zain';color:#fca5a5">🚪 أبواب مقفلة: {{ lockTxt }}</span>
           </sc-if>
           <sc-if value="{{ isGhost }}" hint-placeholder-val="{{ false }}">
-            <span style="padding:6px 12px;border-radius:12px;background:rgba(10,9,15,.8);font:700 14px 'Zain';color:#c4b5fd">👻 أنت شبح… كمّل مهامك</span>
+            <div style="pointer-events:auto;display:flex;flex-direction:column;gap:calc(6px*var(--u));padding:calc(8px*var(--u));border-radius:calc(18px*var(--u));background:linear-gradient(180deg,rgba(30,27,48,.88),rgba(12,11,20,.88));border:1px solid rgba(196,181,253,.22);box-shadow:0 8px 24px rgba(0,0,0,.4);backdrop-filter:blur(6px)">
+              <span style="white-space:nowrap;padding:0 calc(4px*var(--u));font:700 calc(13px*var(--u)) 'Zain';color:#a78bfa">👻 أنت شبح · محد يشوفك</span>
+              <sc-if value="{{ folOff }}" hint-placeholder-val="{{ true }}">
+                <button onClick="{{ folNext }}" style="height:calc(40px*var(--u));padding:0 calc(16px*var(--u));border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:calc(8px*var(--u));border:1px solid rgba(196,181,253,.35);background:rgba(139,92,246,.18);color:#ede9fe;font:800 calc(15px*var(--u)) 'Zain';white-space:nowrap" style-active="transform:scale(.96)">👁️ تتبّع لاعب</button>
+              </sc-if>
+              <sc-if value="{{ folOn }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;align-items:center;gap:calc(6px*var(--u))">
+                  <button onClick="{{ folPrev }}" aria-label="اللاعب اللي قبله" style="flex:none;width:calc(40px*var(--u));height:calc(40px*var(--u));border-radius:50%;cursor:pointer;border:1px solid rgba(196,181,253,.35);background:rgba(139,92,246,.18);color:#ede9fe;font:900 calc(18px*var(--u))/1 'Zain'" style-active="transform:scale(.92)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:calc(20px*var(--u));height:calc(20px*var(--u));display:block;margin:auto"><path d="M9 5l7 7-7 7"/></svg></button>
+                  <span style="flex:1;min-width:0;height:calc(40px*var(--u));padding:0 calc(12px*var(--u));box-sizing:border-box;border-radius:999px;display:flex;align-items:center;gap:calc(8px*var(--u));background:rgba(6,8,13,.6);border:1px solid rgba(255,255,255,.1)">
+                    <span style="flex:none;width:calc(14px*var(--u));height:calc(14px*var(--u));border-radius:50%;background:{{ folC }};box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 10px {{ folC }}"></span>
+                    <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 calc(15px*var(--u)) 'Zain';color:#f5f3ff">{{ folTxt }}</span>
+                  </span>
+                  <button onClick="{{ folNext }}" aria-label="اللاعب اللي بعده" style="flex:none;width:calc(40px*var(--u));height:calc(40px*var(--u));border-radius:50%;cursor:pointer;border:1px solid rgba(196,181,253,.35);background:rgba(139,92,246,.18);color:#ede9fe;font:900 calc(18px*var(--u))/1 'Zain'" style-active="transform:scale(.92)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:calc(20px*var(--u));height:calc(20px*var(--u));display:block;margin:auto"><path d="M15 5l-7 7 7 7"/></svg></button>
+                  <button onClick="{{ folStop }}" aria-label="إيقاف التتبّع" style="flex:none;width:calc(40px*var(--u));height:calc(40px*var(--u));border-radius:50%;cursor:pointer;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:#cbd5e1;font:800 calc(15px*var(--u))/1 'Zain'" style-active="transform:scale(.92)">✕</button>
+                </div>
+              </sc-if>
+            </div>
           </sc-if>
         </div>
       </div>
 
       <sc-if value="{{ showJoy }}" hint-placeholder-val="{{ true }}">
         <div onPointerDown="{{ joyDown }}" onPointerMove="{{ joyMove }}" onPointerUp="{{ joyUp }}" onPointerCancel="{{ joyUp }}" onLostPointerCapture="{{ joyUp }}" style="position:absolute;left:0;bottom:0;width:min(55%, calc(100% - {{ actW }}px));height:62%;touch-action:none;z-index:3">
-          <div style="position:absolute;left:{{ jbx }}px;top:{{ jby }}px;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;background:rgba(255,255,255,{{ jbA }});border:2px solid rgba(255,255,255,{{ jbB }});display:grid;place-items:center;pointer-events:none;transition:opacity .2s">
-            <div style="width:60px;height:60px;border-radius:50%;background:rgba(167,139,250,{{ jkA }});border:2px solid rgba(221,214,254,.75);box-shadow:0 6px 18px rgba(0,0,0,.45);transform:translate({{ jx }}px,{{ jy }}px);pointer-events:none"></div>
+          <div style="position:absolute;left:{{ jbx }}px;top:{{ jby }}px;width:calc(140px*var(--u));height:calc(140px*var(--u));margin:calc(-70px*var(--u)) 0 0 calc(-70px*var(--u));border-radius:50%;background:rgba(255,255,255,{{ jbA }});border:2px solid rgba(255,255,255,{{ jbB }});display:grid;place-items:center;pointer-events:none;transition:opacity .2s">
+            <div style="width:calc(60px*var(--u));height:calc(60px*var(--u));border-radius:50%;background:rgba(167,139,250,{{ jkA }});border:2px solid rgba(221,214,254,.75);box-shadow:0 6px 18px rgba(0,0,0,.45);transform:translate({{ jx }}px,{{ jy }}px);pointer-events:none"></div>
           </div>
         </div>
       </sc-if>
       <sc-if value="{{ showKeys }}" hint-placeholder-val="{{ false }}">
-        <span style="position:absolute;left:20px;bottom:20px;z-index:4;padding:8px 14px;border-radius:12px;background:rgba(10,9,15,.82);border:1px solid rgba(167,139,250,.3);font:700 14px 'Zain';color:#c4b5fd;pointer-events:none">⌨️ الحركة بالأسهم ← ↑ → ↓ (أو WASD) · E استخدم · R بلّغ · Q اقتل · V فتحة</span>
+        <span style="position:absolute;left:20px;bottom:20px;z-index:4;padding:8px 14px;border-radius:12px;background:rgba(10,9,15,.82);border:1px solid rgba(167,139,250,.3);font:700 calc(14px*var(--u)) 'Zain';color:#c4b5fd;pointer-events:none">⌨️ الحركة بالأسهم ← ↑ → ↓ (أو WASD) · E استخدم · R بلّغ · Q اقتل · V فتحة</span>
       </sc-if>
 
-      <div style="position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;gap:10px;max-width:{{ actMax }}px">
+      <div style="position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc({{ ctlB }}px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;gap:calc(10px*var(--u));max-width:{{ actMax }}px">
         <sc-for list="{{ actions }}" as="a" hint-placeholder-count="2">
           <button onClick="{{ a.press }}" style="position:relative;width:{{ actSz }}px;height:{{ actSz }}px;border-radius:50%;cursor:pointer;opacity:{{ a.op }};border:2px solid {{ a.bd }};background:{{ a.bg }};color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;box-shadow:0 8px 22px rgba(0,0,0,.45)" style-active="transform:scale(.94)">
-            <span style="font:400 28px/1 'Zain'">{{ a.icon }}</span>
-            <span style="font:800 13px 'Zain'">{{ a.lbl }}</span>
+            <span style="font:400 calc(28px*var(--u))/1 'Zain'">{{ a.icon }}</span>
+            <span style="font:800 calc(13px*var(--u)) 'Zain'">{{ a.lbl }}</span>
             <sc-if value="{{ a.hasCd }}" hint-placeholder-val="{{ false }}">
-              <span style="position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;background:rgba(5,4,10,.6);font:900 28px 'Zain'">{{ a.cd }}</span>
+              <span style="position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;background:rgba(5,4,10,.6);font:900 calc(28px*var(--u)) 'Zain'">{{ a.cd }}</span>
             </sc-if>
           </button>
         </sc-for>
@@ -192,8 +208,8 @@ a{color:#a78bfa}a:hover{color:#c4b5fd}
   </sc-if>
 
   <sc-if value="{{ meetOpen }}" hint-placeholder-val="{{ false }}">
-    <div style="position:fixed;inset:0;z-index:65;background:radial-gradient(ellipse at 50% 0%, rgba(20,184,166,.10), transparent 60%), rgba(3,5,10,.9);backdrop-filter:blur(10px);display:flex;justify-content:center;overflow:auto;padding:14px;box-sizing:border-box;animation:fade .3s ease">
-      <div style="width:min(1120px,100%);margin:auto 0;display:flex;flex-direction:column;border-radius:26px;background:#1b2230;border:5px solid #06080d;box-shadow:inset 0 3px 0 rgba(255,255,255,.07),0 10px 0 #06080d,0 30px 90px rgba(0,0,0,.6);overflow:hidden;animation:popIn .45s cubic-bezier(.2,1.25,.35,1)">
+    <div style="position:fixed;inset:0;z-index:65;background:radial-gradient(ellipse at 50% 0%, rgba(20,184,166,.10), transparent 60%), rgba(3,5,10,.9);backdrop-filter:blur(10px);display:flex;overflow:hidden;padding:0;box-sizing:border-box;animation:fade .3s ease">
+      <div style="width:100%;height:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box;display:flex;flex-direction:column;border-radius:0;background:#1b2230;border:0;overflow:hidden;animation:popIn .45s cubic-bezier(.2,1.25,.35,1)">
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:14px 18px;background:#232c3d;border-bottom:4px solid #06080d">
           <span style="flex:none;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:{{ mt.iconBg }};border:3px solid #06080d;box-shadow:0 4px 0 #06080d;font:400 26px/1 'Zain'">{{ mt.icon }}</span>
           <div style="flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:2px">
@@ -202,13 +218,13 @@ a{color:#a78bfa}a:hover{color:#c4b5fd}
           </div>
           <div style="flex:0 1 300px;min-width:200px;display:flex;flex-direction:column;gap:6px">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-              <span style="display:flex;align-items:center;gap:6px"><span style="padding:3px 12px;border-radius:8px;background:{{ mt.stageBg }};border:2px solid #06080d;font:900 15px 'Zain';color:#06080d">{{ mt.stage }}</span><button onClick="{{ mapOpen }}" style="height:30px;padding:0 10px;border-radius:8px;cursor:pointer;border:2px solid #06080d;background:#2a3446;color:#e2e8f0;font:800 14px 'Zain';box-shadow:0 2px 0 #06080d" style-active="transform:translateY(1px)">🗺️ الخريطة</button></span>
+              <span style="display:flex;align-items:center;gap:6px"><span style="padding:3px 12px;border-radius:8px;background:{{ mt.stageBg }};border:2px solid #06080d;font:900 15px 'Zain';color:#06080d">{{ mt.stage }}</span><button onClick="{{ mapOpen }}" style="height:46px;padding:0 18px;border-radius:12px;cursor:pointer;border:3px solid #06080d;background:linear-gradient(180deg,#38bdf8,#0284c7);color:#fff;font:900 18px 'Zain';text-shadow:0 2px 0 #06080d;box-shadow:0 4px 0 #06080d,0 0 18px rgba(56,189,248,.45);white-space:nowrap" style-active="transform:translateY(2px)">🗺️ افتح الخريطة</button></span>
               <span style="font:900 26px/1 'Zain';color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #06080d">{{ mt.sec }}<span style="font:800 15px 'Zain';color:#94a3b8"> ث</span></span>
             </div>
             <div style="height:12px;border-radius:999px;background:#0f141d;border:2px solid #06080d;overflow:hidden"><div style="height:100%;width:{{ mt.pct }}%;background:{{ mt.barC }};border-radius:999px;transition:width .9s linear"></div></div>
           </div>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:14px;padding:14px;align-items:stretch">
+        <div style="flex:1;min-height:0;overflow:auto;display:flex;flex-wrap:wrap;gap:14px;padding:14px;align-items:stretch">
           <div style="flex:1 1 520px;min-width:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;align-content:start">
             <sc-for list="{{ mt.cards }}" as="p" hint-placeholder-count="10">
               <button onClick="{{ p.press }}" style="position:relative;min-height:74px;padding:7px 12px 7px 8px;border-radius:16px;cursor:pointer;display:flex;align-items:center;gap:10px;text-align:start;border:3px solid {{ p.bd }};background:{{ p.bg }};color:#f4f2f8;opacity:{{ p.op }};box-shadow:0 4px 0 #06080d;transition:transform .12s" style-active="transform:translateY(2px)">
@@ -220,7 +236,7 @@ a{color:#a78bfa}a:hover{color:#c4b5fd}
               </button>
             </sc-for>
           </div>
-          <div style="flex:1 1 300px;max-width:100%;min-height:280px;max-height:min(54vh,480px);display:flex;flex-direction:column;border-radius:18px;background:#0f141d;border:3px solid #06080d;overflow:hidden">
+          <div style="flex:1 1 300px;max-width:100%;min-height:280px;display:flex;flex-direction:column;border-radius:18px;background:#0f141d;border:3px solid #06080d;overflow:hidden">
             <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:#151b26;border-bottom:3px solid #06080d">
               <span style="font:900 17px 'Zain';color:#e2e8f0">💬 النقاش</span>
               <sc-if value="{{ mt.hasTalkers }}" hint-placeholder-val="{{ false }}">
@@ -272,12 +288,12 @@ a{color:#a78bfa}a:hover{color:#c4b5fd}
   </sc-if>
 
   <sc-if value="{{ meetMapOn }}" hint-placeholder-val="{{ false }}">
-    <div onClick="{{ mapClose }}" style="position:fixed;inset:0;z-index:68;background:rgba(3,5,10,.8);backdrop-filter:blur(6px);display:grid;place-items:center;padding:12px;animation:fade .2s ease">
-      <div onClick="{{ stop }}" dir="rtl" style="width:min(1100px,100%);height:min(720px, calc(100vh - 24px));box-sizing:border-box;display:flex;flex-direction:column;border-radius:22px;background:#1b2230;border:5px solid #06080d;box-shadow:0 8px 0 #06080d,0 24px 70px rgba(0,0,0,.6);overflow:hidden;animation:popIn .3s cubic-bezier(.2,1.25,.35,1)">
+    <div onClick="{{ mapClose }}" style="position:fixed;inset:0;z-index:68;background:rgba(3,5,10,.8);backdrop-filter:blur(6px);display:grid;place-items:stretch;padding:0;animation:fade .2s ease">
+      <div onClick="{{ stop }}" dir="rtl" style="width:100%;height:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box;display:flex;flex-direction:column;border-radius:0;background:#1b2230;border:0;box-shadow:0 8px 0 #06080d,0 24px 70px rgba(0,0,0,.6);overflow:hidden;animation:popIn .3s cubic-bezier(.2,1.25,.35,1)">
         <div style="flex-shrink:0;display:flex;align-items:center;gap:10px;padding:10px 14px;background:#232c3d;border-bottom:4px solid #06080d">
           <span style="flex:1;font:900 21px 'Zain';color:#fff;text-shadow:0 2px 0 #06080d">🗺️ خريطة المحطة</span>
           <span style="padding:3px 10px;border-radius:8px;background:#0f141d;border:2px solid #06080d;font:800 14px 'Zain';color:#cbd5e1">● مكانك قبل الاجتماع</span>
-          <button onClick="{{ mapClose }}" aria-label="إغلاق" style="width:40px;height:40px;border-radius:10px;cursor:pointer;border:3px solid #06080d;background:#dc2626;color:#fff;font:900 16px 'Zain';box-shadow:0 3px 0 #06080d">✕</button>
+          <button onClick="{{ mapClose }}" aria-label="إغلاق" style="width:48px;height:48px;border-radius:12px;cursor:pointer;border:3px solid #06080d;background:#dc2626;color:#fff;font:900 16px 'Zain';box-shadow:0 3px 0 #06080d">✕</button>
         </div>
         <div style="flex:1;min-height:0;padding:10px;background:#0b0e16"><canvas ref="{{ mm2Ref }}" style="width:100%;height:100%;display:block"></canvas></div>
       </div>
@@ -431,14 +447,17 @@ a{color:#a78bfa}a:hover{color:#c4b5fd}
     </div>
   </sc-if>
 
-  <div style="position:fixed;top:{{ volTop }}px;right:12px;z-index:58;display:flex;flex-direction:row-reverse;align-items:center;gap:8px">
+  <sc-if value="{{ ptsOn }}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;max-width:calc(100vw - 32px);padding:10px 18px;border-radius:14px;background:rgba(10,9,15,.92);border:1px solid {{ ptsBd }};color:{{ ptsCol }};font:800 16px 'Zain';box-shadow:0 10px 30px rgba(0,0,0,.5);animation:popIn .3s ease;pointer-events:none;text-align:center">{{ ptsNote }}</div>
+  </sc-if>
+  <div style="position:fixed;top:{{ volTop }}px;right:12px;z-index:58;display:flex;flex-direction:row-reverse;align-items:center;gap:8px;--u:{{ uiU }}">
     <sc-if value="{{ fsShow }}" hint-placeholder-val="{{ false }}">
-      <button data-fs-btn="1" onClick="{{ fsToggle }}" aria-label="{{ fsLbl }}" title="{{ fsLbl }}" style="width:44px;height:44px;border-radius:12px;cursor:pointer;border:3px solid #06080d;background:#2a3446;color:#fff;display:grid;place-items:center;box-shadow:0 3px 0 #06080d" style-active="transform:translateY(2px)">
-        <sc-if value="{{ fsOn }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></sc-if>
-        <sc-if value="{{ fsOff }}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></sc-if>
+      <button data-fs-btn="1" onClick="{{ fsToggle }}" aria-label="{{ fsLbl }}" title="{{ fsLbl }}" style="width:calc(44px*var(--u));height:calc(44px*var(--u));border-radius:12px;cursor:pointer;border:3px solid #06080d;background:#2a3446;color:#fff;display:grid;place-items:center;box-shadow:0 3px 0 #06080d" style-active="transform:translateY(2px)">
+        <sc-if value="{{ fsOn }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" style="width:calc(20px*var(--u));height:calc(20px*var(--u))" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></sc-if>
+        <sc-if value="{{ fsOff }}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" style="width:calc(20px*var(--u));height:calc(20px*var(--u))" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></sc-if>
       </button>
     </sc-if>
-    <button onClick="{{ volToggle }}" aria-label="الصوت" style="width:44px;height:44px;border-radius:12px;cursor:pointer;border:3px solid #06080d;background:#2a3446;color:#fff;font:400 20px/1 'Zain';display:grid;place-items:center;box-shadow:0 3px 0 #06080d" style-active="transform:translateY(2px)">{{ volIcon }}</button>
+    <button onClick="{{ volToggle }}" aria-label="الصوت" style="width:calc(44px*var(--u));height:calc(44px*var(--u));border-radius:12px;cursor:pointer;border:3px solid #06080d;background:#2a3446;color:#fff;font:400 calc(20px*var(--u))/1 'Zain';display:grid;place-items:center;box-shadow:0 3px 0 #06080d" style-active="transform:translateY(2px)">{{ volIcon }}</button>
     <sc-if value="{{ volOpen }}" hint-placeholder-val="{{ false }}">
       <div dir="ltr" style="display:flex;align-items:center;gap:10px;height:44px;padding:0 12px;box-sizing:border-box;border-radius:12px;background:#1b2230;border:3px solid #06080d;box-shadow:0 3px 0 #06080d;animation:popIn .25s ease">
         <button onClick="{{ muteToggle }}" aria-label="كتم" style="width:30px;height:30px;border-radius:8px;cursor:pointer;border:2px solid #06080d;background:{{ muteBg }};color:#fff;font:400 15px/1 'Zain';display:grid;place-items:center">{{ muteIcon }}</button>
@@ -621,7 +640,7 @@ class Component extends DCLogic {
     addEventListener('keydown',this.kd); addEventListener('keyup',this.ku);
     if(!this.isHost) window.StationNet.fs.init(()=>this.forceUpdate());
     this.unlock=()=>this.ambStart(); addEventListener('pointerdown',this.unlock); addEventListener('keydown',this.unlock); this.ambStart();
-    this.rs=()=>{ this.setState({narrowP:innerWidth<500,portrait:innerHeight>innerWidth}); this.joyH=Math.round(innerHeight*.62)-150; this.setState({narrow:innerWidth<820}); }; this.joyH=Math.round(innerHeight*.62)-150; this.setState({narrowP:innerWidth<500,portrait:innerHeight>innerWidth}); addEventListener('resize',this.rs);
+    this.rs=()=>{ this.setState({uiK:this.ui(),narrowP:innerWidth<500,portrait:innerHeight>innerWidth}); this.joyH=Math.round(innerHeight*.62)-150-this.ctlLift(); this.setState({narrow:innerWidth<820}); }; this.joyH=Math.round(innerHeight*.62)-150-this.ctlLift(); this.setState({narrowP:innerWidth<500,portrait:innerHeight>innerWidth}); addEventListener('resize',this.rs);
     this.last=performance.now(); this.lastSend=0; this.lastUi=0; this.lastB=0; this.t0=Date.now();
     this.loop=t=>{ this.raf=requestAnimationFrame(this.loop); try{ this.frame(t); }catch(err){ console.error(err); } };
     this.raf=requestAnimationFrame(this.loop);
@@ -668,6 +687,7 @@ class Component extends DCLogic {
       if(d.G.phase!=='meeting'&&Object.keys(this.subs).length) this.rtcStopAll(); }
     else if(d.t==='err'&&d.code==='admin_only'){ this.net.close(); location.replace('../../games.html?locked=testing'); }
     else if(d.t==='fx') this.sfx(d.k);
+    else if(d.t==='points'){ if(this.isHost) window.StationNet.reportPoints(d,x=>this.send(x),(t,w)=>{ clearTimeout(this.ptsT); this.setState({ptsNote:t,ptsWarn:!!w}); this.ptsT=setTimeout(()=>this.setState({ptsNote:''}),9000); }); }
     else if(d.t==='rtc') this.onRtc(d.from,d.data);
     else if(d.t==='welcome'){ this.room=d.code; if(this.isHost) window.StationNet.hostSession({code:d.code,token:d.token}); }
     else if(d.t==='room'){ this.roomInfo=d.room; if(this.isHost&&this.state.hpOpen) this.forceUpdate(); if(!d.room.started){ if(this.isHost){ if(!this.G||this.G.phase!=='over') location.href='index.html'; } else location.href='join.html?room='+this.room; } }
@@ -676,6 +696,9 @@ class Component extends DCLogic {
   }
   P(id){ return this.G&&this.G.players.find(p=>p.id===String(id)); }
   meP(){ return this.P(this.myId); }
+  // الشبح يتابع لاعب حي: يرجع موقعه المعروض، أو null
+  folP(){ const me=this.meP(), id=this.state.follow; if(!me||me.alive||!id) return null; const p=this.P(id); if(!p||!p.alive||p.vent) return null; return this.disp[p.id]||p; }
+  folNext(d){ const me=this.meP(), G=this.G; if(!me||!G) return; const L=G.players.filter(p=>p.alive&&p.id!==me.id&&!p.vent); if(!L.length) return; const i=L.findIndex(p=>p.id===this.state.follow); this.joyReset(); this.setState({follow:L[i<0?0:(i+d+L.length)%L.length].id}); }
   doAct(a,arg){ this.send({t:'act',a,arg}); }
   lockedSet(){ const G=this.G, now=Date.now(), s=new Set(); if(!G) return s; CORR.forEach(c=>{ if((G.locks[c.a]||0)>now||(G.locks[c.b]||0)>now) s.add(c.i); }); return s; }
   // مسار اللاعب لأقرب مهمة باقية: BFS على شبكة 24px داخل الأماكن اللي يقدر يمشي فيها (يتجنب الأبواب المقفلة)
@@ -696,8 +719,9 @@ class Component extends DCLogic {
     const G=this.G; this.moving=false; if(this.inVent) return; if(!(G.phase==='play'||G.phase==='reveal')||this.state.task) return;
     const K=this.keys; let vx=this.joy.x+((K.arrowright||K.d)?1:0)-((K.arrowleft||K.a)?1:0), vy=this.joy.y+((K.arrowdown||K.s)?1:0)-((K.arrowup||K.w)?1:0);
     const l=Math.hypot(vx,vy); if(l<.12) return; if(l>1){ vx/=l; vy/=l; }
-    const lk=this.lockedSet(), {x,y}=this.me, none=new Set(), free=!this.walk(x,y,lk);
-    const ok=(a,b)=>this.walk(a,b,free?none:lk);
+    const lk=this.lockedSet(), {x,y}=this.me, none=new Set(), mp=this.meP(), gh=!!(mp&&!mp.alive), free=!gh&&!this.walk(x,y,lk);
+    if(gh&&this.state.follow) this.setState({follow:null}); // الشبح يتحرك = يوقف التتبّع
+    const ok=gh?((a,b)=>a>20*MS&&a<2280*MS&&b>40*MS&&b<1580*MS):(a,b)=>this.walk(a,b,free?none:lk); // الشبح يعدّي الجدران
     let X=x, Y=y; const steps=3; for(let i=0;i<steps;i++){ const sp=SPEED*(this.cfg().speed||1), nx=X+vx*sp*dt/steps, ny=Y+vy*sp*dt/steps; if(ok(nx,Y)) X=nx; if(ok(X,ny)) Y=ny; }
     this.me={x:X,y:Y}; this.moving=X!==x||Y!==y; if(Math.abs(vx)>.15) this.face=vx<0?-1:1;
   }
@@ -735,17 +759,23 @@ class Component extends DCLogic {
   overview(){ return this.isHost&&(this.state.overview??((this.props.hostView??'تنقل بين الغرف')==='الخريطة كاملة')); }
   // كاميرا البث (شاشة المذيع — المذيع ما يلعب): تبدأ بالخريطة كاملة من فوق، وكل CAM_MS تنتقل لغرفة ثانية
   // (تفضّل الغرف اللي فيها لاعبين)، وكل رابع لقطة ترجع للخريطة كاملة. الانتقال ناعم. «الخريطة كاملة» تثبّتها.
+  // رفع أزرار التحكم وعصا الحركة عن أسفل الشاشة (أكثر بالشاشات الطويلة مثل الآيباد)
+  ui(){ return Math.round(Math.max(1,Math.min(1.5,Math.min(innerWidth,innerHeight)/430))*100)/100; }
+  ctlLift(){ return Math.round(Math.max(24,Math.min(110,innerHeight*.22-60))); }
   camera(W,H,G,now,t){
     const full={s:Math.min(W/(2320*MS),H/(1600*MS)),cx:1150*MS,cy:810*MS,n:'الخريطة كاملة'};
     if(G.phase!==this._camPh){ if(G.phase==='play'&&this._camPh&&this._camPh!=='reveal') this.shot=null; if(G.phase==='reveal') { this.shot=null; this.shotN=0; } this._camPh=G.phase; }
     let tgt=full;
     if(!this.overview()){
       if(!this.shot||now>=this.shot.until){ const n=this.shotN=(this.shotN||0)+1, recent=this.shotRecent||(this.shotRecent=[]); let room=null;
+        const av=G.camAvoid||[];
         if(n%4!==1){ const cnt={}; G.players.forEach(p=>{ if(!p.alive||p.vent) return; const d=this.disp[p.id]||p, id=roomAt(d.x,d.y); if(id) cnt[id]=(cnt[id]||0)+1; });
-          const pool=ROOMS.filter(r=>!recent.includes(r.id)), busy=pool.filter(r=>cnt[r.id]); const list=busy.length?busy:pool;
+          const pool=ROOMS.filter(r=>!recent.includes(r.id)&&!av.includes(r.id)), busy=pool.filter(r=>cnt[r.id]); const list=busy.length?busy:pool;
           if(busy.length){ let tot=0; busy.forEach(r=>tot+=cnt[r.id]); let x=Math.random()*tot; room=busy.find(r=>(x-=cnt[r.id])<0)||busy[0]; } else room=list[Math.floor(Math.random()*list.length)]||null;
           if(room){ recent.push(room.id); if(recent.length>3) recent.shift(); } }
         this.shot={room:room&&room.id,until:now+CAM_MS}; }
+      // دخل امبوستر الغرفة اللي بالكاميرا ← تنتقل لغرفة ثانية على طول
+      else if(this.shot.room&&(G.camAvoid||[]).includes(this.shot.room)) this.shot.until=now;
       const r=this.shot.room&&ROOMS.find(x=>x.id===this.shot.room);
       if(r) tgt={s:Math.max(full.s,Math.min(W/(r.w+260*MS),H/(r.h+220*MS),H/650)),cx:r.x+r.w/2,cy:r.y+r.h/2,n:r.n}; }
     const c=this.cam, dt=Math.min(.1,Math.max(0,(t-(this._camT||t))/1000)); this._camT=t;
@@ -758,7 +788,7 @@ class Component extends DCLogic {
     if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
     const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='#05040a'; ctx.fillRect(0,0,W,H);
     const G=this.G; if(!G) return; const me=this.meP(), spec=this.isHost&&!me, ov=!spec&&this.overview(), now=Date.now();
-    let s,cx,cy; if(spec){ const c=this.camera(W,H,G,now,t); s=c.s; cx=c.cx; cy=c.cy; } else if(ov){ s=Math.min(W/(2320*MS),H/(1600*MS)); cx=1150*MS; cy=810*MS; } else { s=this.isHost?H/900:Math.min(W,H)/560; cx=this.me.x; cy=this.me.y; }
+    let s,cx,cy; if(spec){ const c=this.camera(W,H,G,now,t); s=c.s; cx=c.cx; cy=c.cy; } else if(ov){ s=Math.min(W/(2320*MS),H/(1600*MS)); cx=1150*MS; cy=810*MS; } else { s=this.isHost?H/900:Math.min(W,H)/560; const fp=this.folP(); cx=fp?fp.x:this.me.x; cy=fp?fp.y:this.me.y; }
     ctx.setTransform(dpr*s,0,0,dpr*s,dpr*(W/2-cx*s),dpr*(H/2-cy*s));
     ctx.fillStyle='rgba(255,255,255,.22)'; STARS.forEach(([x,y,r])=>ctx.fillRect(x,y,r,r));
     this.drawMap(ctx,t);
@@ -781,15 +811,15 @@ class Component extends DCLogic {
     const rt=(G.phase==='play'||G.phase==='reveal')&&!ov&&mineT.length&&me&&(me.alive||this.cfg().ghostTasks)&&!this.state.task&&!this.inVent?this.taskRoute(mineT):null;
     if(rt&&rt.length){ ctx.save(); ctx.lineCap='round'; ctx.lineJoin='round'; ctx.beginPath(); ctx.moveTo(this.me.x,this.me.y+20); rt.forEach(([x,y])=>ctx.lineTo(x,y)); // مسار المهمة
       ctx.strokeStyle='rgba(250,204,21,.16)'; ctx.lineWidth=26; ctx.stroke(); ctx.setLineDash([3,30]); ctx.lineDashOffset=-t/22; ctx.strokeStyle='rgba(253,224,71,.95)'; ctx.lineWidth=12; ctx.stroke(); ctx.restore(); }
-    const C=this.cfg(), ghost=me&&!me.alive, gAll=ghost&&C.ghostSeeAll, vis=me&&me.imp?280*C.impVision:300*C.crewVision*(G.lights&&me&&me.alive?.38:1), see=(x,y)=>!ov&&(gAll||!me||(Math.hypot(x-this.me.x,y-this.me.y)<vis+30&&losClear(this.me.x,this.me.y,x,y)));
+    const C=this.cfg(), ghost=me&&!me.alive, fol=!!(ghost&&this.folP()), gAll=ghost&&(C.ghostSeeAll||fol), vis=me&&me.imp?280*C.impVision:300*C.crewVision*(G.lights&&me&&me.alive?.38:1), see=(x,y)=>!ov&&(gAll||!me||(Math.hypot(x-this.me.x,y-this.me.y)<vis+30&&losClear(this.me.x,this.me.y,x,y)));
     G.bodies.forEach(b=>{ if(!spec&&see(b.x,b.y)) this.corpse(ctx,b); }); // البث ما يعرض الجثث (يكشف القاتل لللاعبين اللي يتابعون البث)
     const list=G.players.map(p=>{ const self=p.id===this.myId, d=self?this.me:(this.disp[p.id]||p); return {p,self,x:d.x,y:d.y,mv:self?this.moving:d.mv}; }).sort((a,b)=>a.y-b.y);
     list.forEach(o=>{ const p=o.p; if(p.vent&&!o.self&&!ov) return; if(o.self&&this.inVent) return; if(!p.alive&&!ghost&&!o.self) return; if(!o.self&&!see(o.x,o.y)) return;
       this.bean(ctx,o.x,o.y,p.c,o.self?this.face:(p.f||1),t,o.mv,p.alive?1:.4,p);
-      if(C.showNames||o.self){ ctx.font="800 16px Zain"; ctx.lineWidth=4; ctx.strokeStyle='rgba(0,0,0,.75)'; ctx.strokeText(p.name,o.x,o.y-64);
+      if(!spec&&(C.showNames||o.self)){ ctx.font="800 16px Zain"; ctx.lineWidth=4; ctx.strokeStyle='rgba(0,0,0,.75)'; ctx.strokeText(p.name,o.x,o.y-64);
       ctx.fillStyle=me&&me.imp&&p.imp?'#fca5a5':'#f4f2f8'; ctx.fillText(p.name,o.x,o.y-64); } });
     ctx.setTransform(dpr,0,0,dpr,0,0);
-    if(!ov&&me&&(me.alive||!C.ghostSeeAll)) this.darkness(ctx,W,H,dpr,s,cx,cy,vis);
+    if(!ov&&me&&(me.alive||!gAll)) this.darkness(ctx,W,H,dpr,s,cx,cy,vis);
     if(spec&&this.cam&&(G.phase==='play'||G.phase==='reveal')){ const lb='🎥 '+this.cam.n; ctx.font="800 16px Zain"; ctx.textAlign='center'; const w=ctx.measureText(lb).width+28, x=W-16-w, y=H-52; ctx.fillStyle='rgba(10,9,15,.78)'; ctx.beginPath(); ctx.roundRect?ctx.roundRect(x,y,w,34,17):ctx.rect(x,y,w,34); ctx.fill(); ctx.fillStyle='#ddd6fe'; ctx.fillText(lb,x+w/2,y+23); }
     if(G.reactor||G.o2){ ctx.fillStyle=`rgba(220,38,38,${.05+.05*pulse})`; ctx.fillRect(0,0,W,H); }
     if(!ov&&me&&me.alive&&G.phase==='play'){ this.activeDev(G).forEach(d=>{ const sx=W/2+(d.x-this.me.x)*s, sy=H/2+(d.y-this.me.y)*s, m=46; if(sx>m&&sx<W-m&&sy>m+40&&sy<H-m) return;
@@ -946,9 +976,11 @@ class Component extends DCLogic {
     ctx.fillStyle='rgba(30,26,46,.95)'; CORR.forEach(r=>ctx.fillRect(r.x,r.y,r.w,r.h)); ROOMS.forEach(r=>{ roomPath(ctx,r,0); ctx.fill(); });
     const lk=this.lockedSet(); ctx.fillStyle='#ef4444'; CORR.forEach(c=>{ if(lk.has(c.i)) ctx.fillRect(c.x,c.y,c.w,c.h); });
     ctx.fillStyle='#ef4444'; ctx.beginPath(); ctx.arc(BTN.x,BTN.y,34,0,7); ctx.fill();
+    if(!big){ const fs=Math.max(7,Math.min(11,W/28))/s; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='800 '+fs+'px Zain'; ctx.lineJoin='round'; ROOMS.forEach(r=>{ const vt=r.h>r.w*1.4, L=(vt?r.h:r.w)*.86, S=(vt?r.w:r.h), fit=t=>Math.min(fs,fs*L/ctx.measureText(t).width); let ln=[r.n], f=Math.min(fit(r.n),S*.4); const wd=r.n.split(' '); if(wd.length>1&&f<fs*.8){ const f2=Math.min(...wd.map(fit),S*.28); if(f2>f){ ln=wd; f=f2; } } ctx.save(); ctx.translate(r.x+r.w/2,r.y+r.h/2); if(vt) ctx.rotate(-Math.PI/2); ctx.font='800 '+f+'px Zain'; ctx.lineWidth=f*.28; ctx.strokeStyle='rgba(6,8,13,.95)'; ctx.fillStyle='rgba(226,232,240,.92)'; ln.forEach((t,i)=>{ const yy=(i-(ln.length-1)/2)*f*1.05; ctx.strokeText(t,0,yy); ctx.fillText(t,0,yy); }); ctx.restore(); }); /* الطويلة تنكتب بطول الغرفة */ ctx.textBaseline='alphabetic'; } // أسماء الغرف
     this.activeDev(G).forEach(d=>{ ctx.fillStyle=DEV_C[d.k]; ctx.globalAlpha=.4+.6*pulse; ctx.beginPath(); ctx.arc(d.x,d.y,58,0,7); ctx.fill(); ctx.globalAlpha=1; });
     if(me&&!me.imp&&!G.comms){ ctx.fillStyle='#facc15'; TASKS.forEach(t=>{ if(me.tasks.includes(t.id)&&!me.done.includes(t.id)){ ctx.beginPath(); ctx.arc(t.x,t.y,36,0,7); ctx.fill(); } }); }
     if(!me&&!big&&this.isHost&&this.camV){ const v=this.camV; ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.lineWidth=18; ctx.strokeRect(v.cx-v.w/2,v.cy-v.h/2,v.w,v.h); }
+    const fp=!big&&this.folP(); if(fp){ const q=this.P(this.state.follow); ctx.fillStyle=q.c; ctx.strokeStyle='#facc15'; ctx.lineWidth=16; ctx.beginPath(); ctx.arc(fp.x,fp.y,60,0,7); ctx.fill(); ctx.stroke(); }
     if(me&&!big){ ctx.fillStyle=me.c; ctx.strokeStyle='#fff'; ctx.lineWidth=16; ctx.beginPath(); ctx.arc(this.me.x,this.me.y,60,0,7); ctx.fill(); ctx.stroke(); }
     if(big){ const pm=this.preMeet; if(me&&pm){ const pl=.5+.5*Math.sin(now/250); ctx.globalAlpha=.35*pl; ctx.fillStyle=me.c; ctx.beginPath(); ctx.arc(pm.x,pm.y,110,0,7); ctx.fill(); ctx.globalAlpha=1; ctx.fillStyle=me.c; ctx.strokeStyle='#fff'; ctx.lineWidth=14; ctx.beginPath(); ctx.arc(pm.x,pm.y,56,0,7); ctx.fill(); ctx.stroke(); ctx.font='900 54px Zain'; ctx.textAlign='center'; ctx.lineWidth=10; ctx.strokeStyle='rgba(6,8,13,.9)'; ctx.strokeText('أنت',pm.x,pm.y-80); ctx.fillStyle='#fff'; ctx.fillText('أنت',pm.x,pm.y-80); }
       ctx.textAlign='center'; ctx.font='800 64px Zain'; ROOMS.forEach(r=>{ ctx.lineWidth=12; ctx.strokeStyle='rgba(6,8,13,.9)'; ctx.strokeText(r.n,r.x+r.w/2,r.y+r.h/2+20); ctx.fillStyle='#e2e8f0'; ctx.fillText(r.n,r.x+r.w/2,r.y+r.h/2+20); }); }
@@ -1017,7 +1049,7 @@ class Component extends DCLogic {
   }
   phaseSfx(ph){ if(ph==='eject'){ this.sfx('eject'); return; } if(ph==='over'){ const me=this.meP(), G=this.G; this.sfx(!me||(G&&((G.winner==='imp')===!!me.imp))?'win':'lose'); return; } if(ph==='meeting'){ const m=this.G&&this.G.meeting; this.sfx('sting'); setTimeout(()=>this.sfx(m&&m.body?'body':'emerg'),250); return; } if(ph==='meeting') [660,520,660,520].forEach((f,i)=>setTimeout(()=>this.tone(f,.18,'square',.05),i*200)); if(ph==='over') [523,659,784,1046].forEach((f,i)=>setTimeout(()=>this.tone(f,.25,'triangle',.07),i*130)); if(ph==='reveal') this.tone(392,.5,'sine',.07); }
   joyCalcOld(e){ const r=e.currentTarget.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2; let dx=e.clientX-cx, dy=e.clientY-cy; const l=Math.hypot(dx,dy), mx=r.width/2-20; if(l>mx){ dx=dx/l*mx; dy=dy/l*mx; } this.joy={x:dx/mx,y:dy/mx}; this.setState({jx:dx,jy:dy}); }
-  joyCalc(e){ const b=this.jb; if(!b) return; let dx=e.clientX-b.cx, dy=e.clientY-b.cy; const l=Math.hypot(dx,dy), mx=50;
+  joyCalc(e){ const b=this.jb; if(!b) return; let dx=e.clientX-b.cx, dy=e.clientY-b.cy; const l=Math.hypot(dx,dy), mx=50*this.ui();
     if(l>mx){ dx=dx/l*mx; dy=dy/l*mx; }
     const m=Math.hypot(dx,dy)/mx; this.joy=m<.15?{x:0,y:0}:{x:dx/mx,y:dy/mx}; this.setState({jx:dx,jy:dy}); }
   joyReset(){ this.joyOn=false; this.joyPid=null; this.jb=null; this.joy={x:0,y:0}; if(this.state.jx||this.state.jy||this.state.joyAct) this.setState({jx:0,jy:0,joyAct:false}); }
@@ -1057,14 +1089,14 @@ class Component extends DCLogic {
     // المذيع مو لاعب: يتابع كمشاهد (spec) — بدون دور ولا مهام ولا تحكم بالحركة
     const spec=isHost&&!!G&&!this.meP(), me=this.meP()||(spec?{id:'host',name:'المذيع',c:'#f4f2f8',imp:false,alive:false,tasks:[],done:[]}:null);
     const vv=S.vol??(()=>{ const x=parseInt(localStorage.getItem('station-vol'),10); return isNaN(x)?100:x; })(), mutedV=!!S.muted||vv===0;
-    const asP=false; const base={ mm2Ref:this.mm2, meetMapOn:!!(S.meetMap&&this.G&&this.G.phase==='meeting'), mapHasBody:!!(this.G&&this.G.meeting&&this.G.meeting.bodyAt), mapOpen:()=>this.setState({meetMap:true}), mapClose:()=>this.setState({meetMap:false}), rotOn:!!S.portrait&&!isHost&&!asP, goFull:()=>{ try{ const d=document.documentElement; (d.requestFullscreen?d.requestFullscreen():Promise.reject()).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{}); }catch(e){} }, hostBar:isHost&&!asP, volTop:isHost&&!asP?104:12, volOpen:!!S.volOpen, volVal:vv, fsShow:!isHost&&window.StationNet.fs.show(), fsOn:window.StationNet.fs.active(), fsOff:!window.StationNet.fs.active(), fsLbl:window.StationNet.fs.active()?'إلغاء ملء الشاشة':'ملء الشاشة', fsToggle:()=>{ window.StationNet.fs.toggle(); this.forceUpdate(); }, volIcon:mutedV?'🔇':vv<50?'🔉':'🔊', muteIcon:mutedV?'🔇':'🔊', muteBg:mutedV?'#dc2626':'#334155', volToggle:()=>this.setState({volOpen:!S.volOpen}), muteToggle:()=>this.setVol(null,!S.muted), volChange:e=>this.setVol(+e.target.value,false), isHost, notHost:!isHost, topPx:0, hudTop:isHost?104:54, cvRef:this.cv, chatRef:this.chatRef, room:this.room||'', stop:e=>e.stopPropagation(), lblDisp:S.narrow?'none':'inline',
+    const asP=false; const base={ mm2Ref:this.mm2, meetMapOn:!!(S.meetMap&&this.G&&this.G.phase==='meeting'), mapHasBody:!!(this.G&&this.G.meeting&&this.G.meeting.bodyAt), mapOpen:()=>this.setState({meetMap:true}), mapClose:()=>this.setState({meetMap:false}), rotOn:!!S.portrait&&!isHost&&!asP, goFull:()=>{ try{ const d=document.documentElement; (d.requestFullscreen?d.requestFullscreen():Promise.reject()).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{}); }catch(e){} }, hostBar:isHost&&!asP, ptsOn:!!S.ptsNote, ptsNote:S.ptsNote||'', ptsBd:S.ptsWarn?'rgba(251,191,36,.6)':'rgba(110,231,183,.5)', ptsCol:S.ptsWarn?'#fde68a':'#a7f3d0', uiU:this.ui(), volTop:isHost&&!asP?104:12, volOpen:!!S.volOpen, volVal:vv, fsShow:!isHost&&window.StationNet.fs.show(), fsOn:window.StationNet.fs.active(), fsOff:!window.StationNet.fs.active(), fsLbl:window.StationNet.fs.active()?'إلغاء ملء الشاشة':'ملء الشاشة', fsToggle:()=>{ window.StationNet.fs.toggle(); this.forceUpdate(); }, volIcon:mutedV?'🔇':vv<50?'🔉':'🔊', muteIcon:mutedV?'🔇':'🔊', muteBg:mutedV?'#dc2626':'#334155', volToggle:()=>this.setState({volOpen:!S.volOpen}), muteToggle:()=>this.setVol(null,!S.muted), volChange:e=>this.setVol(+e.target.value,false), isHost, notHost:!isHost, topPx:0, hudTop:isHost?104+Math.round(30*(this.ui()-1)):Math.round(54*this.ui()), cvRef:this.cv, chatRef:this.chatRef, room:this.room||'', stop:e=>e.stopPropagation(), lblDisp:S.narrow?'none':'inline',
       logoOp:S.logo?1:0, phOp:S.logo?0:1, phBorder:S.logo?0:.4, logoOk:()=>this.setState({logo:true}), logoErr:()=>this.setState({logo:false}),
       viewLbl:this.overview()?'🎥 تنقّل الكاميرا':'🗺️ الخريطة كاملة', toggleView:()=>{ this.shot=null; this.setState({overview:!this.overview()}); },
       exitOpen:S.exitOpen, onExit:()=>this.setState({exitOpen:true}),
       hpOpenBtn:()=>this.setState({hpOpen:true,hpSure:null}), hpClose:()=>this.setState({hpOpen:false,hpSure:null}), hpOpen:isHost&&!!S.hpOpen, hpEmpty:false, hpList:[], closeExit:()=>{ this.setState({exitOpenOut:true}); setTimeout(()=>this.setState({exitOpen:false,exitOpenOut:false}),260); },
       confirmExit:()=>{ if(isHost){ this.send({t:'close'}); window.StationNet.hostSession(null); } else { this.send({t:'leave'}); window.StationNet.me(null); } try{ if(window.top!==window){ window.top.location.href=LIB; return; } }catch(e){} location.href=LIB; },
       exitOv:o('fade .25s ease','fadeOut .26s ease forwards'), exitAn:o('popIn .45s cubic-bezier(.2,1.25,.35,1)','popOut .26s ease forwards'),
-      mmRef:this.mm, showMiniBtn:!this.overview(), showMini:!this.overview()&&!S.miniOff, miniLbl:S.miniOff?'افتح الخريطة':'اطوِ', toggleMini:()=>this.setState({miniOff:!S.miniOff}), colW:isHost?240:150, miniH:isHost?130:84, miniW:isHost?190:120, barTop:10, barW:'min(460px, calc(100vw - 24px))', hud:false, waiting:false, reveal:false, taskOpen:false, sabOpen:false, meetOpen:false, ejOpen:false, ejStars:null, overOpen:false, tk:{}, mt:{}, ej:{}, ov:{}, actions:[], myTasks:[], sabItems:[] };
+      mmRef:this.mm, showMiniBtn:!this.overview(), showMini:!this.overview()&&!S.miniOff, miniLbl:S.miniOff?'افتح الخريطة':'اطوِ', toggleMini:()=>this.setState({miniOff:!S.miniOff}), colW:Math.round((isHost?240:150)*this.ui()), miniH:Math.round((isHost?130:84)*this.ui()), miniW:Math.round((isHost?190:120)*this.ui()), barTop:10, barW:'min(460px, calc(100vw - 24px))', hud:false, waiting:false, reveal:false, taskOpen:false, sabOpen:false, meetOpen:false, ejOpen:false, ejStars:null, overOpen:false, tk:{}, mt:{}, ej:{}, ov:{}, actions:[], myTasks:[], sabItems:[] };
     if(isHost&&S.hpOpen){ const on={}; ((this.roomInfo||{}).players||[]).forEach(p=>{ on[p.id]=p.online!==false; });
       base.hpList=((G&&G.players)||[]).filter(p=>p.id!=='host').map(p=>{ const sure=S.hpSure===p.id, off=on[p.id]===false;
         return {name:p.name,c:p.c,st:(off?'📴 فاصل':'🟢 متصل')+(p.alive?'':' · ☠️ ميت'),stC:off?'#fca5a5':'#86efac',lbl:sure?'تأكيد الطرد':'طرد',bg:sure?'#dc2626':'#475569',
@@ -1088,11 +1120,11 @@ class Component extends DCLogic {
     actions=actions.filter(a=>!((a.lbl==='فتحة'&&!C.vents)||(a.lbl==='تخريب'&&!C.reactorSab&&!C.doorSab&&!C.o2Sab&&!C.lightsSab&&!C.commsSab)));
     if(play&&this.inVent){ actions=[A('⬆️','اطلع',true,()=>this.ventExit(),GRY)]; }
     const lockNames=Object.keys(G.locks).filter(k=>G.locks[k]>now).map(RN);
-    const out={...base, hud:G.phase==='play'||G.phase==='reveal', roleC, roleTxt, hasMates:!!mates, mates, showTasks:!spec&&!me.imp&&(!!G.comms||me.tasks.some(id=>!me.done.includes(id))), isGhost:!spec&&!me.alive&&play,
+    const out={...base, hud:G.phase==='play'||G.phase==='reveal', roleC, roleTxt, hasMates:!!mates, mates, showTasks:!spec&&!me.imp&&(!!G.comms||me.tasks.some(id=>!me.done.includes(id))), isGhost:!spec&&!me.alive&&play, folOn:!!(!me.alive&&this.folP()), folOff:!(!me.alive&&this.folP()), folTxt:(()=>{ const q=!me.alive&&this.folP()&&this.P(S.follow); return q?q.name:''; })(), folC:(()=>{ const q=!me.alive&&this.folP()&&this.P(S.follow); return q?q.c:'#fff'; })(), folNext:()=>this.folNext(1), folPrev:()=>this.folNext(-1), folStop:()=>this.setState({follow:null}),
       myTasks:me.imp?[]:G.comms?[{txt:'📡 الاتصالات معطلة… أصلحوها عشان تشوفون مهامكم',c:'#fca5a5',dec:'none'}]:me.tasks.filter(id=>!me.done.includes(id)).map(id=>{ const t=TASKS.find(x=>x.id===id), d=me.done.includes(id); return {txt:TK_ICON[t.k]+' '+t.n+' · '+RN(t.r),c:d?'#6ee7b7':'#e7e3ef',dec:d?'line-through':'none'}; }),
       taskPct:G.comms&&!me.imp?0:tot?Math.round(dn/tot*100):0, reactorOn:false, reactorSec:G.reactor?Math.max(0,Math.ceil((G.reactor-now)/1000)):0, lockOn:lockNames.length>0, lockTxt:lockNames.join('، '),
-      actSz:S.narrowP?64:80, actMax:S.narrowP?140:270, actW:S.narrowP?170:290, showJoy:!spec&&(asPl||!isHost||this.isTouch), showKeys:!spec&&!asPl&&!this.isTouch, jx:S.jx, jy:S.jy, jbx:150, jby:(this.joyH||300), jbA:S.joyAct?.07:.035, jbB:S.joyAct?.18:.08, jkA:S.joyAct?.6:.3, actions,
-      joyDown:e=>{ if(this.state.task) return; try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(_){} this.joyOn=true; this.joyPid=e.pointerId; const r=e.currentTarget.getBoundingClientRect(), bx=150, by=this.joyH||300; this.jb={cx:r.left+bx,cy:r.top+by,x:bx,y:by}; this.setState({joyAct:true}); this.joyCalc(e); }, joyMove:e=>{ if(this.joyOn&&e.pointerId===this.joyPid) this.joyCalc(e); }, joyUp:e=>{ if(e&&this.joyPid!=null&&e.pointerId!==this.joyPid) return; this.joyReset(); } };
+      ctlB:18+this.ctlLift(), actSz:Math.round((S.narrowP?64:80)*this.ui()), actMax:Math.round((S.narrowP?140:270)*this.ui()), actW:Math.round((S.narrowP?170:290)*this.ui()), showJoy:!spec&&(asPl||!isHost||this.isTouch), showKeys:!spec&&!asPl&&!this.isTouch, jx:S.jx, jy:S.jy, jbx:Math.round(150*this.ui()), jby:(this.joyH||300), jbA:S.joyAct?.07:.035, jbB:S.joyAct?.18:.08, jkA:S.joyAct?.6:.3, actions,
+      joyDown:e=>{ if(this.state.task) return; try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(_){} this.joyOn=true; this.joyPid=e.pointerId; const r=e.currentTarget.getBoundingClientRect(), bx=Math.round(150*this.ui()), by=this.joyH||300; this.jb={cx:r.left+bx,cy:r.top+by,x:bx,y:by}; this.setState({joyAct:true}); this.joyCalc(e); }, joyMove:e=>{ if(this.joyOn&&e.pointerId===this.joyPid) this.joyCalc(e); }, joyUp:e=>{ if(e&&this.joyPid!=null&&e.pointerId!==this.joyPid) return; this.joyReset(); } };
     out.inVent=!!(play&&this.inVent); out.ventArrows=[]; out.ventSec='';
     if(out.inVent){ const cur=VENTS.find(v=>v.id===this.inVent); out.ventSec=Math.max(0,Math.ceil((VENT_STAY-(now-this.ventT))/1000));
       out.ventArrows=cur.to.map(id=>{ const v=VENTS.find(x=>x.id===id), ang=Math.atan2(v.y-cur.y,v.x-cur.x), deg=Math.round(ang*180/Math.PI); return {l:'calc(50% + '+Math.round(Math.cos(ang)*120)+'px)',t:'calc(50% + '+Math.round(Math.sin(ang)*120)+'px)',rot:'rotate('+deg+'deg)',n:RN(roomAt(v.x,v.y)),go:()=>this.ventGo(id)}; }); }

@@ -26,6 +26,7 @@ var frame = require('../websocket/ws-frame');
 var handshake = require('../websocket/ws-handshake');
 var logger = require('../utils/logger');
 var Settings = require('./station-settings');
+var Lobby = require('./station-lobby'); // صالة الألعاب قبل الجولة
 var Game = require('./station-game');
 var CodeRanges = require('../rooms/room-code-ranges');
 
@@ -37,6 +38,12 @@ var MAX_MSG = 16 * 1024;
 // ADMIN_ONLY = true يقصر إنشاء الروم (شاشة المذيع) على حساب الأدمن (استُخدم بمرحلة الاختبار،
 // مع adminOnly ببطاقة games.html). اللعبة الآن مفتوحة للكل كنسخة تجريبية. الجوالات تدخل دائماً بدون حساب.
 var ADMIN_ONLY = false;
+// حساب اللاعب (اختياري) من توكن الموقع: يوزر تيك توك الموثّق بس، للنقاط. ما ينرسل لأحد غير المذيع وقت النتيجة.
+var _pointsId = function (token) {
+    if (!token) return null;
+    var u = null; try { u = require('../auth/auth-service').validateSession(String(token)); } catch (err) { logger.error('Station: player auth failed:', err); }
+    return u && u.tiktok_verified && u.tiktok_username ? 'tiktok:' + String(u.tiktok_username).toLowerCase() : null;
+};
 var _isAdmin = function (token) {
     var u = require('../auth/auth-service').validateSession(String(token || ''));
     return !!(u && u.role === 'admin');
@@ -106,9 +113,28 @@ function roster(room) {
     return list;
 }
 
+/**
+ * نتيجة المباراة لنظام نقاط المنصة (قاعدة CLAUDE.md): المشاركين اللي داخلين بحساب موثّق تيك توك،
+ * والفايزين (الفريق الفايز كامل — لعبة فريقين). المذيع يرسلها بـAGPAuth.reportMatchPoints
+ * (StationNet.reportPoints بـstation-net.js) ويرد pointsDone، وتنعاد له لو رجع قبل ما يرد.
+ */
+function makePoints(room, G, accts) {
+    var players = [], winnerIds = [];
+    G.players.forEach(function (p) {
+        var pid = accts[p.id]; if (!pid || players.some(function (q) { return q.id === pid; })) return;
+        players.push({ id: pid, name: p.name });
+        if ((G.winner === 'imp') === !!p.imp) winnerIds.push(pid);
+    });
+    return { t: 'points', id: room.code + '-' + room.token.slice(0, 6) + '-' + G.seq, players: players, winnerIds: winnerIds, teamGame: true, durationMs: Math.max(0, Date.now() - (G.startedAt || Date.now())) };
+}
+function sendPoints(room) { if (room.points && !room.points.done && room.hostConn) send(room.hostConn, room.points.msg); }
+
 function startGame(room) {
-    var old = room.game && room.game.G;
+    Lobby.reset(room);
+    var old = room.game && room.game.G, accts = {};
+    room.players.forEach(function (p) { if (p.acct) accts[p.id] = p.acct; });
     room.game = Game.createGame(roster(room), room.settings, {
+        onOver: function (G) { room.points = { msg: makePoints(room, G, accts), done: false }; sendPoints(room); },
         onChange: function () { room.dirty = true; },
         onSfx: function (k, ids) { sendToIds(room, ids, { t: 'fx', k: k }); }
     }, old);
@@ -140,7 +166,9 @@ function onMessage(client, msg) {
         if (!r) return send(client, { t: 'err', code: 'busy', err: 'الرومات ممتلئة الحين — جرّب بعد شوي' });
         attach(client, r, 'host', 'host');
         send(client, { t: 'welcome', role: 'host', id: 'host', code: r.code, token: r.token });
+        if (!r.started) send(client, Lobby.snapshot(r));
         broadcastRoom(r); if (r.game) sendStates(r);
+        sendPoints(r); // نتيجة ما انحسبت (المذيع طلع أو حدّث الصفحة قبل ما يرسلها)
         return;
     }
     if (t === 'peek') {
@@ -156,9 +184,11 @@ function onMessage(client, msg) {
         if (jr.players.length >= jr.settings.maxPlayers) return send(client, { t: 'err', err: 'الروم ممتلئ' });
         if (name === 'المذيع' || jr.players.some(function (p) { return p.name === name; })) return send(client, { t: 'err', err: 'الاسم مستخدم، اختر اسم ثاني' });
         if (COLORS.indexOf(c) < 0 || jr.players.some(function (p) { return p.c === c; })) return send(client, { t: 'err', err: 'اللون انأخذ، اختر لون ثاني', room: publicRoom(jr) });
-        var p = { id: 'p' + rid(5), key: rid(16), name: name, c: c, skin: cleanSkin(msg.skin) };
+        var p = { id: 'p' + rid(5), key: rid(16), name: name, c: c, skin: cleanSkin(msg.skin), acct: _pointsId(msg.auth) };
+        if (p.acct && jr.players.some(function (q) { return q.acct === p.acct; })) p.acct = null; // نفس الحساب بجوالين: ينحسب مرة وحدة
         jr.players.push(p); attach(client, jr, 'player', p.id);
         send(client, { t: 'welcome', role: 'player', id: p.id, key: p.key, code: jr.code });
+        if (!jr.started) send(client, Lobby.snapshot(jr));
         broadcastRoom(jr); if (jr.game) sendStates(jr);
         return;
     }
@@ -167,6 +197,7 @@ function onMessage(client, msg) {
         if (!rp) return send(client, { t: 'gone', reason: rr ? 'kicked' : 'closed' });
         attach(client, rr, 'player', rp.id);
         send(client, { t: 'welcome', role: 'player', id: rp.id, key: rp.key, code: rr.code });
+        if (!rr.started) send(client, Lobby.snapshot(rr));
         broadcastRoom(rr); if (rr.game) sendStates(rr);
         return;
     }
@@ -174,7 +205,20 @@ function onMessage(client, msg) {
     if (!room || !client.id) return;
     var isHost = client.role === 'host' && room.hostConn === client;
 
+    // صالة الألعاب (قبل الجولة): موقع اللاعب ورمي الكور
+    if (t === 'lpos') { if (client.role === 'player' && !room.started) Lobby.pos(room, client.id, msg); return; }
+    if (t === 'lemo') {
+        if (client.role !== 'player' || room.started) return;
+        var le = Lobby.emote(room, client.id, msg, Date.now()); if (le) roomClients(room).forEach(function (c) { send(c, le); });
+        return;
+    }
+    if (t === 'lthrow') {
+        if (client.role !== 'player' || room.started) return;
+        var lb = Lobby.toss(room, client.id, msg, Date.now()); if (lb) roomClients(room).forEach(function (c) { send(c, lb); });
+        return;
+    }
     if (t === 'leave') {
+        if (client.role === 'player') Lobby.drop(room, client.id);
         if (client.role === 'player') { room.players = room.players.filter(function (q) { return q.id !== client.id; }); client.code = null; client.id = null; broadcastRoom(room); }
         return;
     }
@@ -200,14 +244,15 @@ function onMessage(client, msg) {
     }
 
     if (!isHost) return;
-    if (t === 'settings') { room.settings = Settings.validate(msg.settings, room.players.length); return broadcastRoom(room); }
+    if (t === 'settings') { room.settings = Settings.validate(msg.settings); /* بدون عدد اللاعبين الحالي: يبقى اختيار المذيع محفوظ، والجولة تقص الامبوسترز حسب العدد وقت البدء */ return broadcastRoom(room); }
     if (t === 'kick') {
         var kid = String(msg.id || ''); if (kid === 'host') return;
-        room.players = room.players.filter(function (q) { return q.id !== kid; });
+        room.players = room.players.filter(function (q) { return q.id !== kid; }); Lobby.drop(room, kid);
         roomClients(room).forEach(function (c) { if (c.id === kid) { send(c, { t: 'kicked' }); c.code = null; c.id = null; } });
         if (room.game) room.game.remove(kid);   // وسط الجولة: يطلع من المباراة نفسها (مفيد للي فصل وما رجع)
         return broadcastRoom(room);
     }
+    if (t === 'pointsDone') { if (room.points && room.points.msg.id === String(msg.id || '')) room.points.done = true; return; }
     if (t === 'endStage') { if (room.game) room.game.endStage(); return;
     }
     if (t === 'start' || t === 'again') {
@@ -232,6 +277,11 @@ function tickAll() {
     Object.keys(_rooms).forEach(function (code) {
         var room = _rooms[code];
         if (!room.hostConn && room.hostGoneAt && now - room.hostGoneAt > HOST_GRACE_MS) return closeRoom(room, 'host-timeout');
+        if (!room.started) {
+            var lt = Lobby.tick(room, now), cl = (lt.hits.length || lt.send) ? roomClients(room) : [];
+            lt.hits.forEach(function (h) { cl.forEach(function (c) { send(c, h); }); });
+            if (lt.send) cl.forEach(function (c) { send(c, lt.send); });
+        }
         if (!room.game) return;
         try { room.game.tick(now); } catch (err) { logger.error('Station: tick error:', err); }
         var ph = room.game.G && room.game.G.phase, live = ph === 'play' || ph === 'reveal' || ph === 'meeting';

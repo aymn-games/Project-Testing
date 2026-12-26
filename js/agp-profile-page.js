@@ -24,6 +24,7 @@
 
   function h(tag, attrs, kids) {
     var el = document.createElement(tag);
+    if (tag === 'img') el.decoding = 'async';
     if (attrs) Object.keys(attrs).forEach(function (k) {
       var v = attrs[k];
       if (v === null || v === undefined || v === false) return;
@@ -261,6 +262,9 @@
 
   /* ===================================================== صف العنوان */
 
+  // علامة التوثيق (ختم متعرّج وصح بيضا)
+  var SEAL_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#20d5ec" d="M12 1.6l2.7 2 3.3-.3 1.1 3.1 2.9 1.7-.8 3.2 1.2 3.1-2.6 2.1-.5 3.3-3.3.3-2.3 2.4L12 21.2l-3.7 1.3L6 20.1l-3.3-.3-.5-3.3L-.4 14.4.8 11.3 0 8.1l2.9-1.7L4 3.3l3.3.3z" transform="translate(1.2 .6) scale(.93)"/><path fill="none" stroke="#fff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" d="M7.7 12.2l3 3 5.7-6"/></svg>';
+
   function renderHero() {
     var p = S.p;
     var name = p.display_name || p.username || 'اسم المستخدم';
@@ -279,7 +283,7 @@
       av.setAttribute('title', 'تغيير الصورة');
     }
 
-    // سطر واحد رمادي تحت الاسم: الدور · الـID · تاريخ الانضمام · حالة تيك توك
+    // سطر واحد تحت الاسم: الدور · الـID · العملات (تاريخ الانضمام بـ«حسابي»)
     var meta = $('#pfChips');
     meta.innerHTML = '';
     var roleKey = p.role === 'admin' ? 'admin' : (p.is_streamer || p.can_run_games) ? 'streamer' : 'player';
@@ -304,18 +308,19 @@
         h('span', { class: 'pf-coin-chip-ic' }, coinMini()), h('span', { class: 'num', text: bal })
       ]));
     }
-    if (p.joined_at) meta.appendChild(h('span', { text: 'انضم ' + formatDate(p.joined_at) }));
-    // شارة توثيق تيك توك — بألوان تيك توك، أو مقطّعة لو الحساب مو مربوط
-    meta.appendChild(p.tiktok_verified
-      ? h('span', { class: 'pf-tt-badge', title: p.tiktok_username ? '@' + p.tiktok_username : 'حساب تيك توك موثّق' }, [h('img', { src: 'tiktok-logo.png', alt: '' }), 'موثّق بتيك توك', icon('check')])
-      : h('a', { class: 'pf-tt-badge off', href: S.owner ? '#tiktok' : null, 'data-sec': S.owner ? 'tiktok' : null }, [h('img', { src: 'tiktok-logo.png', alt: '' }), 'تيك توك غير مربوط']));
+    // تيك توك موثّق: الشعار وعلامة التوثيق جنب الاسم (النص للقارئ الصوتي)، فما تنزل لسطر ثاني بأي مقاس.
+    // مو مربوط: زر «غير مربوط» مع الشارات تحت الاسم.
+    var tt = $('#pfNameTT');
+    tt.innerHTML = '';
+    if (p.tiktok_verified) tt.appendChild(h('span', { class: 'pf-tt-badge', role: 'img', 'aria-label': 'حساب تيك توك موثّق', title: 'تيك توك موثّق' + (p.tiktok_username ? ' · @' + p.tiktok_username : '') }, [h('img', { src: 'tiktok-logo.png', alt: '' }), h('span', { class: 'pf-tt-seal', html: SEAL_SVG })]));
+    else meta.appendChild(h('a', { class: 'pf-tt-badge off', href: S.owner ? '#tiktok' : null, 'data-sec': S.owner ? 'tiktok' : null }, [h('img', { src: 'tiktok-logo.png', alt: '' }), 'تيك توك غير مربوط']));
 
     var acts = $('#pfHeroActions');
     acts.innerHTML = '';
     if (S.owner) {
       if (p.role === 'admin') acts.appendChild(h('a', { href: 'admin.html', class: 'pf-btn pf-btn-ghost' }, 'لوحة الأدمن'));
       acts.appendChild(h('button', { type: 'button', class: 'pf-btn pf-btn-ghost', onclick: function () { openEditModal(); } }, 'تعديل الملف'));
-      if (window.AGPProfileCard) acts.appendChild(h('button', { type: 'button', class: 'pf-btn pf-btn-primary', onclick: function () { window.AGPProfileCard.open(S.p); } }, 'بطاقة إحصائياتي'));
+      acts.appendChild(h('button', { type: 'button', class: 'pf-btn pf-btn-primary', onclick: openStatsCard }, 'بطاقة إحصائياتي'));
     }
     paintModeSwitch();
   }
@@ -334,35 +339,23 @@
 
   /* ===================================================== القائمة الجانبية */
 
-  /* شريط الأقسام بالجوال يسحب أفقياً: سهم بطرف الشريط (مع تلاشي) يبيّن إن فيه أقسام
-     أكثر لليسار، وسهم يرجّع لليمين بعد السحب. الضغط عليها يسحب الشريط بنعومة. */
-  function updateNavHints() {
-    var side = document.querySelector('.pf-side'), nav = $('#pfSideNav');
-    if (!side || !nav) return;
-    if (!S.navHints) {
-      var chev = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'; };
-      var more = h('button', { type: 'button', class: 'pf-nav-hint pf-nav-more', 'aria-label': 'أقسام أكثر', tabindex: '-1' });
-      more.innerHTML = '<span>' + chev('M14.5 6 8.5 12l6 6') + '</span>';
-      var back = h('button', { type: 'button', class: 'pf-nav-hint pf-nav-back', 'aria-label': 'رجوع لأول الأقسام', tabindex: '-1' });
-      back.innerHTML = '<span>' + chev('M9.5 6l6 6-6 6') + '</span>';
-      // RTL: السحب لليسار = scrollLeft بالسالب
-      more.addEventListener('click', function () { nav.scrollBy({ left: -nav.clientWidth * 0.7, behavior: 'smooth' }); });
-      back.addEventListener('click', function () { nav.scrollBy({ left: nav.clientWidth * 0.7, behavior: 'smooth' }); });
-      side.appendChild(more); side.appendChild(back);
-      nav.addEventListener('scroll', updateNavHints, { passive: true });
-      window.addEventListener('resize', updateNavHints);
-      S.navHints = true;
-    }
-    var max = nav.scrollWidth - nav.clientWidth, pos = Math.abs(nav.scrollLeft);
-    var mobile = window.innerWidth < 900 && max > 4;
-    side.classList.toggle('can-more', mobile && pos < max - 4);
-    side.classList.toggle('can-back', mobile && pos > 4);
-  }
-
   function renderSideNav() {
     var nav = $('#pfSideNav');
-    nav.innerHTML = '';
     var vis = visibleSections();
+    // نفس الأقسام والشارات؟ نبدّل المفعّل بس بدون إعادة بناء، فالضغط والسحب ما يتقطعون
+    var sig = S.mode + '|' + vis.map(function (s) { return s.id + (sectionLocked(s) ? '!' : ''); }).join() + '|' +
+      [S.unread || 0, commCount(), pendingGrants(), S.emailUnverified ? 1 : 0, S.subAlert ? (S.subAlert.expired ? 2 : 1) : 0].join();
+    if (nav.getAttribute('data-sig') === sig) {
+      Array.prototype.forEach.call(nav.querySelectorAll('.pf-side-item'), function (a) {
+        var on = a.getAttribute('data-sec') === S.section;
+        a.classList.toggle('on', on);
+        if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      });
+      return;
+    }
+    nav.setAttribute('data-sig', sig);
+    var keep = nav.scrollLeft;   // إعادة الرسم (شارة جديدة مثلاً) ما ترجّع الشريط السفلي لأوله
+    nav.innerHTML = '';
     orderedGroups().forEach(function (g) {
       var items = vis.filter(function (s) { return s.group === g.id; });
       if (!items.length) return;
@@ -387,11 +380,57 @@
       });
       nav.appendChild(grp);
     });
-    updateNavHints();
+    nav.scrollLeft = keep;
   }
 
   /* ===================================================== التنقل */
 
+  var LITE = document.documentElement.classList.contains('pf-lite');   // جهاز ضعيف (الفحص بـ<head>)
+  function isNarrow() { return window.innerWidth < 900; }
+
+  // الشريط السفلي (الجوال والآيباد الطولي): القسم المفتوح دايم بنص الشريط.
+  // نحرّك الشريط نفسه بس (مو scrollIntoView) عشان ما يتعارض مع نزول الصفحة.
+  function centerActive(smooth) {
+    if (!isNarrow()) return;
+    var nav = $('#pfSideNav'), a = nav && nav.querySelector('.pf-side-item.on');
+    if (!a) return;
+    var n = nav.getBoundingClientRect(), r = a.getBoundingClientRect();
+    var d = (r.left + r.width / 2) - (n.left + n.width / 2);
+    if (Math.abs(d) > 1) nav.scrollBy({ left: d, behavior: smooth && !LITE ? 'smooth' : 'auto' });
+  }
+
+  /* ملفات المعاينات والمحررات ثقيلة (~500KB)، فتتحمّل مع القسم اللي يحتاجها بس، ومرة وحدة. */
+  var CARDS = ['js/agp-core.js', 'js/agp-player-card.js', 'js/agp-elim-card.js', 'js/agp-win-card.js'];
+  var MODULES = {
+    frames: CARDS, 'win-cards': CARDS, 'elim-cards': CARDS,
+    entrance: ['js/agp-core.js', 'js/agp-player-card.js', 'js/agp-entrance.js'],
+    character: ['games/mafia/mafia-looks.js', 'js/agp-look-editor.js'],
+    remote: ['js/agp-core.js', 'js/agp-remote-control.js'],
+    card: ['js/agp-stream-stats.js', 'js/agp-profile-card.js']
+  };
+  var scripts = {}, loaded = {};
+  function loadScript(src) {
+    if (!scripts[src]) scripts[src] = new Promise(function (ok, bad) {
+      var el = document.createElement('script');
+      el.src = src; el.async = false;   // ينزلون مع بعض ويشتغلون بالترتيب
+      el.onload = function () { loaded[src] = true; ok(); };
+      el.onerror = function () { delete scripts[src]; el.remove(); bad(new Error(src)); };
+      document.head.appendChild(el);
+    });
+    return scripts[src];
+  }
+  function need(key) { return Promise.all((MODULES[key] || []).map(loadScript)); }
+  function ready(key) { return (MODULES[key] || []).every(function (src) { return loaded[src]; }); }
+  function openStatsCard() {
+    need('card').then(function () { window.AGPProfileCard.open(S.p); })
+      .catch(function () { showToast('تعذّر تحميل البطاقة، تأكد من اتصالك وحاول مرة ثانية.', true); });
+  }
+  function whenIdle(fn, wait) {
+    if (window.requestIdleCallback) window.requestIdleCallback(fn, { timeout: wait || 1500 });
+    else setTimeout(fn, 200);
+  }
+
+  /** opts.quiet: تحديث بنفس المكان (بيانات جديدة) بدون حركة وبدون تحريك الصفحة */
   function go(sectionId, opts) {
     opts = opts || {};
     var sec = findSection(sectionId);
@@ -402,23 +441,49 @@
     if (!opts.noHash && location.hash !== '#' + sec.id) history.replaceState(null, '', location.pathname + location.search + '#' + sec.id);
     renderSideNav();
     var c = $('#pfContent');
+    var seq = S.goSeq = (S.goSeq || 0) + 1;
+    // نثبّت الارتفاع لين ينرسم القسم الجديد، عشان الصفحة ما تنط لفوق لحظة التبديل
+    c.style.minHeight = c.offsetHeight + 'px';
     c.innerHTML = '';
     var locked = sectionLocked(sec);
-    var body = h('div', { class: 'pf-content-body pf-anim' });
+    var body = h('div', { class: 'pf-content-body' + (opts.quiet ? '' : ' pf-anim') });
     c.appendChild(h('h2', { class: 'pf-content-title', text: sec.label }));
     c.appendChild(body);
-    try {
-      if (locked) body.appendChild(lockedNotice());
-      else sec.render(body, S.p);
-    } catch (e) {
-      body.appendChild(emptyNote('تعذّر عرض هذا القسم.'));
-      var AGP = window.AymanGamesPlatform; if (AGP && AGP.log) AGP.log('profile: section render failed', e);
+    function paint() {
+      try { sec.render(body, S.p); } catch (e) {
+        body.appendChild(emptyNote('تعذّر عرض هذا القسم.'));
+        var AGP = window.AymanGamesPlatform; if (AGP && AGP.log) AGP.log('profile: section render failed', e);
+      }
     }
-    var active = document.querySelector('.pf-side-item.on');
-    if (active && active.scrollIntoView && window.innerWidth < 900) active.scrollIntoView({ block: 'nearest', inline: 'center' });
-    setTimeout(updateNavHints, 350);
-    if (opts.scroll && window.innerWidth < 900) c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (locked) body.appendChild(lockedNotice());
+    else if (ready(sec.id)) paint();
+    else {
+      body.appendChild(h('div', { class: 'pf-skel-row', style: 'height:180px' }));
+      need(sec.id).then(function () { if (S.goSeq === seq) { body.innerHTML = ''; paint(); } }, function () {
+        if (S.goSeq !== seq) return;
+        body.innerHTML = '';
+        body.appendChild(h('div', { class: 'pf-empty' }, ['تعذّر تحميل القسم. ', h('button', { type: 'button', class: 'pf-textbtn', onclick: function () { go(sec.id); } }, 'إعادة المحاولة')]));
+      });
+    }
+    if (!opts.quiet) {
+      centerActive(!opts.first);
+      if (opts.scroll) {
+        // نزلت بالقسم السابق؟ يفتح الجديد من أوله على طول. وبالجوال لو كنت فوق ننزل للمحتوى بنعومة.
+        var top = c.getBoundingClientRect().top;
+        if (top < 0) c.scrollIntoView({ behavior: 'auto', block: 'start' });
+        else if (isNarrow()) c.scrollIntoView({ behavior: LITE ? 'auto' : 'smooth', block: 'start' });
+      }
+    }
+    setTimeout(function () { if (S.goSeq === seq) c.style.minHeight = ''; }, opts.scroll ? 600 : 60);
   }
+
+  /** المستخدم يكتب أو فاتح نافذة أو محرر أو محادثة؟ ما نعيد رسم القسم تحت يده. */
+  function isBusy() {
+    var a = document.activeElement;
+    return !!(S.poll || document.querySelector('.agp-ed-overlay') || S.section === 'character' || S.section === 'entrance' ||
+      (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)));
+  }
+  function refreshSection() { if (!isBusy()) go(S.section, { noHash: true, quiet: true }); }
 
   function setMode(mode, opts) {
     opts = opts || {};
@@ -628,14 +693,14 @@
 
   // «صورة بروفايل»: صورة ستوري بإحصائيات اللاعب (js/agp-profile-card.js)
   function profileCardRow() {
-    if (!S.owner || !window.AGPProfileCard) return null;
+    if (!S.owner) return null;
     return h('div', { class: 'pf-cardrow' }, [
       h('span', { class: 'pf-cardrow-ic' }, icon('frame')),
       h('div', { class: 'pf-lrow-txt' }, [
         h('div', { class: 'pf-lrow-t', text: 'بطاقة إحصائياتك' }),
         h('div', { class: 'pf-lrow-s', text: 'مستواك ونقاطك وعدد فوزك بصورة وحدة جاهزة للستوري.' })
       ]),
-      h('button', { type: 'button', class: 'pf-btn pf-btn-primary pf-btn-sm', onclick: function () { window.AGPProfileCard.open(S.p); } }, 'بطاقة إحصائياتي')
+      h('button', { type: 'button', class: 'pf-btn pf-btn-primary pf-btn-sm', onclick: openStatsCard }, 'بطاقة إحصائياتي')
     ]);
   }
 
@@ -1030,10 +1095,10 @@
         saved: saved, toast: showToast,
         text: { save: 'حفظ الشخصية', saved: 'محفوظة ✓ — تطلع معك بالألعاب', none: 'ما حفظت شخصية بعد — الألعاب تعطيك شكل عشوائي' },
         tab: { get: function () { return segMemory.character; }, set: function (t) { segMemory.character = t; } },
-        // المعاينة تثبت تحت الهيدر (وبالجوال تحت شريط الأقسام الثابت كمان)
+        // المعاينة تثبت تحت الهيدر (شريط الأقسام بالجوال صار أسفل الشاشة)
         stickyTop: function () {
-          var top = document.querySelector('.pf-top'), sd = document.querySelector('.pf-side'), th = top ? top.offsetHeight : 0;
-          return window.matchMedia('(max-width:760px)').matches ? th + (sd ? sd.offsetHeight + 12 : 6) : th + 14;
+          var top = document.querySelector('.pf-top'), th = top ? top.offsetHeight : 0;
+          return th + (window.matchMedia('(max-width:760px)').matches ? 6 : 14);
         },
         save: function (look) {
           return window.AGPAuth.setCharacterLook(look).then(function (r) {
@@ -2181,9 +2246,9 @@
     });
   }
 
-  /* ---------- أكواد ساعات البث: كود إطار مجاني لكل ساعة بث (للمشترك)
+  /* ---------- أكواد ساعات البث: كود اختيار إطار (من إطارات يختارها الأدمن) لكل ساعة ونص بث (للمشترك)
    * backend/collectibles/hourly-frame-reward.js — كل كود يستخدم مرة وحدة:
-   * «استرداد» لحسابك، «منح» لعضو بفريقك، أو تنسخه وتعطيه أي أحد. */
+   * «استرداد» تختار إطارك، «منح» لعضو بفريقك يختار هو، أو تنسخه وتعطيه أي أحد. */
   var HOURLY_GRANT_ERRORS = {
     not_team_member: 'هذا الشخص مو بفريقك.',
     already_owned: 'هذا الشخص عنده الإطار من قبل.',
@@ -2201,9 +2266,10 @@
       h('summary', { text: 'كيف تشتغل؟' }),
       h('ul', { class: 'pf-steps' }, [
         'كل ساعة ونص بث كاملة (وقت المباريات المكتملة) يطلع لك كود إطار مجاني — للمشتركين.',
+        'الكود فيه مجموعة إطارات، واللي يسترده يختار الإطار اللي يبيه منها.',
         'يطلع لك إشعار بصفحة اللعبة أول ما يطلع الكود.',
-        '«استرداد»: الإطار ينضاف لمقتنياتك.',
-        '«منح»: تختار عضو من فريقك، والإطار يوصل لحسابه مباشرة.',
+        '«استرداد»: تختار إطارك، وينضاف لمقتنياتك.',
+        '«منح»: تختار عضو من فريقك، ويوصله الكود بقسم «أكوادي» يختار إطاره.',
         'أو انسخ الكود وأعطه أي أحد، يسترده من «أكوادي».',
         'كل كود يستخدم مرة وحدة، وبدون حد لعدد الأكواد.'
       ].map(function (t) { return h('li', { text: t }); }))
@@ -2217,9 +2283,8 @@
         : !r.subscriber ? 'المكافأة للمشتركين — اشترك وتبدأ تجمع كود كل ساعة ونص بث.'
         : 'باقي ' + (Math.round((t.intervalMs || 5400000) / 60000) - mins) + ' دقيقة على الكود الجاي · أكواد اليوم: ' + t.issued;
       head.appendChild(panel(null, null, [h('div', { class: 'pf-lrow' }, [
-        r.frame && r.frame.imageFilename ? h('img', { src: r.frame.imageFilename, alt: '', class: 'pf-av', style: 'object-fit:contain;background:transparent' }) : null,
         h('div', { class: 'pf-lrow-txt' }, [
-          h('div', { class: 'pf-lrow-t', text: r.frame && r.frame.displayNameAr ? 'إطار ' + r.frame.displayNameAr : 'كود إطار كل ساعة ونص بث' }),
+          h('div', { class: 'pf-lrow-t', text: 'كود اختيار إطار كل ساعة ونص بث' }),
           h('div', { class: 'pf-lrow-s', text: note })
         ])
       ])]));
@@ -2243,13 +2308,18 @@
           copy.addEventListener('click', function () { copyText(c.code, function () { showToast('انسخ الكود'); }); });
           actions.appendChild(copy);
         } else {
-          actions.appendChild(pill(c.burned ? 'موقوف' : c.redeemedBySelf ? 'استرديته' : 'مستخدم', c.burned ? '' : 'ok'));
+          actions.appendChild(pill(c.burned ? 'موقوف' : c.redeemedBySelf ? 'استرديته' : c.grantedTo && !c.grantedTo.redeemed ? 'ممنوح' : 'مستخدم', c.burned ? '' : 'ok'));
         }
-        var status = c.burned ? null : c.redeemedBy ? 'استخدمه ' + (c.redeemedBy.name || ('#' + c.redeemedBy.customId)) : null;
+        var who = function (u) { return u.name || ('#' + u.customId); };
+        var status = c.burned ? null
+          : c.grantedTo ? (c.grantedTo.redeemed ? 'استخدمه ' : 'ممنوح لـ ') + who(c.grantedTo)
+          : c.redeemedBy ? 'استخدمه ' + who(c.redeemedBy) : null;
+        // الإطار اللي انختار (أو إطار الكود القديم)، وإلا «اختيار إطار»
+        var frameLabel = (c.frame && c.frame.displayNameAr) || (c.kind === 'choice' && !done ? 'اختيار إطار' : '');
         list.appendChild(h('div', { class: 'pf-lrow pf-code-row' + (done ? ' dim' : '') }, [
           h('div', { class: 'pf-lrow-txt' }, [
             h('div', { class: 'pf-code-v', text: c.code }),
-            metaLine([(c.frame && c.frame.displayNameAr) || '', new Date(c.createdAt).toLocaleDateString('ar-u-ca-gregory', { day: 'numeric', month: 'long' }), status])
+            metaLine([frameLabel, new Date(c.createdAt).toLocaleDateString('ar-u-ca-gregory', { day: 'numeric', month: 'long' }), status])
           ]),
           actions
         ]));
@@ -2267,9 +2337,10 @@
     });
   }
 
-  // نافذة «منح» كود ساعة البث: تختار عضو من فريقك، والإطار يوصل لحسابه مباشرة
+  // نافذة «منح» كود ساعة البث: تختار عضو من فريقك، ويوصله الكود بـ«أكوادي» يختار إطاره
+  // (الأكواد القديمة بإطار واحد: الإطار يوصل لحسابه مباشرة)
   function openHourlyGrantModal(c) {
-    var sheet = openSheet('منح الكود', 'اختر عضو من فريقك، ويوصله الإطار بحسابه مباشرة.');
+    var sheet = openSheet('منح الكود', c.kind === 'choice' ? 'اختر عضو من فريقك، ويوصله الكود بحسابه يختار إطاره بنفسه.' : 'اختر عضو من فريقك، ويوصله الإطار بحسابه مباشرة.');
     var filter = h('input', { type: 'search', class: 'pf-input pf-input-sm', placeholder: 'ابحث بالاسم أو اليوزر', 'aria-label': 'ابحث بفريقك' });
     var list = h('div', { class: 'pf-list pf-list-scroll' }, [h('div', { class: 'pf-skel-row' })]);
     sheet.body.appendChild(filter);
@@ -2291,7 +2362,7 @@
           act.addEventListener('click', function () {
             act.disabled = true; act.textContent = 'جارٍ...';
             window.AGPAuth.grantHourlyFrameCode(c.code, m.customId).then(function (r) {
-              if (r && r.success) { granted = true; showToast('وصل الإطار لـ ' + m.name); sheet.close(); return; }
+              if (r && r.success) { granted = true; showToast(r.kind === 'choice' ? 'وصل الكود لـ ' + m.name : 'وصل الإطار لـ ' + m.name); sheet.close(); return; }
               act.disabled = false; act.textContent = 'منح';
               showToast(HOURLY_GRANT_ERRORS[r && r.error] || 'تعذّر المنح، حاول مرة ثانية.', true);
             }).catch(function () { act.disabled = false; act.textContent = 'منح'; });
@@ -3445,8 +3516,9 @@
 
   function showState(kind) {
     var c = $('#pfContent');
+    $('#pfNameTT').innerHTML = '';
     document.body.classList.add('pf-state');
-    $('#pfSideNav').innerHTML = '';
+    $('#pfSideNav').innerHTML = ''; $('#pfSideNav').removeAttribute('data-sig');
     c.innerHTML = '';
     if (kind === 'login') {
       $('#pfName').textContent = 'سجّل دخولك';
@@ -3469,7 +3541,7 @@
 
   function showRestricted() {
     document.body.classList.add('pf-state');
-    $('#pfSideNav').innerHTML = '';
+    $('#pfSideNav').innerHTML = ''; $('#pfSideNav').removeAttribute('data-sig');
     $('#pfHeroActions').innerHTML = '';
     var chips = $('#pfChips');
     chips.innerHTML = '';
@@ -3501,12 +3573,18 @@
     renderHero();
     // زائر يشوف بروفايل غيره: الخادم يرسل الاسم والـID بس (restricted)
     if (p.restricted && !S.owner) { showRestricted(); return; }
-    go(hashSec ? hashSec.id : 'overview', { noHash: !hashSec });
+    go(hashSec ? hashSec.id : 'overview', { noHash: !hashSec, first: true });
     if (hash === 'win-codes' || hash === 'codes') setTimeout(function () { $('#pfContent').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150);
 
     if (!S.owner) return;
     handleTikTokReturn();
     handlePlatformReturn();
+    // الشارات والتنبيهات بعد ما تنرسم الصفحة، عشان ما تزاحم أول ظهور
+    if (!S.extras) { S.extras = true; whenIdle(function () { loadExtras(hash); }); }
+  }
+
+  function loadExtras(hash) {
+    var p = S.p;
     // الحالة الحقيقية من الخادم — النسخة المحفوظة بالمتصفح ممكن تكون قديمة.
     var hadDesign = hasDesignUploads();
     if (window.AGPAuth.refreshUser) window.AGPAuth.refreshUser().then(function (u) {
@@ -3516,10 +3594,10 @@
         else if (S.section === 'permissions') go('overview', { noHash: true });
         else renderSideNav();
       }
-      if (u && u.email_verified === false) { S.emailUnverified = { email: u.email }; go(S.section, { noHash: true }); }
+      if (u && u.email_verified === false) { S.emailUnverified = { email: u.email }; renderSideNav(); refreshSection(); }
     }).catch(function () {});
     if (typeof window.AGPAuth.supportUnreadCount === 'function') window.AGPAuth.supportUnreadCount().then(function (r) {
-      if (r && r.success && r.unread > 0) { S.unread = r.unread; renderSideNav(); if (S.section === 'support') go('support', { noHash: true }); }
+      if (r && r.success && r.unread > 0) { S.unread = r.unread; renderSideNav(); if (S.section === 'support') refreshSection(); }
     }).catch(function () {});
     if (window.AGPAuth.request) window.AGPAuth.request('/api/remote-control/access').then(function (r) {
       S.remoteAccess = (r && r.success && r.streamers) || [];
@@ -3529,7 +3607,7 @@
     }).catch(function () {});
     // تنبيه الاشتراك (قرب الانتهاء/منتهي) — شارة بالقائمة + شريط بالنظرة العامة
     if ((isStreamerAccount(p) || hasFullGameAccess() || hasPhoneRooms()) && typeof window.AGPAuth.getSubscription === 'function') window.AGPAuth.getSubscription().then(function (r) {
-      if (r && r.success && setSubAlert(r.subscription) && S.section === 'overview') go('overview', { noHash: true });
+      if (r && r.success && setSubAlert(r.subscription) && S.section === 'overview') refreshSection();
     }).catch(function () {});
     // «مجتمعي»: رسائل جديدة وطلبات صداقة — شارة بالقائمة
     refreshCommunity();
@@ -3537,19 +3615,120 @@
     loadGrants().then(function () { if (pendingGrants() > 0) renderSideNav(); });
     // رصيد عملات أيمن (شارة الهيدر + قسم المحفظة)
     loadWallet();
+    // الأجهزة القوية: نجهّز ملفات المقتنيات بالخلفية فتفتح فوراً
+    if (!LITE) setTimeout(function () { whenIdle(function () { need('frames').catch(function () {}); }, 4000); }, 2500);
+  }
+
+  /* ===================================================== الحفظ المؤقت
+     بروفايلك ينحفظ بالمتصفح: الدخول الثاني يعرضه فوراً، والنسخة الجديدة تنجلب بالخلفية
+     ويتحدّث المعروض بس لو تغيّر شي. الخادم هو المرجع دايماً، والنسخة تنحذف مع تسجيل الخروج. */
+  var SNAP_KEY = 'agp_profile_snapshot_v1', SNAP_MAX_AGE = 7 * 24 * 3600000;
+  function dropSnap() { try { localStorage.removeItem(SNAP_KEY); } catch (e) {} }
+  function readSnap(id) {
+    var me = cachedUser();
+    if (!me || me.custom_id !== id || !window.AGPAuth.getToken()) { if (!window.AGPAuth.getToken()) dropSnap(); return null; }
+    try {
+      var o = JSON.parse(localStorage.getItem(SNAP_KEY) || 'null');
+      return o && o.id === id && o.p && !o.p.restricted && Date.now() - o.t < SNAP_MAX_AGE ? o.p : null;
+    } catch (e) { return null; }
+  }
+  function saveSnap(p) {
+    if (!S.owner || !p || p.restricted || !window.AGPAuth.getToken()) return;
+    try { localStorage.setItem(SNAP_KEY, JSON.stringify({ id: p.custom_id, t: Date.now(), p: p })); } catch (e) { dropSnap(); }
+  }
+  function sameProfile(a, b) {
+    var skip = function (k, v) { return k === 'coins' || k === '__httpStatus' ? undefined : v; };
+    return JSON.stringify(a, skip) === JSON.stringify(b, skip);
+  }
+
+  /* قراءات الأقسام: الرجوع لنفس القسم خلال 45 ثانية ما يعيد الطلب، والطلب المتكرر بنفس اللحظة
+     يندمج. وأي عملية تغيّر الحساب (تفعيل، استرداد، إهداء...) تمسح المحفوظ كله. */
+  var READ_TTL = 45000;
+  var READS = ['getCoinWallet', 'getSubscription', 'getMyGrants', 'getWinRewardCodes', 'getHourlyFrameCodes', 'teamMine', 'communityTeams', 'friendsList'];
+  var WRITES = ['updateDisplayName', 'updateUsername', 'updateAvatarImage', 'verifyEmail', 'unlinkTikTok', 'unlinkKick', 'unlinkTwitch', 'deleteMyAccount',
+    'equipFrame', 'setFrameName', 'setSkinColor', 'setCharacterLook', 'equipEntrance', 'toggleEntrance', 'updateEntranceSettings', 'toggleElimCard', 'toggleWinCard',
+    'redeemFrameCode', 'redeemChoiceCode', 'redeemCoinItem', 'redeemSubscriptionCode', 'startSubscriptionTrial', 'pauseSubscription', 'resumeSubscription',
+    'grantCoins', 'grantWinCode', 'grantHourlyFrameCode', 'teamJoin', 'teamLeave', 'teamRemove', 'setTeamModerator', 'teamChatKick', 'teamChatMute', 'teamChatUnmute',
+    'friendAction', 'friendChatSend', 'request', 'logout'];
+  function wireCache() {
+    var A = window.AGPAuth, memo = {}, gen = 0;
+    if (A.__pfCached) return;
+    A.__pfCached = true;
+    function clear() { gen++; memo = {}; }
+    READS.forEach(function (name) {
+      var fn = A[name];
+      if (typeof fn !== 'function') return;
+      A[name] = function () {
+        if (arguments.length) return fn.apply(A, arguments);
+        var m = memo[name];
+        if (!m || Date.now() - m.t > READ_TTL) {
+          var mine = gen;
+          m = memo[name] = { t: Date.now(), q: fn.call(A).then(function (r) {
+            if (!(r && r.success) && gen === mine) delete memo[name];
+            return JSON.stringify(r === undefined ? null : r);
+          }, function (e) { if (gen === mine) delete memo[name]; throw e; }) };
+        }
+        return m.q.then(JSON.parse);   // نسخة مستقلة لكل قسم
+      };
+    });
+    WRITES.forEach(function (name) {
+      var fn = A[name];
+      if (typeof fn !== 'function') return;
+      A[name] = function (path, o) {
+        if (name === 'request' && (!o || !o.method || o.method === 'GET')) return fn.apply(A, arguments);
+        clear();
+        S.dirty = true; dropSnap();
+        var q = fn.apply(A, arguments);
+        if (q && q.then) q.then(clear, clear);
+        return q;
+      };
+    });
+  }
+
+  /** نسخة جديدة من الخادم: نحدّث المعروض لو تغيّر شي، بدون ما نقطع على المستخدم. */
+  function applyFresh(np) {
+    var old = S.p;
+    if (!old || np.restricted) { dropSnap(); start(np); return; }
+    var same = sameProfile(old, np);
+    if (typeof old.coins === 'number' && typeof np.coins !== 'number') np.coins = old.coins;
+    if (!same) {
+      S.p = np; window.__profileData = np;
+      renderHero(); renderSideNav(); refreshSection();
+    }
+    S.dirty = false;
+    saveSnap(np);
+  }
+  function fetchProfile(id, shown) {
+    var before = S.dirty;
+    return window.AGPAuth.getPublicProfile(id).then(function (r) {
+      if (r && r.success && r.profile) {
+        if (!shown) { start(r.profile); saveSnap(r.profile); }
+        else if (S.dirty === before) applyFresh(r.profile);   // عدّل شي أثناء الطلب؟ الرد صار قديم
+        return;
+      }
+      if (r && r.error === 'not_found') { dropSnap(); showState('missing'); }
+      else if (!shown) showState('error');
+    }).catch(function () { if (!shown) showState('error'); });
   }
 
   function init() {
     wireChrome();
+    // عرض الأزرار يتغيّر بعد تحميل الخط — نعيد التوسيط
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', function () { if (S.p) centerActive(); });
     if (!window.AGPAuth) { showState('error'); return; }
     var params = new URLSearchParams(window.location.search);
     var customId = params.get('id');
     if (!customId) { var c = cachedUser(); if (c && c.custom_id) customId = c.custom_id; }
-    if (!customId) { showState('login'); return; }
-    window.AGPAuth.getPublicProfile(customId).then(function (result) {
-      if (result && result.success && result.profile) start(result.profile);
-      else showState(result && result.error === 'not_found' ? 'missing' : 'error');
-    }).catch(function () { showState('error'); });
+    if (!customId) { dropSnap(); showState('login'); return; }
+    wireCache();
+    // راجع من ربط منصة؟ نجيب البيانات من الخادم مباشرة
+    var linking = params.get('tiktok_link') || params.get('kick_link') || params.get('twitch_link');
+    var snap = linking ? null : readSnap(customId);
+    if (snap) start(snap);
+    fetchProfile(customId, !!snap);
+    // رجوع بزر المتصفح: الصفحة ترجع جاهزة، ونتأكد من البيانات بهدوء
+    window.addEventListener('pageshow', function (e) { if (e.persisted && S.p) fetchProfile(customId, true); });
+    window.addEventListener('pagehide', function () { if (!S.dirty) saveSnap(S.p); });
   }
 
   // أحداث ثابتة بالصفحة: زر الوضع، القائمة الجانبية، الصورة، الخروج، قائمة الجوال
@@ -3558,7 +3737,7 @@
       var modeBtn = e.target.closest('[data-mode]');
       if (modeBtn && S.p) { setMode(modeBtn.getAttribute('data-mode')); return; }
       var secLink = e.target.closest('[data-sec]');
-      if (secLink && S.p) { e.preventDefault(); go(secLink.getAttribute('data-sec'), { scroll: !secLink.classList.contains('pf-side-item') }); return; }
+      if (secLink && S.p) { e.preventDefault(); go(secLink.getAttribute('data-sec'), { scroll: true }); return; }
       var av = e.target.closest('#pfAvatar.editable');
       if (av) { openEditModal('photo'); return; }
       var out = e.target.closest('[data-logout]');

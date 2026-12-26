@@ -659,7 +659,7 @@ function showHourlyFrameCodesNotice(codes) {
         code.textContent = c.code;
         var name = document.createElement('span');
         name.style.cssText = 'font-size:11.5px;color:#a99fd0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
-        name.textContent = (c.frame && c.frame.displayNameAr) || '';
+        name.textContent = (c.frame && c.frame.displayNameAr) || (c.kind === 'choice' ? 'تختار إطارك' : '');
         t.appendChild(code); if (name.textContent) t.appendChild(name);
         var copy = document.createElement('button');
         copy.type = 'button'; copy.textContent = 'نسخ';
@@ -1080,6 +1080,17 @@ function reportMatchPoints(opts) {
     if (!participants.length) return Promise.resolve(null);
     return reportRoundCompletion(participants, opts.durationMs || 0, { teamGame: Boolean(opts.teamGame), game: opts.game })
         .catch(function () { return null; });
+}
+
+/* إعدادات لعبة بحساب المذيع (backend/game-settings/game-settings-service.js) — تبقى مهما
+ * مرت أيام أو تغيّر الجهاز. بدون تسجيل دخول أو لو فشل الطلب ترجع null (ما ترمي). */
+function getGameSettings(game) {
+    if (!getToken()) return Promise.resolve(null);
+    return request('/api/game-settings?game=' + encodeURIComponent(game), { method: 'GET' }).catch(function () { return null; });
+}
+function saveGameSettings(game, settings) {
+    if (!getToken()) return Promise.resolve(null);
+    return request('/api/game-settings', { method: 'POST', body: { game: game, settings: settings } }).catch(function () { return null; });
 }
 
 /* Streamer level (SP) — see backend/points/streamer-level-service.js */
@@ -1631,6 +1642,8 @@ global.AGPAuth = {
     getCharacterLook: getCharacterLook,
     reportRoundCompletion: reportRoundCompletion,
     reportMatchPoints: reportMatchPoints,
+    getGameSettings: getGameSettings,
+    saveGameSettings: saveGameSettings,
     getCoinWallet: getCoinWallet,
     redeemCoinItem: redeemCoinItem,
     grantCoins: grantCoins,
