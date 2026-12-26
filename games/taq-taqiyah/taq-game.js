@@ -299,6 +299,28 @@ export function boot() {
         AGP.events.on('stream:likeReceived', (p) => { if (p && p.id) like(p.id, p.count ?? p.likeCount ?? 1); });
         AGP.events.on('stream:commentReceived', (p) => { if (p && p.id) chat(p); });
     }
+    // ---- التحكم عن بعد (js/agp-remote-control.js): الإعدادات بنفس صفوفها، واللوبي، وأزرار المباراة من جوال المتحكم
+    const RC = AGP && AGP.remoteControl; if (RC && typeof RC.attach === 'function') {
+        const inGame = () => phase !== 'setup' && phase !== 'lobby', findP = (a) => { const q = RC.norm(a); return roster.find(p => RC.norm(p.name) === q) || roster.find(p => RC.norm(p.name).indexOf(q) === 0); };
+        const cmd = (names, label, desc, when, run, x = {}) => ({ names, label, desc, when, run: (a) => when() ? run(a) : { ok: false, msg: 'مو وقته' }, ...x });
+        const vis = (id) => { const e = $(id); return !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'; };   // ظاهر فعلاً (هو وأبوه مو مخفيين)
+        RC.attach({ game: 'taq-taqiyah', page: GAME, connect: () => { connect(); live(); },
+            status: () => phase === 'setup' ? (saved() ? '🟢 متصل بالبث' : '🔴 غير متصل بالبث — الستريمر يبدأ البث ونتصل تلقائياً') : phase === 'lobby' ? 'باللوبي ' + roster.length + ' من ' + CFG.maxPlayers + ' · كلمة الدخول «' + CFG.keyword + '»' : 'باقي ' + alive.length + ' لاعب',
+            commands: RC.fieldSettings(SETS, { skip: DEMO ? [] : ['bots', 'guest'], when: () => phase === 'setup', get: (k) => SET.ui.values[k], set: (k, v) => {
+                if (k === 'keyword' && !String(v).trim()) return 'اكتب كلمة الدخول';
+                SET.ui.reset({ ...SET.ui.values, [k]: v }); SETS.save(SET.ui.values); retip(); } }).concat([
+                cmd(['ابدأ', 'ابدا', 'اللوبي'], 'الدخول للوبي', 'يحفظ الإعدادات ويفتح اللوبي', () => phase === 'setup', () => { let err = ''; const t = SET.toast; SET.toast = (m) => { err = m; t(m); }; try { enter(); } finally { SET.toast = t; } return err ? { ok: false, msg: err } : 'تم — جارٍ فتح اللوبي'; }, { tone: 'primary', icon: '▶' }),
+                cmd(['ابدأ المباراة', 'بدء'], 'ابدأ المباراة', 'يبدأ بلاعبين اللوبي', () => phase === 'lobby', () => { if (roster.length < RULES.MIN) return { ok: false, msg: 'يبي ' + RULES.MIN + ' لاعبين على الأقل' }; start(); return 'بدأت المباراة'; }, { tone: 'primary', icon: '▶' }),
+                cmd(['طرد', 'اطرد', 'شيل'], 'طرد لاعب', 'يشيله من اللوبي', () => phase === 'lobby' && roster.length > 0, (a) => { const p = findP(a); if (!p) return { ok: false, msg: 'ما لقيت هاللاعب' }; roster = roster.filter((x) => x !== p); lobbyUI(); return 'انطرد ' + p.name; }, { args: '<اسم>', tone: 'danger', icon: '✕', pick: () => roster.map((p) => p.name) }),
+                cmd(['جاهزين', 'يلا'], 'يلا نبدأ', 'زر البداية بعد ما يجلسون', () => vis('begin'), () => { $('begin').click(); return 'بدأت الأهزوجة'; }, { tone: 'primary' }),
+                cmd(['التالي'], 'التالي', 'الجولة الجاية', () => vis('next'), () => { $('next').click(); return 'التالي'; }, { tone: 'primary' }),
+                cmd(['اقص', 'إقصاء'], 'إقصاء اللي ما اختار', 'نفس زر الإقصاء بالهيدر', () => vis('kick'), () => { $('kick').click(); return 'تم'; }, { tone: 'danger' }),
+                { names: ['تلقائي'], args: '[تشغيل / ايقاف]', label: 'اللعب التلقائي', desc: 'الجولات تكمل لحالها بدون «التالي»', section: 'المباراة', ui: { type: 'toggle', get: () => auto }, when: inGame, run: (a) => { const v = String(a || '').trim() ? RC.parseBool(a) : !auto; if (v == null) return { ok: false, msg: 'تلقائي: تشغيل أو ايقاف' }; setAuto(v); return 'اللعب التلقائي: ' + (v ? 'تشغيل' : 'ايقاف'); } },
+                { names: ['الصوت'], args: '<0–100>', label: 'مستوى الصوت', desc: 'الأهزوجة والطبول', section: 'المباراة', ui: { type: 'number', min: 0, max: 100, step: 10, get: () => (A.muted ? 0 : vol) }, when: inGame, run: (a) => { const n = RC.toInt(a); if (n == null || n < 0 || n > 100) return { ok: false, msg: 'الصوت من 0 إلى 100' }; setVol(n); return 'الصوت: ' + n; } },
+                cmd(['رجوع', 'للاعدادات'], 'رجوع للإعدادات', 'يقفل اللوبي أو المباراة ويرجع للإعدادات', () => phase !== 'setup', () => { quit(); return 'رجعت للإعدادات'; }, { tone: 'danger', confirm: 'ترجع للإعدادات؟ اللاعبين يطلعون' }),
+                cmd(['خروج', 'المكتبة'], 'رجوع لمكتبة الألعاب', 'يطلع من اللعبة', () => phase === 'setup', () => { setTimeout(library, 600); return 'رجوع لمكتبة الألعاب'; })
+            ]) });
+    }
     // ---- البث: الاتصال من صفحة اللعبة نفسها يطلّعها بـ«البثوث النشطة» ويحسب إحصائيات البث (اسمها من مسار الصفحة: GAME_NAMES بـ backend/websocket/ws-server.js)
     let linked = null, status = '';
     function connect() { const s = saved(), key = s && (s.platform || 'tiktok') + ':' + s.username; if (!s || key === linked || !AGP || !AGP.streamConnector) return; linked = key; status = ''; AGP.streamConnector.connect('tiktok', { username: s.username }); }   // الأدابتر يعرف المنصة من الاتصال المحفوظ
