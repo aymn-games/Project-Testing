@@ -21,12 +21,18 @@ function subscribe(userId, trial) {
         .run(userId, t, t + 30 * 24 * 60 * MIN, t, trial ? 1 : 0);
 }
 
-test('كود اختيار إطار كل ساعة ونص للمشترك، بدون حد، والإشعار مرة وحدة', function () {
+test('كود اختيار إطار (إطارات يحددها الأدمن) كل ساعة ونص للمشترك، بدون حد، والإشعار مرة وحدة', function () {
     var before = db.prepare("SELECT value FROM app_settings WHERE key = 'hourly_frame_reward'").get();
     var sub = makeUser('s'), free = makeUser('f'), trial = makeUser('t'), member = makeUser('m');
     subscribe(sub); subscribe(trial, true);
     try {
-        assert.ok(reward.setConfig({ enabled: true }).success);
+        // الأدمن يختار الإطارات: تشغيل بدون إطارات مرفوض
+        var perm = collectibles.getPermanentExcluded();
+        var picked = collectibles.listAllFramesForChoice().map(function (f) { return f.frameType + ':' + f.frameRef; })
+            .filter(function (k) { return perm.indexOf(k) < 0; }).slice(0, 2);
+        assert.equal(reward.setConfig({ enabled: true, frames: [] }).error, 'no_frames');
+        assert.deepEqual(reward.setConfig({ enabled: true, frames: picked.concat(['catalog:no-such-frame']) }).config.frames, picked);
+        assert.deepEqual(reward.getConfig().frames, picked);
 
         // غير مشترك / يوم تجربة: ولا كود
         assert.deepEqual(reward.onMatchTime(free, 120 * MIN), []);
@@ -60,8 +66,8 @@ test('كود اختيار إطار كل ساعة ونص للمشترك، بدو�
         assert.equal(info.codes[0].kind, 'choice');
         var preview = collectibles.redeemFrameCode(member, code);
         assert.equal(preview.kind, 'choice');
-        var allowedCount = collectibles.listAllFramesForChoice().length - collectibles.getPermanentExcluded().length;
-        assert.equal(preview.choices.length, allowedCount);
+        // الاختيار من الإطارات اللي حددها الأدمن بس
+        assert.deepEqual(preview.choices.map(function (f) { return f.frameType + ':' + f.frameRef; }).sort(), picked.slice().sort());
         var pick = preview.choices[0];
         assert.ok(collectibles.claimChoiceCode(member, code, pick.frameType, pick.frameRef).success);
         var after = reward.listForUser(sub).codes.filter(function (c) { return c.code === code; })[0];
