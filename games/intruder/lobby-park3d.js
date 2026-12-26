@@ -32,7 +32,7 @@
         r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
 
         var scene = new T.Scene();
-        var cam = new T.PerspectiveCamera(42, 1, 0.1, 160);
+        var cam = new T.PerspectiveCamera(42, 1, 0.1, 220);
         var P = function (x, y, z) { return new T.Vector3((x - CX) * S, (z || 0) * S, (y - CY) * S); };
 
         // ---------- السماء والإضاءة ----------
@@ -41,7 +41,7 @@
         gr.addColorStop(0, '#3d8fe0'); gr.addColorStop(.55, '#8fd0ff'); gr.addColorStop(1, '#dff3ff');
         sg.fillStyle = gr; sg.fillRect(0, 0, 4, 256);
         var skyTex = new T.CanvasTexture(sky); skyTex.colorSpace = T.SRGBColorSpace; scene.background = skyTex;
-        scene.fog = new T.Fog('#cfeaff', 30, host ? 110 : 75);
+        scene.fog = new T.Fog('#cfeaff', host ? 50 : 30, host ? 150 : 75);
         scene.add(new T.HemisphereLight('#d6ecff', '#4f7a34', 1.15));
         var sun = new T.DirectionalLight('#fff1d6', 2.3);
         sun.position.set(-7, 13, 7); sun.castShadow = true;
@@ -266,13 +266,13 @@
         // ---------- الميزان ----------
         var SE = W.SEESAW, seesaw = new T.Group(); seesaw.position.copy(P(SE.x, SE.y));
         var sBase = mesh(new T.CylinderGeometry(.08, .32, SE.H * S, 4), mat('#7c3aed', { roughness: .45 }), true); sBase.position.y = SE.H * S / 2; sBase.rotation.y = Math.PI / 4; seesaw.add(sBase);
-        var board = new T.Group(); board.position.y = SE.H * S; seesaw.add(board);
+        var ssBoard = new T.Group(); ssBoard.position.y = SE.H * S; seesaw.add(ssBoard);
         var bl = SE.half * S * 2 + .3;
-        board.add(mesh(new T.BoxGeometry(bl, .06, .32), mat('#2563eb', { roughness: .45 }), true));
+        ssBoard.add(mesh(new T.BoxGeometry(bl, .06, .32), mat('#2563eb', { roughness: .45 }), true));
         [-1, 1].forEach(function (sd) {
-            var seat = mesh(new T.BoxGeometry(.32, .05, .36), mat('#facc15'), true); seat.position.set(sd * SE.half * S, .05, 0); board.add(seat);
-            var hp = mesh(new T.CylinderGeometry(.025, .025, .32, 6), steel, true); hp.position.set(sd * (SE.half * S - .28), .2, 0); board.add(hp);
-            var hh = mesh(new T.CylinderGeometry(.025, .025, .3, 6), steel, true); hh.rotation.x = Math.PI / 2; hh.position.set(sd * (SE.half * S - .28), .36, 0); board.add(hh);
+            var seat = mesh(new T.BoxGeometry(.32, .05, .36), mat('#facc15'), true); seat.position.set(sd * SE.half * S, .05, 0); ssBoard.add(seat);
+            var hp = mesh(new T.CylinderGeometry(.025, .025, .32, 6), steel, true); hp.position.set(sd * (SE.half * S - .28), .2, 0); ssBoard.add(hp);
+            var hh = mesh(new T.CylinderGeometry(.025, .025, .3, 6), steel, true); hh.rotation.x = Math.PI / 2; hh.position.set(sd * (SE.half * S - .28), .36, 0); ssBoard.add(hh);
         });
         scene.add(seesaw);
 
@@ -338,6 +338,106 @@
         var ducks = [];
         for (var dk = 0; dk < 3; dk++) { var dg = new T.Group(); var dbd = mesh(new T.SphereGeometry(.14, 10, 8), mat('#fde047'), true); dbd.scale.set(1.3, .8, 1); dg.add(dbd); var dh = mesh(new T.SphereGeometry(.08, 10, 8), mat('#fde047'), true); dh.position.set(.14, .12, 0); dg.add(dh); var bk2 = mesh(new T.ConeGeometry(.03, .08, 6), mat('#f97316'), false); bk2.rotation.z = -Math.PI / 2; bk2.position.set(.24, .11, 0); dg.add(bk2); scene.add(dg); ducks.push(dg); }
 
+        // ---------- نقطة البداية: بوابة مضيئة فوق المنصة ----------
+        var spawnTex = tex(512, 128, function (g, w, h) {
+            g.fillStyle = '#0f172a'; g.beginPath(); if (g.roundRect) g.roundRect(4, 4, w - 8, h - 8, 34); else g.rect(4, 4, w - 8, h - 8); g.fill();
+            g.lineWidth = 8; g.strokeStyle = '#2dd4bf'; g.stroke();
+            g.fillStyle = '#ccfbf1'; g.font = '900 62px Zain, "IBM Plex Sans Arabic", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
+            g.fillText('✨ نقطة البداية', w / 2, h / 2 + 4);
+        });
+        var portal = new T.Group(); portal.position.copy(P(W.PAD.x, W.PAD.y - 110));
+        var glowM = mat('#5eead4', { emissive: '#14b8a6', emissiveIntensity: 1.1, roughness: .3 });
+        var arch = mesh(new T.TorusGeometry(1.35, .09, 12, 48, Math.PI), glowM, true); arch.position.y = .9; portal.add(arch);
+        [-1.35, 1.35].forEach(function (x) { var pp = mesh(new T.CylinderGeometry(.09, .12, .9, 12), glowM, true); pp.position.set(x, .45, 0); portal.add(pp); });
+        var spSign = mesh(new T.PlaneGeometry(1.7, .43), mat('#ffffff', { map: spawnTex, roughness: .5 }), false); spSign.position.set(0, 2.42, .05); portal.add(spSign);
+        scene.add(portal);
+        var beamGeo = new T.CylinderGeometry(.55, .75, 5, 24, 1, true); beamGeo.translate(0, 2.5, 0);
+        var beamM = new T.MeshBasicMaterial({ color: '#99f6e4', transparent: true, opacity: .5, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false });
+        var burstGeo = new T.RingGeometry(.4, .62, 40); burstGeo.rotateX(-Math.PI / 2);
+
+        // ---------- حبل الانزلاق ----------
+        var ZP = W.ZIP, HANG = 125, zA = P(ZP.a.x, ZP.a.y), zB = P(ZP.b.x, ZP.b.y), towerH = ZP.TOWER * S;
+        var zt = new T.Group(); zt.position.copy(zA);
+        var ztM = mat('#0ea5e9', { roughness: .45 }), roofM = mat('#ef4444', { roughness: .5 });
+        [[-.5, -.5], [.5, -.5], [-.5, .5], [.5, .5]].forEach(function (q) { var lg = mesh(new T.CylinderGeometry(.06, .07, towerH + 1.5, 10), ztM, true); lg.position.set(q[0], (towerH + 1.5) / 2, q[1]); zt.add(lg); });
+        var zpl = mesh(new T.BoxGeometry(1.2, .1, 1.2), mat('#facc15', { roughness: .6 }), true); zpl.position.y = towerH - .05; zt.add(zpl);
+        var zroof = mesh(new T.ConeGeometry(.95, .6, 4), roofM, true); zroof.position.y = towerH + 1.8; zroof.rotation.y = Math.PI / 4; zt.add(zroof);
+        for (var rg = .3; rg < towerH; rg += .32) { var rung = mesh(new T.BoxGeometry(.9, .05, .05), steel, false); rung.position.set(0, rg, -.52); zt.add(rung); }
+        scene.add(zt);
+        var zEnd = mesh(new T.CylinderGeometry(.08, .1, (ZP.END + HANG) * S + .5, 10), mat('#64748b'), true); zEnd.position.set(zB.x, ((ZP.END + HANG) * S + .5) / 2, zB.z); scene.add(zEnd);
+        var cA = new T.Vector3(zA.x, (ZP.TOWER + HANG) * S + .05, zA.z), cB = new T.Vector3(zB.x, (ZP.END + HANG) * S + .05, zB.z);
+        var cable = mesh(new T.CylinderGeometry(.022, .022, cA.distanceTo(cB), 6), mat('#e2e8f0', { metalness: .6, roughness: .3 }), false);
+        cable.position.copy(cA).add(cB).multiplyScalar(.5); cable.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), cB.clone().sub(cA).normalize()); scene.add(cable);
+        var zMat = mesh(new T.CircleGeometry(.9, 24), mat('#f97316', { roughness: .8 }), false); zMat.rotation.x = -Math.PI / 2; zMat.position.set(zB.x + .4, .02, zB.z + .3); scene.add(zMat);
+        var trolleyM = mat('#facc15', { roughness: .4 });
+        function onZip(p) {
+            var ax = ZP.a.x, ay = ZP.a.y, bx = ZP.b.x - ax, by = ZP.b.y - ay, k = ((p.x - ax) * bx + (p.y - ay) * by) / (bx * bx + by * by);
+            if (k < .01 || k > 1.02 || (p.z || 0) < 25) return false;
+            return Math.hypot(ax + bx * k - p.x, ay + by * k - p.y) < 22;
+        }
+
+        // ---------- الأحصنة الهزازة ----------
+        var riders = W.RIDERS.map(function (R) {
+            var g = new T.Group(); g.position.copy(P(R.x, R.y));
+            var coil = mesh(new T.CylinderGeometry(.09, .09, .3, 8, 1), mat('#94a3b8', { metalness: .5, roughness: .35 }), true); coil.position.y = .15; g.add(coil);
+            for (var ci2 = 0; ci2 < 4; ci2++) { var cr = mesh(new T.TorusGeometry(.13, .025, 6, 16), steel, false); cr.rotation.x = Math.PI / 2; cr.position.y = .05 + ci2 * .08; g.add(cr); }
+            var rock = new T.Group(); rock.position.y = .32; g.add(rock);
+            var cm = mat(R.c, { roughness: .35 }), dk = mat('#1f2937', { roughness: .5 });
+            if (R.k === 'horse') {
+                var hb = mesh(new T.CapsuleGeometry(.16, .5, 6, 12), cm, true); hb.rotation.z = Math.PI / 2; hb.position.y = .08; rock.add(hb);
+                var nk = mesh(new T.CapsuleGeometry(.09, .22, 6, 10), cm, true); nk.position.set(.33, .26, 0); nk.rotation.z = -.5; rock.add(nk);
+                var hd = mesh(new T.CapsuleGeometry(.09, .16, 6, 10), cm, true); hd.position.set(.46, .4, 0); hd.rotation.z = Math.PI / 2 - .3; rock.add(hd);
+                var mane = mesh(new T.BoxGeometry(.06, .26, .05), dk, false); mane.position.set(.27, .33, 0); mane.rotation.z = -.5; rock.add(mane);
+                [-.06, .06].forEach(function (ez) { var ear = mesh(new T.ConeGeometry(.03, .08, 6), cm, false); ear.position.set(.42, .52, ez); rock.add(ear); var ey = mesh(new T.SphereGeometry(.022, 8, 6), dk, false); ey.position.set(.52, .44, ez * 1.4); rock.add(ey); });
+                var tail = mesh(new T.ConeGeometry(.05, .26, 6), dk, false); tail.position.set(-.38, .1, 0); tail.rotation.z = 2.2; rock.add(tail);
+            } else {
+                var db = mesh(new T.SphereGeometry(.24, 16, 12), cm, true); db.scale.set(1.35, .8, .95); db.position.y = .08; rock.add(db);
+                var dh2 = mesh(new T.SphereGeometry(.14, 14, 10), cm, true); dh2.position.set(.3, .36, 0); rock.add(dh2);
+                var bk3 = mesh(new T.ConeGeometry(.05, .14, 8), mat('#f97316'), false); bk3.rotation.z = -Math.PI / 2; bk3.position.set(.46, .34, 0); rock.add(bk3);
+                [-.07, .07].forEach(function (ez) { var ey = mesh(new T.SphereGeometry(.025, 8, 6), dk, false); ey.position.set(.4, .42, ez); rock.add(ey); });
+            }
+            [-.06, .06].forEach(function (hz) { var hd2 = mesh(new T.CylinderGeometry(.018, .018, .22, 6), steel, false); hd2.rotation.x = Math.PI / 2; hd2.position.set(.34, .34, 0); rock.add(hd2); });
+            scene.add(g); return { R: R, rock: rock, a: 0 };
+        });
+        function onRider(p) { for (var i = 0; i < W.RIDERS.length; i++) { var R = W.RIDERS[i]; if (Math.hypot(p.x - R.x, p.y - R.y) < 14 && (p.z || 0) > 20) return i; } return -1; }
+
+        // ---------- عجلة دوّارة كبيرة ورا السور ----------
+        var wheel = new T.Group(); wheel.position.set(HW * .55, 0, fz - 9); var WR = 5.2;
+        var wlegM = mat('#e2e8f0', { roughness: .4, metalness: .3 });
+        [-1, 1].forEach(function (sd) { [-.35, .35].forEach(function (zz) { var lg = mesh(new T.CylinderGeometry(.12, .14, WR + 1.6, 10), wlegM, true); lg.position.set(sd * 1.5, (WR + 1.6) / 2, zz); lg.rotation.z = -sd * .27; wheel.add(lg); }); });
+        var wSpin = new T.Group(); wSpin.position.y = WR + 1.3; wheel.add(wSpin);
+        [-.3, .3].forEach(function (zz) { var rim = mesh(new T.TorusGeometry(WR, .08, 8, 64), mat('#ec4899', { roughness: .4 }), false); rim.position.z = zz; wSpin.add(rim); });
+        var gond = [], gondC = ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#a855f7', '#f97316', '#14b8a6', '#f472b6'];
+        for (var gi = 0; gi < 12; gi++) {
+            var ga = gi / 12 * Math.PI * 2, sp = mesh(new T.CylinderGeometry(.04, .04, WR, 6), wlegM, false); sp.position.set(Math.cos(ga) * WR / 2, Math.sin(ga) * WR / 2, 0); sp.rotation.z = ga - Math.PI / 2; wSpin.add(sp);
+            var gc = mesh(new T.CylinderGeometry(.42, .42, .55, 12), mat(gondC[gi % 8], { roughness: .45 }), true); gc.position.set(Math.cos(ga) * WR, Math.sin(ga) * WR - .4, 0); wSpin.add(gc); gond.push({ m: gc, a: ga });
+        }
+        var hub = mesh(new T.CylinderGeometry(.35, .35, .8, 16), mat('#fde047'), false); hub.rotation.x = Math.PI / 2; wSpin.add(hub);
+        scene.add(wheel);
+        // بالونات هوا ساخن بالسما
+        var hotB = [[-HW * .6, 11, fz - 14, '#f97316'], [HW * .1, 14, fz - 22, '#8b5cf6'], [-HW * .15, 9.5, fz - 8, '#ef4444']].map(function (q) {
+            var g = new T.Group(); g.position.set(q[0], q[1], q[2]);
+            var env = mesh(new T.SphereGeometry(1.4, 20, 16), mat('#ffffff', { map: tex(64, 8, function (g2, w2) { for (var i = 0; i < 8; i++) { g2.fillStyle = i % 2 ? q[3] : '#fef3c7'; g2.fillRect(i * w2 / 8, 0, w2 / 8 + 1, 8); } }), roughness: .6 }), false); env.scale.y = 1.2; g.add(env);
+            var bsk = mesh(new T.BoxGeometry(.5, .4, .5), mat('#92400e'), false); bsk.position.y = -2.2; g.add(bsk);
+            scene.add(g); return { g: g, y: q[1], x: q[0] };
+        });
+        // طاولات نزهة بمظلات داخل الحديقة
+        [[700, 1150], [2700, 1330], [2250, 2050]].forEach(function (q, i) {
+            var g = new T.Group(); g.position.copy(P(q[0], q[1]));
+            var top = mesh(new T.BoxGeometry(1.2, .06, .7), benchM, true); top.position.y = .72; g.add(top);
+            [-.45, .45].forEach(function (z2) { var bn = mesh(new T.BoxGeometry(1.2, .05, .22), benchM, true); bn.position.set(0, .42, z2 > 0 ? .55 : -.55); g.add(bn); [-.5, .5].forEach(function (x2) { var lg = mesh(new T.BoxGeometry(.05, .72, .05), ironM, false); lg.position.set(x2, .36, z2 * .5); g.add(lg); }); });
+            var pole = mesh(new T.CylinderGeometry(.025, .025, 2.1, 6), steel, false); pole.position.y = 1.05; g.add(pole);
+            var umb = mesh(new T.ConeGeometry(1.05, .35, 8, 1, true), mat(['#22c55e', '#3b82f6', '#f43f5e'][i], { side: T.DoubleSide, roughness: .6 }), true); umb.position.y = 2.15; g.add(umb);
+            scene.add(g);
+        });
+        // بيت ألعاب صغير
+        var house = new T.Group(); house.position.copy(P(2950, 330));
+        var hw = mesh(new T.BoxGeometry(1.4, 1.1, 1.1), mat('#fef3c7', { roughness: .8 }), true); hw.position.y = .55; house.add(hw);
+        var hr2 = mesh(new T.ConeGeometry(1.1, .7, 4), mat('#dc2626', { roughness: .6 }), true); hr2.position.y = 1.45; hr2.rotation.y = Math.PI / 4; house.add(hr2);
+        var door = mesh(new T.BoxGeometry(.4, .65, .02), mat('#7c3aed'), false); door.position.set(0, .33, .56); house.add(door);
+        [-.45, .45].forEach(function (x2) { var wn = mesh(new T.BoxGeometry(.28, .28, .02), mat('#7dd3fc', { emissive: '#38bdf8', emissiveIntensity: .3 }), false); wn.position.set(x2, .7, .56); house.add(wn); });
+        scene.add(house);
+
         // ---------- الفاصوليا (شخصيات المحطة) ----------
         var G = {
             body: new T.CapsuleGeometry(.3, .4, 6, 16),
@@ -370,7 +470,7 @@
             scene.add(root); scene.add(sh);
             return { root: root, tilt: tilt, legs: legs, legM: legM, arms: arms, armM: armM, bodyM: m.body, dark: m.dark, sh: sh, ring: ring, c: c, yaw: 0, base: 0, px: null, pz: null, wear: null, wk: null };
         }
-        function dropBean(b) { if (b.wear) b.wear.dispose(); scene.remove(b.root); scene.remove(b.sh); if (b.ring) scene.remove(b.ring); }
+        function dropBean(b) { if (b.wear) b.wear.dispose(); scene.remove(b.root); scene.remove(b.sh); if (b.ring) scene.remove(b.ring); if (b.trolley) scene.remove(b.trolley); if (b.beam) { scene.remove(b.beam); scene.remove(b.burst); } }
         var beans = {};
 
         // كور مرمية + رشّ (مجمّعة)
@@ -379,7 +479,7 @@
         function splashMesh(i) { if (!splash[i]) { splash[i] = mesh(splashG, splashM, false, false); scene.add(splash[i]); } return splash[i]; }
 
         // ---------- الكاميرا ----------
-        var camPos = new T.Vector3(), camLook = new T.Vector3(), camInit = false, size = { w: 0, h: 0 };
+        var camPos = new T.Vector3(), camLook = new T.Vector3(), camInit = false, size = { w: 0, h: 0 }, camSpan = 10, shSpan = 0;
         function resize() {
             var w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return false;
             if (w !== size.w || h !== size.h) { size.w = w; size.h = h; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
@@ -394,12 +494,22 @@
                 tp.set(f.x, f.y + 5.6 * narrow, f.z + 6.6 * narrow);
                 tp.x = Math.max(-HW + 2.5, Math.min(HW - 2.5, tp.x)); tl.x += (tp.x - f.x);
             } else {
-                // المذيع: الحديقة كاملة من فوق بزاوية
-                var vf = cam.fov * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * cam.aspect);
-                var d = Math.max((HW + 1.4) / Math.tan(hf / 2), (HD + 2.4) / Math.tan(vf / 2)) * 1.02, el = .9;
-                tl.set(0, 0, .35); tp.set(0, Math.sin(el) * d, .35 + Math.cos(el) * d);
+                // شاشة البث: تلحق اللاعبين (كلهم داخل الكادر) مع نقطة البداية، وتتمايل الزاوية شوي شوي
+                var x0 = W.PAD.x - 450, x1 = W.PAD.x + 450, y0 = W.PAD.y - 300, y1 = W.PAD.y + 250;
+                (st.players || []).forEach(function (p) { x0 = Math.min(x0, p.x - 220); x1 = Math.max(x1, p.x + 220); y0 = Math.min(y0, p.y - 260); y1 = Math.max(y1, p.y + 160); });
+                var mx2 = (x0 + x1) / 2, my2 = (y0 + y1) / 2, hw2 = Math.max((x1 - x0) / 2, 900), hd2 = Math.max((y1 - y0) / 2, 480);
+                hw2 = Math.min(hw2, W.WW / 2 + 140); hd2 = Math.min(hd2, (W.H - W.TOP) / 2 + 220);
+                var c3 = P(mx2, my2), vf = cam.fov * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * cam.aspect);
+                // UI البث يغطي يسار الشاشة (الباركود) وتحتها (زر البدء): نوسّع الكادر شوي ونزيحه
+                var padL = (st.ui && st.ui.l) || 0, padB = (st.ui && st.ui.b) || 0;
+                var d = Math.max(hw2 * S / Math.tan(hf / 2) / (1 - padL), hd2 * S / Math.tan(vf / 2) / (1 - padB) * 1.15) * 1.05;
+                var el = .82, yaw = Math.sin(st.now / 1000 * .07) * .22;
+                var sx = -Math.tan(hf / 2) * d * padL * .5;   // نزيح الكاميرا يسار عشان المشهد يطلع بالمساحة الفاضية
+                tl.set(c3.x + sx * Math.cos(yaw), 0, c3.z + .5 - sx * Math.sin(yaw));
+                tp.set(tl.x + Math.sin(yaw) * Math.cos(el) * d, Math.sin(el) * d, tl.z + Math.cos(yaw) * Math.cos(el) * d);
+                camSpan = Math.max(hw2, hd2) * S + 3;
             }
-            var k = camInit ? 1 - Math.exp(-dt * 5) : 1; camInit = true;
+            var k = camInit ? 1 - Math.exp(-dt * (st.follow ? 5 : 1.4)) : 1; camInit = true;
             camPos.lerp(tp, k); camLook.lerp(tl, k); cam.position.copy(camPos); cam.lookAt(camLook);
         }
 
@@ -435,7 +545,9 @@
                 var ssI = 0, ssA = W.seesawAng();
                 [-1, 1].forEach(function (sd) { if (Math.abs(p.y - SE.y) < 14 && Math.abs(p.x - (SE.x + sd * SE.half * Math.cos(ssA))) < 26 && (p.z || 0) > 0) ssI = sd; });
                 var mIn = !tr && onMerry(p.x, p.y) && (p.z || 0) < 30;
-                var base = swI >= 0 || ssI ? 0 : tr ? .45 : (pitIn ? -.24 : (cIn ? .32 : (mIn ? .2 : 0)));
+                var zpOn = onZip(p), rdI = onRider(p), zClimb = !zpOn && (p.z || 0) > 5 && Math.hypot(p.x - ZP.a.x, p.y - ZP.a.y) < 40;
+                if (rdI >= 0) riders[rdI].busy = true;
+                var base = swI >= 0 || ssI || zpOn || rdI >= 0 || zClimb ? 0 : tr ? .45 : (pitIn ? -.24 : (cIn ? .32 : (mIn ? .2 : 0)));
                 b.base += (base - b.base) * Math.min(1, dt * 14);
                 var y = b.base + (p.z || 0) * S;
                 // اتجاه الوجه من الحركة
@@ -445,6 +557,9 @@
                 if ((p.z || 0) > 5 && Math.abs(p.x - L.x) < 40 && Math.abs(p.y - L.y) < 40) b.yaw = Math.PI / 2; // يطلع السلّم ووجهه للبرج
                 if (swI >= 0 || p.emo) { var d0 = Math.atan2(Math.sin(-b.yaw), Math.cos(-b.yaw)); b.yaw += d0 * Math.min(1, dt * (swI >= 0 ? 14 : 8)); } // وجهه للكاميرا
                 if (ssI) b.yaw = ssI < 0 ? Math.PI / 2 : -Math.PI / 2; // على الميزان ووجهه للنص
+                if (rdI >= 0) b.yaw = Math.PI / 2;                  // راكب الحصان ووجهه لراسه
+                if (zClimb) b.yaw = Math.PI;                         // يطلع سلّم البرج
+                if (zpOn) b.yaw = Math.atan2(zB.x - zA.x, zB.z - zA.z);
                 b.root.position.set(w.x, y, w.z); b.root.rotation.y = b.yaw;
                 var sc = p.sc * 1.05; b.root.scale.setScalar(sc);
                 var walk = p.mv && (p.z || 0) < 2, ph = t * 13;
@@ -460,6 +575,20 @@
                     b.tilt.rotation.x = -swA; b.legs[0].rotation.x = b.legs[1].rotation.x = -1.25;
                 }
                 if (ssI) b.legs[0].rotation.x = b.legs[1].rotation.x = -1.3;
+                if (rdI >= 0) { b.legs[0].rotation.x = b.legs[1].rotation.x = -.5; b.legs[0].rotation.z = -.5; b.legs[1].rotation.z = .5; b.tilt.rotation.z = riders[rdI].a * .9; } else { b.legs[0].rotation.z = b.legs[1].rotation.z = 0; }
+                if (zpOn) { b.legs[0].rotation.x = -.5 + Math.sin(t * 6) * .25; b.legs[1].rotation.x = -.5 - Math.sin(t * 6) * .25; }
+                if (zClimb) { b.legs[0].rotation.x = Math.sin(t * 14) * .6; b.legs[1].rotation.x = -Math.sin(t * 14) * .6; }
+                // البكرة فوق يدينه وهو على الحبل
+                if (zpOn && !b.trolley) { b.trolley = mesh(new T.BoxGeometry(.18, .14, .32), trolleyM, true); scene.add(b.trolley); }
+                if (b.trolley) { b.trolley.visible = zpOn; if (zpOn) { b.trolley.position.set(w.x, y + HANG * S + .02, w.z); b.trolley.rotation.y = b.yaw; } }
+                // شعاع نقطة البداية لما يدخل لاعب جديد
+                var bornK = p.age != null && p.age < 1500 ? p.age / 1500 : -1;
+                if (bornK >= 0 && !b.beam) { b.beam = new T.Mesh(beamGeo, beamM.clone()); b.burst = new T.Mesh(burstGeo, beamM.clone()); scene.add(b.beam); scene.add(b.burst); }
+                if (b.beam) {
+                    if (bornK < 0) { scene.remove(b.beam); scene.remove(b.burst); b.beam.material.dispose(); b.burst.material.dispose(); b.beam = b.burst = null; }
+                    else { b.beam.position.set(w.x, 0, w.z); b.beam.material.opacity = .6 * (1 - bornK); b.beam.scale.set(1 - bornK * .6, 1, 1 - bornK * .6);
+                        b.burst.position.set(w.x, .05, w.z); b.burst.scale.setScalar(1 + bornK * 3.5); b.burst.material.opacity = .8 * (1 - bornK); }
+                }
                 // ---------- حركة اليدين ----------
                 var A0 = { x: 0, z: .15 }, A1 = { x: 0, z: -.15 }, air = (p.z || 0) > 15 && swI < 0 && !ssI;
                 var onSl = (p.z || 0) > 5 && p.x > L.x + 60 && p.x < W.LADDER.x + 480 && !tr;
@@ -470,6 +599,9 @@
                 if (onSl) { A0 = { x: -.6, z: 2.6 }; A1 = { x: -.6, z: -2.6 }; }
                 if (swI >= 0) { A0 = { x: -2.85, z: .32 }; A1 = { x: -2.85, z: -.32 }; }
                 if (ssI) { A0 = { x: -1.25, z: -.25 }; A1 = { x: -1.25, z: .25 }; }
+                if (rdI >= 0) { A0 = { x: -1.15, z: -.3 }; A1 = { x: -1.15, z: .3 }; }
+                if (zpOn) { A0 = { x: 0, z: 2.95 }; A1 = { x: 0, z: -2.95 }; }
+                if (zClimb) { var cs2 = Math.sin(t * 14); A0 = { x: -2.6 + cs2 * .5, z: .2 }; A1 = { x: -2.6 - cs2 * .5, z: -.2 }; }
                 if (p.hitAt && now - p.hitAt < 500) { var fl = Math.sin((now - p.hitAt) / 40); A0 = { x: fl * .8, z: 1.4 + fl * .6 }; A1 = { x: -fl * .8, z: -1.4 + fl * .6 }; }
                 var thr = p.throwAt && now - p.throwAt < 420 ? (now - p.throwAt) / 420 : -1;
                 if (thr >= 0) A1 = { x: 2.9 - thr * 4.2, z: -.25 };
@@ -506,8 +638,12 @@
             Object.keys(beans).forEach(function (id) { if (!seen[id]) { dropBean(beans[id]); delete beans[id]; } });
             seats.forEach(function (o) { if (!o.used) o.a *= Math.pow(.15, dt); o.pv.rotation.x = -o.a; });
             var wall = Date.now() / 1000;
+            riders.forEach(function (rd) { var want = rd.busy ? Math.sin(wall * 5) * .28 : 0; rd.a += (want - rd.a) * Math.min(1, dt * 6); rd.rock.rotation.z = rd.a; rd.busy = false; });
+            wSpin.rotation.z = wall * .12; gond.forEach(function (g) { var a = g.a + wall * .12; g.m.position.set(Math.cos(a) * WR, Math.sin(a) * WR - .4, 0); g.m.rotation.z = -wall * .12; });
+            hotB.forEach(function (h, i) { h.g.position.y = h.y + Math.sin(wall * .4 + i * 2) * .5; h.g.position.x = h.x + Math.sin(wall * .05 + i) * 4; });
+            arch.material.emissiveIntensity = .8 + .4 * Math.sin(wall * 3);
             mSpin.rotation.y = -wall * MR.w;
-            board.rotation.z = W.seesawAng();
+            ssBoard.rotation.z = W.seesawAng();
             jets.forEach(function (j) { var h2 = j.hi * (.55 + .45 * Math.abs(Math.sin(wall * 1.6 + j.ph))); j.m.scale.y = h2; j.m.position.y = h2 / 2 + .05; });
             dropD.forEach(function (d, i) { var k = (wall * .9 + d.ph) % 1, r2 = k * d.s * .6 * FO.r * S; dm.position.set(Math.cos(d.a) * r2, .1 + Math.sin(k * Math.PI) * 1.1 * d.s, Math.sin(d.a) * r2); dm.rotation.set(0, 0, 0); dm.scale.setScalar(1 - k * .5); dm.updateMatrix(); drops.setMatrixAt(i, dm.matrix); });
             drops.instanceMatrix.needsUpdate = true;
@@ -538,7 +674,8 @@
             padRing.material.emissiveIntensity = .5 + .5 * Math.sin(t * 3);
 
             aimCam(st, dt);
-            if (host) sun.target.position.set(0, 0, 0); else sun.target.position.set(camLook.x, 0, camLook.z); sun.position.set(sun.target.position.x - 7, 13, sun.target.position.z + 7);
+            sun.target.position.set(camLook.x, 0, camLook.z);
+            if (host && Math.abs(camSpan - shSpan) > .8) { shSpan = camSpan; sc.left = -shSpan; sc.right = shSpan; sc.top = shSpan; sc.bottom = -shSpan; sc.updateProjectionMatrix(); } sun.position.set(sun.target.position.x - 7, 13, sun.target.position.z + 7);
             r.render(scene, cam);
         }
 

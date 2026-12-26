@@ -70,7 +70,7 @@ a{color:#a78bfa}a:hover{color:#c4b5fd}
           </sc-for>
         </div>
       </sc-if>
-      <span style="position:absolute;left:calc(16px + env(safe-area-inset-left));top:calc(62px + env(safe-area-inset-top));padding:5px 12px;border-radius:10px;background:rgba(6,8,13,.6);font:700 clamp(12px,1.9vmin,15px) 'Zain';color:#cbd5e1;pointer-events:none">🕹️ اسحب للحركة · اطلع الزحليقة والمرجيحة · نط بالنطاطية والترامبولين</span>
+      <span style="position:absolute;left:calc(16px + env(safe-area-inset-left));top:calc(62px + env(safe-area-inset-top));padding:5px 12px;border-radius:10px;background:rgba(6,8,13,.6);font:700 clamp(12px,1.9vmin,15px) 'Zain';color:#cbd5e1;pointer-events:none">🕹️ اسحب للحركة · جرّب الزحليقة والمرجيحة وحبل الانزلاق والحصان الهزاز والدوّارة والميزان</span>
       <span style="position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;font:800 clamp(15px,2.6vw,20px) 'Zain';color:#e2e8f0;text-shadow:0 2px 0 #06080d;animation:pulse 1.6s ease-in-out infinite;pointer-events:none">بانتظار المذيع يبدأ المهمة…</span>
       <sc-if value="{{ pvWardOpen }}" hint-placeholder-val="{{ false }}">
         <div onClick="{{ pvCloseWard }}" style="position:absolute;inset:0;z-index:4;background:rgba(3,5,10,.78);backdrop-filter:blur(6px);display:grid;place-items:center;padding:10px;animation:fade .2s ease">
@@ -117,55 +117,44 @@ a{color:#a78bfa}a:hover{color:#c4b5fd}
     </div>
   </header>
 
-  <main style="position:fixed;top:80px;left:0;right:0;bottom:0;display:grid;place-items:center;overflow:hidden">
-    <div style="position:relative;width:{{ stageW }}px;height:{{ stageH }}px">
-      <div style="position:absolute;top:0;left:0;width:{{ dW }}px;height:1000px;transform:scale({{ scale }});transform-origin:top left;box-sizing:border-box;padding:36px 90px 36px;display:grid;grid-template-columns:520px minmax(0,1fr);gap:32px">
+  <main style="position:fixed;top:80px;left:0;right:0;bottom:0;overflow:hidden;background:#8fd0ff">
+    <!-- شاشة البث: حديقة الألعاب على الشاشة كاملة، والباركود ورقم الغرفة فوقها -->
+    <canvas ref="{{ glRef }}" style="position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none"></canvas>
+    <canvas ref="{{ roomRef }}" onPointerDown="{{ roomTap }}" style="position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer"></canvas>
 
-        <section style="border-radius:32px;background:linear-gradient(180deg, rgba(28,24,40,.92), rgba(12,11,18,.92));border:1px solid rgba(167,139,250,.22);box-shadow:0 30px 90px rgba(0,0,0,.4);padding:36px 40px;display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center">
-          <span style="padding:8px 20px;border-radius:999px;background:rgba(139,92,246,.12);border:1px solid rgba(167,139,250,.35);font:800 20px 'Zain';color:#c4b5fd">📱 ادخل من جوالك</span>
-          <div style="width:300px;height:300px;border-radius:26px;background:#fff;padding:18px;box-sizing:border-box;display:grid;place-items:center;box-shadow:0 0 0 6px rgba(139,92,246,.25), 0 20px 50px rgba(124,58,237,.3)">
-            <img src="{{ qr }}" alt="باركود الدخول" style="width:100%;height:100%;image-rendering:pixelated;opacity:{{ qrOp }}">
-          </div>
-          <span style="font:400 20px 'Zain';color:#a8a3b5">امسح الباركود أو ادخل الموقع واكتب رقم الروم</span>
-          <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
-            <span style="font:700 18px 'Zain';color:#8a8596">رقم الروم</span>
-            <div dir="ltr" style="display:flex;gap:10px">
-              <sc-for list="{{ codeChars }}" as="ch" hint-placeholder-count="4">
-                <span style="width:78px;height:96px;border-radius:20px;display:grid;place-items:center;background:rgba(0,0,0,.35);border:1.5px solid rgba(167,139,250,.4);font:900 64px 'Zain';color:#f4f2f8;font-variant-numeric:tabular-nums">{{ ch }}</span>
-              </sc-for>
-            </div>
-          </div>
-          <span dir="ltr" style="font:700 18px 'Zain';color:#c4b5fd;word-break:break-all">{{ joinHost }}</span>
-          <button onClick="{{ newRoom }}" style="margin-top:auto;height:46px;padding:0 22px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#c9c4d6;font:700 17px 'Zain';cursor:pointer" style-hover="background:rgba(255,255,255,.09)">🔄 روم جديد</button>
-        </section>
-
-        <section style="min-height:0;display:flex;flex-direction:column;gap:22px">
-          <div style="display:flex;align-items:center;gap:16px">
-            <div style="display:flex;flex-direction:column;gap:4px">
-              <span style="font:900 46px/1.1 'Zain'">محطة سُهيل · غرفة الانتظار</span>
-              <span style="font:400 20px 'Zain';color:#a8a3b5">بين المواطنين يختبي امبوستر… أنجزوا المهام واكشفوه قبل ما يخرّب المحطة</span>
-            </div>
-            <span style="margin-inline-start:auto;padding:10px 22px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);font:900 30px 'Zain';font-variant-numeric:tabular-nums">{{ count }} <span style="font:700 20px 'Zain';color:#8a8596">/ {{ max }}</span></span>
-          </div>
-
-          <div style="flex:1;min-height:0;position:relative;border-radius:24px;overflow:hidden;border:3px solid #06080d;box-shadow:inset 0 0 0 1px rgba(255,255,255,.04)">
-            <canvas ref="{{ glRef }}" style="position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none"></canvas>
-            <canvas ref="{{ roomRef }}" onPointerDown="{{ roomTap }}" style="position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer"></canvas>
-            <span style="position:absolute;top:12px;right:14px;padding:4px 12px;border-radius:999px;background:rgba(6,8,13,.7);font:800 15px 'Zain';color:#94a3b8;pointer-events:none">🛰️ مركز القيادة · اضغط على لاعب مرتين لطرده</span>
-          </div>
-
-          <div style="display:flex;align-items:center;gap:16px">
-            <div style="display:flex;align-items:center;gap:10px;padding:8px 10px 8px 18px;border-radius:999px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)">
-              <span style="font:700 18px 'Zain';color:#a8a3b5">عدد الامبوسترز</span>
-              <sc-for list="{{ impOpts }}" as="o" hint-placeholder-count="3">
-                <button onClick="{{ o.pick }}" style="width:48px;height:42px;border-radius:999px;cursor:pointer;font:900 20px 'Zain';border:1px solid {{ o.bd }};background:{{ o.bg }};color:{{ o.c }}">{{ o.n }}</button>
-              </sc-for>
-            </div>
-            <span style="font:700 18px 'Zain';color:{{ hintC }}">{{ hint }}</span>
-            <button onClick="{{ start }}" style="margin-inline-start:auto;height:72px;min-width:320px;padding:0 36px;border:none;border-radius:999px;cursor:pointer;opacity:{{ startOp }};background:linear-gradient(90deg, #7c3aed, #a855f7);color:#fff;font:800 28px 'Zain';box-shadow:0 12px 36px rgba(124,58,237,.4)" style-hover="filter:brightness(1.1)" style-active="transform:scale(.97)">🚀 ابدأ المهمة</button>
-          </div>
-        </section>
+    <section style="position:absolute;left:1.6vh;top:1.6vh;max-height:calc(100% - 3.2vh);overflow:hidden;width:clamp(210px,27vh,430px);box-sizing:border-box;border-radius:3vh;background:linear-gradient(180deg, rgba(28,24,40,.9), rgba(12,11,18,.9));border:3px solid #06080d;box-shadow:0 1vh 0 rgba(6,8,13,.6),0 2.4vh 6vh rgba(0,0,0,.35);padding:2.2vh 1.8vh;display:flex;flex-direction:column;align-items:center;gap:1.5vh;text-align:center;backdrop-filter:blur(8px)">
+      <span style="padding:.6vh 1.8vh;border-radius:999px;background:rgba(139,92,246,.18);border:1px solid rgba(167,139,250,.45);font:800 clamp(14px,2vh,24px) 'Zain';color:#ddd6fe">📱 ادخل من جوالك</span>
+      <div style="width:100%;aspect-ratio:1;border-radius:2.2vh;background:#fff;padding:1.5vh;box-sizing:border-box;display:grid;place-items:center;box-shadow:0 0 0 .6vh rgba(139,92,246,.3)">
+        <img src="{{ qr }}" alt="باركود الدخول" style="width:100%;height:100%;image-rendering:pixelated;opacity:{{ qrOp }}">
       </div>
+      <span style="font:600 clamp(12px,1.75vh,21px)/1.4 'Zain';color:#c9c4d6">امسح الباركود أو ادخل الموقع واكتب رقم الغرفة</span>
+      <span style="font:800 clamp(13px,1.9vh,22px) 'Zain';color:#a8a3b5">رقم الغرفة</span>
+      <div dir="ltr" style="display:flex;gap:.9vh;width:100%;justify-content:center">
+        <sc-for list="{{ codeChars }}" as="ch" hint-placeholder-count="4">
+          <span style="flex:1;max-width:9vh;aspect-ratio:.8;border-radius:1.6vh;display:grid;place-items:center;background:rgba(0,0,0,.4);border:2px solid rgba(167,139,250,.55);font:900 clamp(30px,6vh,72px)/1 'Zain';color:#fff;font-variant-numeric:tabular-nums">{{ ch }}</span>
+        </sc-for>
+      </div>
+      <span dir="ltr" style="font:700 clamp(12px,1.7vh,20px) 'Zain';color:#c4b5fd;word-break:break-all">{{ joinHost }}</span>
+      <button onClick="{{ newRoom }}" style="margin-top:.4vh;height:clamp(34px,4.4vh,48px);padding:0 2vh;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#c9c4d6;font:700 clamp(13px,1.7vh,18px) 'Zain';cursor:pointer" style-hover="background:rgba(255,255,255,.1)">🔄 غرفة جديدة</button>
+    </section>
+
+    <div style="position:absolute;right:1.6vh;top:1.6vh;display:flex;flex-direction:column;align-items:flex-end;gap:1vh;pointer-events:none">
+      <div style="display:flex;align-items:center;gap:1.2vh">
+        <span style="padding:.8vh 2vh;border-radius:999px;background:rgba(6,8,13,.78);border:3px solid #06080d;font:900 clamp(18px,3.4vh,40px)/1.15 'Zain';color:#fff;text-shadow:0 2px 0 #06080d">🎪 محطة سُهيل · غرفة الانتظار</span>
+        <span style="padding:.8vh 1.8vh;border-radius:999px;background:rgba(6,8,13,.78);border:3px solid #06080d;font:900 clamp(18px,3.4vh,40px)/1.15 'Zain';color:#fff;font-variant-numeric:tabular-nums">👥 {{ count }} <span style="font:700 clamp(13px,2.2vh,26px) 'Zain';color:#94a3b8">/ {{ max }}</span></span>
+      </div>
+      <span style="padding:.5vh 1.4vh;border-radius:999px;background:rgba(6,8,13,.65);font:800 clamp(12px,1.6vh,18px) 'Zain';color:#cbd5e1">✨ اللاعبين يطلعون من نقطة البداية · اضغط على لاعب مرتين لطرده</span>
+    </div>
+
+    <div style="position:absolute;right:1.6vh;bottom:1.6vh;left:calc(clamp(210px,27vh,430px) + 3.2vh);display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:1.4vh;pointer-events:none">
+      <button onClick="{{ start }}" style="pointer-events:auto;height:clamp(54px,7.4vh,86px);min-width:clamp(220px,30vh,380px);padding:0 3vh;border:3px solid #06080d;border-radius:999px;cursor:pointer;opacity:{{ startOp }};background:linear-gradient(90deg, #7c3aed, #a855f7);color:#fff;font:900 clamp(20px,3vh,34px) 'Zain';box-shadow:0 .7vh 0 #06080d,0 1.6vh 4vh rgba(124,58,237,.45);text-shadow:0 2px 0 rgba(6,8,13,.5)" style-hover="filter:brightness(1.1)" style-active="transform:scale(.97)">🚀 ابدأ المهمة</button>
+      <div style="pointer-events:auto;display:flex;align-items:center;gap:.8vh;padding:.7vh .8vh .7vh 1.6vh;border-radius:999px;background:rgba(6,8,13,.82);border:3px solid #06080d">
+        <span style="font:800 clamp(13px,1.9vh,22px) 'Zain';color:#cbd5e1">عدد الامبوسترز</span>
+        <sc-for list="{{ impOpts }}" as="o" hint-placeholder-count="3">
+          <button onClick="{{ o.pick }}" style="width:clamp(38px,4.6vh,54px);height:clamp(34px,4.2vh,48px);border-radius:999px;cursor:pointer;font:900 clamp(16px,2.2vh,24px) 'Zain';border:1px solid {{ o.bd }};background:{{ o.bg }};color:{{ o.c }}">{{ o.n }}</button>
+        </sc-for>
+      </div>
+      <span style="padding:.7vh 1.6vh;border-radius:999px;background:rgba(6,8,13,.78);font:800 clamp(13px,1.9vh,22px) 'Zain';color:{{ hintC }}">{{ hint }}</span>
     </div>
   </main>
 
@@ -363,7 +352,7 @@ class Component extends DCLogic {
   room(t){
     const cv=(this.pv?this.roomRef2:this.roomRef).current; if(!cv||!window.StationPark) return;
     if(!this.park) this.park=window.StationPark.create({ me:this.pv||null, send:m=>this.net&&this.net.send(m) });
-    this.park.players(this.state.players); this.park.frame(cv,t,{ gl:(this.pv?this.glRef2:this.glRef).current, sel:this.sel, onJoin:()=>{ if(!this.pv) this.joinSfx(); } });
+    this.park.players(this.state.players); const mh=innerHeight-80, ui=this.pv?null:{ l:Math.min(.45,(Math.min(Math.max(210,mh*.27),430)+mh*.03)/innerWidth), b:.12 }; this.park.frame(cv,t,{ gl:(this.pv?this.glRef2:this.glRef).current, sel:this.sel, ui:ui, onJoin:()=>{ if(!this.pv) this.joinSfx(); } });
   }
   roomTap(e){ const cv=this.roomRef.current; if(!cv||!this.park) return; const r=cv.getBoundingClientRect(), k=cv.clientWidth/r.width, id=this.park.pick((e.clientX-r.left)*k,(e.clientY-r.top)*k), hit=id&&this.state.players.find(p=>String(p.id)===id);
     if(!hit){ this.sel=null; return; } if(this.sel===id){ this.sel=null; this.setPlayers(this.state.players.filter(p=>String(p.id)!==id)); this.say('تم طرد '+hit.name); } else this.sel=id; }
