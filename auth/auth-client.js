@@ -1082,6 +1082,17 @@ function reportMatchPoints(opts) {
         .catch(function () { return null; });
 }
 
+/* إعدادات لعبة بحساب المذيع (backend/game-settings/game-settings-service.js) — تبقى مهما
+ * مرت أيام أو تغيّر الجهاز. بدون تسجيل دخول أو لو فشل الطلب ترجع null (ما ترمي). */
+function getGameSettings(game) {
+    if (!getToken()) return Promise.resolve(null);
+    return request('/api/game-settings?game=' + encodeURIComponent(game), { method: 'GET' }).catch(function () { return null; });
+}
+function saveGameSettings(game, settings) {
+    if (!getToken()) return Promise.resolve(null);
+    return request('/api/game-settings', { method: 'POST', body: { game: game, settings: settings } }).catch(function () { return null; });
+}
+
 /* Streamer level (SP) — see backend/points/streamer-level-service.js */
 
 function getStreamerLevels() {
@@ -1631,6 +1642,8 @@ global.AGPAuth = {
     getCharacterLook: getCharacterLook,
     reportRoundCompletion: reportRoundCompletion,
     reportMatchPoints: reportMatchPoints,
+    getGameSettings: getGameSettings,
+    saveGameSettings: saveGameSettings,
     getCoinWallet: getCoinWallet,
     redeemCoinItem: redeemCoinItem,
     grantCoins: grantCoins,

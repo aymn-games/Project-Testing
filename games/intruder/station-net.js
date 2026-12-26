@@ -127,11 +127,37 @@
         }
     };
 
+    /**
+     * نتيجة المباراة لنظام النقاط (قاعدة CLAUDE.md) — من شاشة المذيع. الخادم يرسل {t:'points'} بنهاية
+     * المباراة (المشاركين الموثّقين تيك توك + الفريق الفايز) ويعيدها لين يوصله pointsDone. المتصفح يتذكر
+     * المرسل ('station-points:<id>') عشان ما تنحسب مرتين لو انقطع الاتصال قبل pointsDone.
+     * note(text, warn) تعرض النتيجة للمذيع.
+     */
+    var _ptsBusy = {};
+    function reportPoints(m, send, note) {
+        note = note || function () { };
+        if (!m || m.t !== 'points' || !m.id) return;
+        var key = 'station-points:' + m.id, A = window.AGPAuth;
+        if (readJSON(key)) { send({ t: 'pointsDone', id: m.id }); return; }
+        var n = (m.players || []).length;
+        if (!n) { send({ t: 'pointsDone', id: m.id }); note('ما فيه لاعبين داخلين بحسابات تيك توك موثّقة، فما فيه نقاط تنحسب'); return; }
+        if (!A || typeof A.reportMatchPoints !== 'function' || !A.getToken()) { note('سجّل دخولك بحسابك عشان تنحسب نقاط ' + n + ' لاعب', true); return; }
+        if (_ptsBusy[m.id]) return; _ptsBusy[m.id] = 1;
+        A.reportMatchPoints({ players: m.players, winnerIds: m.winnerIds || [], teamGame: true, durationMs: m.durationMs || 0 }).then(function (r) {
+            _ptsBusy[m.id] = 0;
+            if (!r || !r.success) { note('ما قدرنا نحسب النقاط الحين، تنعاد المحاولة لما ترجع للعبة', true); return; }
+            writeJSON(key, 1); send({ t: 'pointsDone', id: m.id });
+            if (r.qualified === false) note(r.reason === 'too_short' ? 'المباراة أقصر من ' + (r.minMinutes || 3) + ' دقايق، فما انحسبت نقاط' : 'النقاط تنحسب من ' + (r.minPlayers || 4) + ' لاعبين بحسابات موثّقة', true);
+            else note('✓ انحسبت النقاط لـ' + (r.awarded ? r.awarded.length : n) + ' لاعب');
+        });
+    }
+
     window.StationNet = {
         connect: connect, patchClock: patchClock, wsUrl: wsUrl, fs: fs,
         hostSession: function (v) { if (arguments.length) writeJSON('station-host', v); else return readJSON('station-host'); },
         me: function (v) { if (arguments.length) writeJSON('station-me', v); else return readJSON('station-me'); },
         // توكن حساب الموقع (auth/auth-client.js) — الخادم يسمح بإنشاء الروم للأدمن فقط بمرحلة الاختبار
-        authToken: function () { try { return window.AGPAuth && window.AGPAuth.getToken ? window.AGPAuth.getToken() : null; } catch (e) { return null; } }
+        authToken: function () { try { return window.AGPAuth && window.AGPAuth.getToken ? window.AGPAuth.getToken() : null; } catch (e) { return null; } },
+        reportPoints: reportPoints
     };
 })();
