@@ -270,9 +270,9 @@ const SETTINGS = [
     { type:'toggle', key:'sound',    rc:['الأصوات','الصوت'], label:'الأصوات', default:true }
   ]},
   { title:'الرجوع للعبة', full:true, rows:[
-    { type:'toggle', key:'supOn',    label:'الرجوع عن طريق الدعم', hint:'اللاعب المُقصى يرجع للعبة إذا أرسل الدعم المحدد', default:false, dot:'#34d399' },
-    { type:'support', key:'supType', showIf:'supOn', default:null },
-    { type:'toggle', key:'friendOn', rc:['الصديق'], label:'إرجاع صديق عند تكرار الاختيار', hint:'إذا توقفت العجلة على نفس اللاعب في دورتين متتاليتين، يختار لاعب مُقصى ليرجعه للعبة. وإذا ما فيه لاعب مُقصى، يختار لاعب ليقصيه', default:false, dot:'#60a5fa' }
+    { type:'toggle', key:'friendOn', rc:['الصديق'], label:'إرجاع صديق عند تكرار الاختيار', hint:'إذا توقفت العجلة على نفس اللاعب في دورتين متتاليتين، يختار لاعب مُقصى ليرجعه للعبة. وإذا ما فيه لاعب مُقصى، يختار لاعب ليقصيه', default:false, dot:'#60a5fa' },
+    { type:'toggle', key:'supOn',    rc:['الرجوع بالدعم'], label:'الرجوع عن طريق الدعم', hint:'اللاعب المُقصى يرجع للعبة إذا أرسل الدعم المحدد', default:false, dot:'#34d399' },
+    { type:'support', key:'supType', showIf:'supOn', default:null }
   ]}
 ];
 
@@ -298,7 +298,12 @@ class Component extends DCLogic {
     this.rc=RC.attach({ game:'elimination-roulette', page:'الإعدادات', connect:ER.connect,
       status:()=>(this.state.live?'🟢 متصل بالبث':'🔴 غير متصل بالبث')+' · الرجوع بالدعم: '+supText(), commands:[
       ...RC.settingsCommands(SETTINGS,{get:k=>this.state.values[k],set:(k,v)=>this.set(k,v)}),
-      { names:['الدعم'], args:'<اسم الهدية> [العدد] | ايقاف', desc:'الرجوع عن طريق الدعم', label:'الرجوع بالدعم (اختر الهدية)', pick:()=>['ايقاف',...SUPPORT_TYPES.map(g=>g.name)], run:arg=>{
+      // الهدية وعدد مرات الرجوع بالجوال تحت زر الدعم بنفس القسم (قائمة الهدايا بصورها)
+      ...RC.giftSettingCommands({ name:'الهدية', section:'الرجوع للعبة', gifts:()=>SUPPORT_TYPES, when:()=>!!this.state.values.supOn,
+        get:()=>this.state.values.supType, set:id=>this.set('supType',id),
+        countName:'عدد مرات الرجوع', countDesc:'كم مرة يقدر يرجع كل لاعب',
+        count:{ min:1, max:10, get:()=>this.state.supCount, set:n=>this.setState({supCount:n}) } }),
+      { names:['الدعم'], phone:false, args:'<اسم الهدية> [العدد] | ايقاف', desc:'الرجوع عن طريق الدعم', label:'الرجوع بالدعم (اختر الهدية)', pick:()=>['ايقاف',...SUPPORT_TYPES.map(g=>g.name)], run:arg=>{
         const a=String(arg||'').trim(); if(RC.parseBool(a)===false){ this.set('supOn',false); return 'الرجوع عن طريق الدعم: ايقاف'; }
         const m=a.match(/^(.*?)\s*([0-9٠-٩]+)?$/), name=(m&&m[1]||'').trim(), cnt=m&&m[2]?RC.toInt(m[2]):null;
         if(!name) return {ok:false,msg:'اكتب اسم الهدية، مثل: !الدعم وردة 2'};

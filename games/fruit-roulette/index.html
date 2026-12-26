@@ -271,7 +271,7 @@ const SETTINGS = [
     { type:'toggle', key:'sound',    rc:['الأصوات','الصوت'], label:'الأصوات', default:true }
   ]},
   { title:'الإنعاش', full:true, rows:[
-    { type:'toggle', key:'supOn',    label:'الإنعاش عن طريق الدعم', hint:'اللاعب المُقصى يرجع للعبة إذا أرسل الدعم المحدد', default:false, dot:'#34d399' },
+    { type:'toggle', key:'supOn',    rc:['الإنعاش بالدعم'], label:'الإنعاش عن طريق الدعم', hint:'اللاعب المُقصى يرجع للعبة إذا أرسل الدعم المحدد', default:false, dot:'#34d399' },
     { type:'support', key:'supType', showIf:'supOn', default:null }
   ]}
 ];
@@ -298,7 +298,12 @@ class Component extends DCLogic {
     this.rc=RC.attach({ game:'fruit-roulette', page:'الإعدادات', connect:FR.connect,
       status:()=>(this.state.live?'🟢 متصل بالبث':'🔴 غير متصل بالبث')+' · الإنعاش بالدعم: '+supText(), commands:[
       ...RC.settingsCommands(SETTINGS,{get:k=>this.state.values[k],set:(k,v)=>this.set(k,v)}),
-      { names:['الدعم'], args:'<اسم الهدية> [العدد] | ايقاف', desc:'الإنعاش عن طريق الدعم', label:'الإنعاش بالدعم (اختر الهدية)', pick:()=>['ايقاف',...SUPPORT_TYPES.map(g=>g.name)], run:arg=>{
+      // الهدية وعدد مرات الرجوع بالجوال تحت زر الدعم بنفس القسم (قائمة الهدايا بصورها)
+      ...RC.giftSettingCommands({ name:'الهدية', section:'الإنعاش', gifts:()=>SUPPORT_TYPES, when:()=>!!this.state.values.supOn,
+        get:()=>this.state.values.supType, set:id=>this.set('supType',id),
+        countName:'عدد مرات الإنعاش', countDesc:'كم مرة يقدر ينعش نفسه كل لاعب',
+        count:{ min:1, max:10, get:()=>this.state.supCount, set:n=>this.setState({supCount:n}) } }),
+      { names:['الدعم'], phone:false, args:'<اسم الهدية> [العدد] | ايقاف', desc:'الإنعاش عن طريق الدعم', label:'الإنعاش بالدعم (اختر الهدية)', pick:()=>['ايقاف',...SUPPORT_TYPES.map(g=>g.name)], run:arg=>{
         const a=String(arg||'').trim(); if(RC.parseBool(a)===false){ this.set('supOn',false); return 'الإنعاش عن طريق الدعم: ايقاف'; }
         const m=a.match(/^(.*?)\s*([0-9٠-٩]+)?$/), name=(m&&m[1]||'').trim(), cnt=m&&m[2]?RC.toInt(m[2]):null;
         if(!name) return {ok:false,msg:'اكتب اسم الهدية، مثل: !الدعم وردة 2'};

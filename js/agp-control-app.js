@@ -200,13 +200,29 @@
         }).join('') + '</div>';
     }
 
+    /** صورة الهدية من اسمها (عربي أو إنجليزي)، من قائمة هدايا تيك توك المشتركة. ترجع '' لو الاسم مو هدية. */
+    function giftImg(label) {
+        var G = window.AymanGamesPlatform && window.AymanGamesPlatform.tiktokGifts;
+        if (!G || !G.list) return '';
+        var k = String(label == null ? '' : label).trim().toLowerCase();
+        if (!k) return '';
+        for (var i = 0; i < G.list.length; i++) {
+            var g = G.list[i];
+            if (String(g.label).toLowerCase() === k || g.id === k.replace(/[^a-z0-9]+/g, '-')) return '<img src="' + esc(G.iconUrl(g)) + '" alt="" loading="lazy">';
+        }
+        return '';
+    }
+
+    // القائمة الكاملة للهدايا توصل من الخادم بعد فتح الصفحة: نعيد الرسم عشان تطلع صورها
+    window.addEventListener('agp:tiktok-gifts-updated', function () { try { render(); } catch (e) {} });
+
     function settingRow(it) {
         var id = itemId(it);
         var v = Object.prototype.hasOwnProperty.call(S.pending, id) ? S.pending[id] : it.value;
         var ctl = '';
         if (it.type === 'choice' && (it.options || []).length > 6) {
             // خيارات كثيرة (مثل قائمة الهدايا): زر بالقيمة الحالية يفتح قائمة من تحت، بدل صف كبسولات طويل
-            ctl = '<button type="button" class="pickv" data-choose="' + esc(id) + '"><span>' + esc(v == null || v === '' ? 'اختيار' : v) + '</span><i aria-hidden="true">▾</i></button>';
+            ctl = '<button type="button" class="pickv" data-choose="' + esc(id) + '">' + giftImg(v) + '<span>' + esc(v == null || v === '' ? 'اختيار' : v) + '</span><i aria-hidden="true">▾</i></button>';
         } else if (it.type === 'choice' || it.type === 'multi') {
             var multi = it.type === 'multi', sel = multi ? (Array.isArray(v) ? v.map(String) : []) : null;
             // خيارات قليلة وقصيرة (2/4/6/8، الجميع/المتابعون فقط) تبقى بسطر واحد، والعنوان وشرحه هم اللي يلتفّون
@@ -864,7 +880,8 @@
             it = findItem(v); if (!it) return;
             var curC = Object.prototype.hasOwnProperty.call(S.pending, v) ? S.pending[v] : it.value, idC = v;
             openSheet('<h3>' + esc(it.label) + '</h3>' + (it.desc ? '<p>' + esc(it.desc) + '</p>' : '') + '<div class="list">' + (it.options || []).map(function (o, i) {
-                return '<button type="button" data-i="' + i + '"' + (String(o) === String(curC) ? ' class="on"' : '') + '>' + esc(o) + '</button>';
+                var img = giftImg(o), cls = (String(o) === String(curC) ? 'on' : '') + (img ? ' gi' : '');
+                return '<button type="button" data-i="' + i + '"' + (cls.trim() ? ' class="' + cls.trim() + '"' : '') + '>' + img + '<span>' + esc(o) + '</span></button>';
             }).join('') + '</div>', function (el) {
                 Array.prototype.forEach.call(el.querySelectorAll('[data-i]'), function (b) {
                     b.onclick = function () {

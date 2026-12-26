@@ -105,6 +105,11 @@
         if (!q) return -1;
         var N = options.map(norm), i;
         for (i = 0; i < N.length; i++) if (N[i] === q) return i;
+        // رقم: ما يطابق جزء من رقم ثاني («5» مو «15» ولا «50»)، بس يطابق «5 دقائق»
+        if (/^[0-9]+$/.test(q)) {
+            for (i = 0; i < N.length; i++) if (N[i].indexOf(q) === 0 && !/[0-9]/.test(N[i].charAt(q.length))) return i;
+            return -1;
+        }
         for (i = 0; i < N.length; i++) if (N[i].indexOf(q) === 0) return i;
         for (i = 0; i < N.length; i++) if (N[i].indexOf(q) >= 0) return i;
         return -1;
@@ -450,6 +455,51 @@
             : r.type === 'number' ? ((r.min != null ? r.min : 0) + '–' + (r.max != null ? r.max : 999)) : 'نص';
     }
 
+    /** شرط ظهور صف القالب: showIf:'مفتاح' (قيمته مفعّلة) أو {key, eq} أو مصفوفة شروط (كلها لازم تتحقق). */
+    function showIfOk(comp, cond) {
+        if (!cond) return true;
+        var V = comp.state.values || {};
+        if (Array.isArray(cond)) return cond.every(function (c) { return showIfOk(comp, c); });
+        if (typeof cond === 'object') return V[cond.key] === cond.eq;
+        return !!V[cond];
+    }
+
+    /**
+     * صف هدية بالإعدادات (type 'support' أو 'gift' — مثل «الرجوع عن طريق الدعم»):
+     * يطلع بالجوال إعداد «الهدية» (قائمة الهدايا بصورها) وتحته «عدد الهدية» لو اللعبة تحسب العدد،
+     * بنفس القسم ومكان الصف. أوامر الشات: «!الهدية وردة» و«!عدد مرات الرجوع 3».
+     *   gifts: دالة ترجع هدايا اللعبة [{id, name}] (نفس القائمة اللي تختار منها شاشة الستريمر)
+     *   count: {get, set, min, max} أو null — كم مرة يقدر يرجع كل لاعب (countName / countDesc لاسمه بالجوال)
+     *   others: دالة ترجع [{key, label, id}] لصفوف هدايا ثانية بنفس الشاشة (ما تتكرر نفس الهدية)
+     */
+    function giftSettingCommands(o) {
+        var list = function () { try { return (o.gifts() || []).filter(function (g) { return g && g.id; }); } catch (e) { return []; } };
+        var names = function () { return list().map(function (g) { return String(g.name || g.label || g.id); }); };
+        var nm = o.name, ui = { type: 'choice', desc: o.desc || '', get: function () {
+            var id = o.get(), g = list().filter(function (x) { return x.id === id; })[0]; return g ? String(g.name || g.label || g.id) : null; } };
+        Object.defineProperty(ui, 'options', { enumerable: true, get: names });
+        var cmds = [{
+            names: [nm], args: '<اسم الهدية>', desc: o.label || nm, label: o.label || nm, section: o.section, when: o.when, ui: ui,
+            run: function (arg) {
+                var all = list(), k = matchOption(names(), arg);
+                if (k < 0) return { ok: false, msg: 'ما لقيت هدية بهذا الاسم' };
+                var g = all[k], dup = (o.others ? o.others() : []).filter(function (x) { return x.id === g.id; })[0];
+                if (dup) return { ok: false, msg: 'هذي الهدية مختارة لـ' + dup.label };
+                o.set(g.id);
+                return (o.label || nm) + ': ' + (g.name || g.label || g.id);
+            }
+        }];
+        if (o.count) {
+            var c = o.count, mn = c.min || 1, mx = c.max || 10, cn = o.countName || 'عدد مرات الرجوع';
+            cmds.push({
+                names: [cn], args: '<' + mn + '–' + mx + '>', desc: cn, label: cn, section: o.section, when: o.when,
+                ui: { type: 'number', min: mn, max: mx, step: 1, desc: o.countDesc || 'كم مرة يقدر يرجع كل لاعب', get: c.get },
+                run: function (arg) { var n = toInt(arg); if (n == null || n < mn || n > mx) return { ok: false, msg: cn + ' من ' + mn + ' إلى ' + mx }; c.set(n); return cn + ': ' + n; }
+            });
+        }
+        return cmds;
+    }
+
     /**
      * شاشة إعدادات القالب (games/<id>/index.html — SETTINGS + class Component
      * فيها state.values و set(k,v) و renderVals().start()): كل صف يطلع بالجوال
@@ -470,12 +520,29 @@
         (SETTINGS || []).forEach(function (sec) { (sec.rows || []).forEach(function (r) { if (r && r.key && SETTING_TYPES.indexOf(r.type) >= 0 && !(r.rc && r.rc.length)) { var k = nameOf(sec, r); finalCount[k] = (finalCount[k] || 0) + 1; } }); });
         (SETTINGS || []).forEach(function (sec) {
             (sec.rows || []).forEach(function (r) {
+                if (r && r.key && (r.type === 'support' || r.type === 'gift') && opts.gifts) {
+                    // الهدية بمكان صفها (تحت زر تفعيلها) — وصفوف هدايا كثيرة (شد الحبل) كل وحدة باسمها
+                    var gRows = [];
+                    (SETTINGS || []).forEach(function (s2) { (s2.rows || []).forEach(function (x) { if (x && (x.type === 'support' || x.type === 'gift')) gRows.push(x); }); });
+                    var gName = gRows.length > 1 && r.label ? 'هدية ' + labelName(r.label) : (opts.giftName || 'الهدية');
+                    var cnt = null;
+                    if (r.timesKey) cnt = { get: function () { var n = comp.state.values[r.timesKey]; return n == null ? 1 : n; }, set: function (n) { comp.set(r.timesKey, n); } };
+                    else if (r.type === 'support' && typeof comp.state.supCount === 'number') cnt = { get: function () { return comp.state.supCount; }, set: function (n) { comp.setState({ supCount: n }); } };
+                    Array.prototype.push.apply(cmds, giftSettingCommands({
+                        name: gName, label: gName, desc: r.label ? (r.hint || '') : '', section: sec.title || 'الإعدادات', gifts: opts.gifts, count: cnt,
+                        countName: opts.countName, countDesc: opts.countDesc,
+                        when: r.showIf || gate ? function () { return (!gate || gate()) && showIfOk(comp, r.showIf); } : null,
+                        get: function () { return comp.state.values[r.key]; }, set: function (id) { comp.set(r.key, id); },
+                        others: gRows.length > 1 ? function () { return gRows.filter(function (x) { return x !== r; }).map(function (x) { return { key: x.key, label: x.label, id: comp.state.values[x.key] }; }); } : null
+                    }));
+                    return;
+                }
                 if (!r || !r.key || SETTING_TYPES.indexOf(r.type) < 0) return;
                 var nm = nameOf(sec, r), label = null;
                 if (!(r.rc && r.rc.length) && finalCount[nm] > 1) { finalSeq[nm] = (finalSeq[nm] || 0) + 1; nm = nm + ' ' + finalSeq[nm]; label = nm; }
                 cmds.push({
                     names: (r.rc || []).concat([nm]), args: '<' + settingHint(r) + '>', desc: r.label, label: label, section: sec.title || 'الإعدادات',
-                    when: r.showIf || gate ? function () { return (!gate || gate()) && (!r.showIf || !!comp.state.values[r.showIf]); } : null,
+                    when: r.showIf || gate ? function () { return (!gate || gate()) && showIfOk(comp, r.showIf); } : null,
                     ui: { type: r.type, options: r.options || null, min: r.min, max: r.max, step: r.step, placeholder: r.placeholder || '', desc: r.hint || '', get: function () { return comp.state.values[r.key]; } },
                     run: function (arg) { return settingRun(r, arg, api); }
                 });
@@ -1148,6 +1215,7 @@
         detach: detach,
         settingsCommands: settingsCommands,
         templateSettings: templateSettings,
+        giftSettingCommands: giftSettingCommands,
         fieldSettings: fieldSettings,
         matchSettings: matchSettings,
         templateLobby: templateLobby,

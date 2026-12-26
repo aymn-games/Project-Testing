@@ -260,7 +260,7 @@ function initialValues(){ const saved=(TOW.readJSON(TOW.keys.setup,null)||{}).va
 
 class Component extends DCLogic {
   state = { values:initialValues(), hexDraft:{}, giftOpen:false, giftKey:null, live:!!TOW.getSavedConnection(), narrow:innerWidth<820, logo:false, exitOpen:false, toast:null };
-  componentDidMount(){ const _rc=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(_rc) _rc.templateSettings(this,SETTINGS,{game:'tug-of-war'});
+  componentDidMount(){ const _rc=window.AymanGamesPlatform&&window.AymanGamesPlatform.remoteControl; if(_rc) _rc.templateSettings(this,SETTINGS,{game:'tug-of-war',gifts:()=>TOW.gifts()});
     SHARED.watch(()=>this.state.values,p=>this.setState(s=>({values:{...s.values,...p}})));
     this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
     // البث انتهى (js/agp-live-watch.js) أو اتصل (js/agp-auto-connect.js) → حالة الاتصال تتحدث فوراً

@@ -191,6 +191,9 @@
   .sheet .list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
   .sheet .list button{min-height:48px;padding:8px 10px;border-radius:14px;border:1px solid var(--hair);background:var(--glass);font-weight:600;cursor:pointer;word-break:break-word;transition:transform .15s,background .2s}
   .sheet .list button:active{transform:scale(.96);background:rgba(139,92,246,.25)}
+  .sheet .list button.gi{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+  .sheet .list button.gi img{width:40px;height:40px;object-fit:contain;pointer-events:none}
+  .pickv img{width:22px;height:22px;object-fit:contain;flex:none}
   .sheet .list button.on{color:#fff;border-color:transparent;background:linear-gradient(135deg,#7c3aed,#a855f7)}
   .sheet .row2{display:flex;gap:8px;margin-bottom:10px}
   .sheet .field{max-width:none;height:48px}
@@ -477,6 +480,7 @@
 <script src="auth/auth-client.js"></script>
 <script>window.AymanGamesPlatform = window.AymanGamesPlatform || {};</script>
 <script src="js/agp-remote-games.js"></script>
+<script src="assets/tiktok-gifts/tiktok-gifts.js"></script>
 <script src="js/agp-control-app.js"></script>
 </body>
 </html>
