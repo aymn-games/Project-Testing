@@ -9,6 +9,7 @@
  *
  *   Browser → Backend (تحكّم فقط):  CONNECT, DISCONNECT
  *   Backend → Browser (بيانات/دورة حياة): STATUS, COMMENT, GIFT, FOLLOW, LIKE, ERROR
+ *   GIFT_START = أول ضغطة من هدية متسلسلة قبل ما يخلص التسلسل (إشارة مبكرة فقط — الهدية نفسها تنحسب من GIFT)
  *   (LIKE = تكبيسات مجمّعة كل ~300ms لكل مشاهد — تستخدمها شد الحبل وفورمولا ون)
  * ==========================================================================
  */
@@ -21,6 +22,7 @@ var MESSAGE_TYPES = {
     STATUS: 'status',
     COMMENT: 'comment',
     GIFT: 'gift',
+    GIFT_START: 'giftStart',
     FOLLOW: 'follow',
     LIKE: 'like',
     ERROR: 'error'

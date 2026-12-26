@@ -190,6 +190,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             case 'status': handleIncomingStatus(envelope.payload); break;
             case 'comment': handleIncomingComment(envelope.payload); break;
             case 'gift': handleIncomingGift(envelope.payload); break;
+            case 'giftStart': if (envelope.payload) AGP.events.emit('stream:giftStart', envelope.payload); break;
             case 'follow': handleIncomingFollow(envelope.payload); break;
             case 'like': handleIncomingLike(envelope.payload); break;
             case 'error': handleIncomingError(envelope.payload); break;
@@ -284,6 +285,15 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
     AGP.services.TikTokService.onGift = function (callback) {
         _giftCallback = (typeof callback === 'function') ? callback : null;
+    };
+
+    /**
+     * «تجربة حية» (rc-sim.html — للأدمن): رسالة بث وهمية بنفس شكل رسائل الخادم
+     * ({type:'comment'|'gift'|'like'|'follow', payload}) تمر بنفس مسار الرسائل الحقيقية
+     * (كلمة الدخول، فلتر المتابعين، الأحداث). ما تفتح أي اتصال.
+     */
+    AGP.services.TikTokService._simulate = function (envelope) {
+        if (envelope && envelope.type && envelope.payload) handleSocketMessage(JSON.stringify(envelope));
     };
 
     AGP.log('AGP TikTok Adapter attached to AGP.services.TikTokService (WebSocket bridge — backend decides mock vs. real).');

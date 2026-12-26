@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>تجربة حية — التحكم عن بعد</title>
+<link rel="icon" href="favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="auth/auth-client.js"></script>
+<script>window.AymanGamesPlatform = window.AymanGamesPlatform || {};</script>
+<script src="js/agp-remote-games.js"></script>
+<script src="assets/tiktok-gifts/tiktok-gifts.js"></script>
+<!--
+  «تجربة حية» للتحكم عن بعد — للأدمن بس، وما تطلع بأي قائمة.
+  ثلاث شاشات جنب بعض:
+   - جوال المتحكم: control.html?sim=1 داخل إطار. بدل الخادم يرسل أوامره لهالصفحة
+     (postMessage) وهي تنفّذها على شاشة اللعبة (AGP.remoteControl._execute) وترجّع
+     وصف الشاشة والنتيجة بنفس شكل رسائل الخادم (js/agp-control-app.js ← simBoot).
+   - شاشة البث: الموقع نفسه (games.html ثم أي لعبة) داخل إطار 1280×720.
+   - شات بث وهمي: لاعبين وهميين يكتبون/يدعمون/يكبّسون/يتابعون. الرسائل تمر بنفس مسار
+     رسائل الخادم بالأدابتر (TikTokService._simulate) — كلمة الدخول وفلتر المتابعين كاملة.
+  الاتصال بالبث: الصفحة تفتح «غرفة الجوالات» للأدمن وتحطها اتصال البث المحفوظ، فالألعاب
+  تشوف نفسها متصلة. الاتصال القديم يرجع لما تقفل الصفحة. والنقاط/العملات تنقفل داخل
+  الإطار (reportMatchPoints) عشان مباريات التجربة ما تحسب للستريمر.
+-->
+<style>
+:root { --bg:#07060b; --ink:#f4f2f8; --mute:#a8a3b5; --dim:#6f6a7c; --line:rgba(255,255,255,.09); --acc:#8b5cf6; --acc2:#a78bfa; --ok:#34d399; --bad:#f87171; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: radial-gradient(900px 600px at 100% -10%, rgba(124,58,237,.2), transparent 65%), var(--bg); color: var(--ink); font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; font-size: 14px; }
+body { display: flex; flex-direction: column; overflow: hidden; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: rgba(10,8,16,.7); flex-shrink: 0; }
+.top h1 { margin: 0; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.top h1 small { color: var(--mute); font-weight: 500; font-size: 12.5px; }
+.top .bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.03); color: var(--mute); font-size: 12.5px; white-space: nowrap; }
+.pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+.pill.on { color: #a7f3d0; border-color: rgba(52,211,153,.35); } .pill.on i { background: var(--ok); }
+.pill.off { color: #fecaca; border-color: rgba(248,113,113,.35); } .pill.off i { background: var(--bad); }
+.btn { height: 32px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.04); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.btn:hover { background: rgba(255,255,255,.08); }
+.btn.pri { border: 0; background: linear-gradient(180deg, #a855f7, #7c3aed); color: #fff; }
+.btn.sm { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
+.main { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr) 360px; gap: 12px; padding: 12px; }
+.col { min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.cap { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--mute); font-size: 12.5px; font-weight: 600; flex-shrink: 0; }
+.cap b { color: var(--ink); font-size: 13.5px; }
+.frame-box { position: relative; flex: 1; min-height: 0; border-radius: 18px; border: 1px solid var(--line); background: #000; overflow: hidden; }
+.frame-box iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; background: #07060b; }
+.phone-box { border-radius: 34px; border: 6px solid #1c1826; box-shadow: 0 20px 50px rgba(0,0,0,.5); }
+.tools { background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.012)); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.tabs { display: flex; gap: 4px; padding: 8px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+.tabs button { flex: 1; height: 32px; border-radius: 9px; border: 0; background: transparent; color: var(--mute); font-weight: 600; font-size: 13px; }
+.tabs button.on { background: rgba(139,92,246,.18); color: #fff; }
+.pane { flex: 1; min-height: 0; overflow: auto; padding: 12px; display: none; }
+.pane.on { display: block; }
+.sec { margin-bottom: 14px; }
+.sec h3 { margin: 0 0 8px; font-size: 13px; color: var(--acc2); font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sec h3 small { color: var(--dim); font-weight: 500; font-size: 11.5px; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.row > span { text-align: right; color: var(--mute); font-size: 12.5px; flex-shrink: 0; }
+.ctl { display: flex; gap: 6px; align-items: center; min-width: 0; direction: rtl; }
+input[type=text], input[type=number], select, textarea { height: 32px; border-radius: 9px; border: 1px solid var(--line); background: rgba(255,255,255,.04); padding: 0 10px; outline: none; min-width: 0; }
+input:focus, select:focus, textarea:focus { border-color: rgba(167,139,250,.55); }
+select option { background: #15111f; }
+textarea { height: auto; padding: 8px 10px; width: 100%; resize: vertical; line-height: 1.6; }
+.players { display: flex; flex-wrap: wrap; gap: 6px; }
+.pl { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 6px 0 10px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 12.5px; }
+.pl.sel { border-color: rgba(167,139,250,.7); background: rgba(139,92,246,.18); }
+.pl em { font-style: normal; width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; background: rgba(255,255,255,.08); font-size: 11px; }
+.pl .fo { color: var(--ok); font-size: 11px; }
+.pl .x { border: 0; background: none; color: var(--dim); padding: 0 2px; font-size: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(167,139,250,.35); background: rgba(139,92,246,.1); color: #ddd6fe; font-size: 12.5px; }
+.gifts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.gift { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.03); font-size: 11px; min-width: 0; }
+.gift img { width: 30px; height: 30px; object-fit: contain; }
+.gift span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.gift i { font-style: normal; color: #ffd76a; font-size: 10.5px; direction: ltr; }
+.gift:hover { border-color: rgba(167,139,250,.5); }
+.cmd { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.025); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.cmd .t { min-width: 0; text-align: right; }
+.cmd b { display: block; font-size: 12.5px; color: #e9e5f3; word-break: break-word; }
+.cmd small { color: var(--dim); font-size: 11.5px; display: block; word-break: break-word; }
+.cmd .v { color: #c4b5fd; font-size: 11.5px; }
+.log { font-size: 12px; line-height: 1.7; }
+.log div { padding: 4px 0; border-bottom: 1px dashed rgba(255,255,255,.05); display: flex; gap: 8px; }
+.log time { color: var(--dim); flex-shrink: 0; direction: ltr; font-size: 11px; }
+.log .ok { color: #a7f3d0; } .log .bad { color: #fecaca; } .log .nav { color: #c4b5fd; } .log .chat { color: var(--mute); }
+.muted { color: var(--dim); font-size: 12px; line-height: 1.7; }
+.gate { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 9; padding: 20px; text-align: center; }
+.gate .card { max-width: 420px; padding: 28px; border-radius: 20px; border: 1px solid var(--line); background: rgba(255,255,255,.03); }
+.gate h2 { margin: 0 0 8px; } .gate p { color: var(--mute); line-height: 1.8; margin: 0 0 16px; }
+.hide { display: none !important; }
+@media (max-width: 1100px) { .main { grid-template-columns: 260px minmax(0, 1fr) 320px; } }
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate"><div class="card"><h2 id="gateT">جارٍ التحميل…</h2><p id="gateP"></p><div id="gateA"></div></div></div>
+
+<div class="top">
+  <h1>🧪 تجربة حية <small>التحكم عن بعد — بث وهمي + شاشة بث + جوال متحكم</small></h1>
+  <div class="bar">
+    <span class="pill" id="roomPill"><i></i>غرفة البث…</span>
+    <span class="pill" id="screenPill"><i></i>شاشة اللعبة…</span>
+    <button class="btn" id="btnLib" type="button">📚 مكتبة الألعاب</button>
+    <button class="btn" id="btnReload" type="button">↻ إعادة تحميل الشاشة</button>
+    <button class="btn" id="btnPhone" type="button">↻ الجوال</button>
+    <a class="btn" href="profile.html" style="display:inline-flex;align-items:center;text-decoration:none">خروج</a>
+  </div>
+</div>
+
+<div class="main">
+  <!-- يمين: جوال المتحكم -->
+  <div class="col">
+    <div class="cap"><b>📱 جوال المتحكم</b><span>نفس «لوحة التحكم»</span></div>
+    <div class="frame-box phone-box" id="phoneBox"><iframe id="phone" title="جوال المتحكم" width="390" height="844"></iframe></div>
+  </div>
+
+  <!-- الوسط: شاشة البث -->
+  <div class="col">
+    <div class="cap"><b>🖥️ شاشة البث (عند الستريمر)</b><span id="screenInfo">—</span></div>
+    <div class="frame-box" id="gameBox"><iframe id="game" title="شاشة البث" width="1280" height="720"></iframe></div>
+  </div>
+
+  <!-- يسار: الشات والأدوات -->
+  <div class="col">
+    <div class="tools">
+      <div class="tabs">
+        <button type="button" data-tab="chat" class="on">💬 البث</button>
+        <button type="button" data-tab="cmds">🎮 الأوامر</button>
+        <button type="button" data-tab="log">📋 السجل</button>
+        <button type="button" data-tab="notes">📝 ملاحظات</button>
+      </div>
+
+      <div class="pane on" id="pane-chat">
+        <div class="sec">
+          <h3>اللاعبين الوهميين <small>اضغط اللاعب لاختياره · ✓ = متابع</small></h3>
+          <div class="players" id="players"></div>
+          <div class="ctl" style="margin-top:8px">
+            <button class="btn sm" type="button" id="addOne">+ لاعب</button>
+            <button class="btn sm" type="button" id="addTen">+10 لاعبين</button>
+            <button class="btn sm" type="button" id="selAll">اختيار الكل</button>
+            <button class="btn sm" type="button" id="clearPl">مسح</button>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h3>الدخول للعبة <small>كلمة الدخول تنقرا من شاشة اللعبة</small></h3>
+          <div class="chips" id="kwChips"></div>
+          <div class="row" style="margin-top:8px"><span>كلمة الدخول</span>
+            <span class="ctl"><input type="text" id="kwIn" placeholder="مثلاً: دخول" style="width:130px"><button class="btn sm pri" type="button" id="kwSend">المختارين يكتبونها</button></span></div>
+          <div class="row"><span>كل فريق بكلمته</span>
+            <span class="ctl"><button class="btn sm" type="button" id="kwSplit">وزّع المختارين على كلمات الشاشة</button></span></div>
+        </div>
+
+        <div class="sec">
+          <h3>تعليق</h3>
+          <div class="row"><span>نص</span>
+            <span class="ctl"><input type="text" id="msgIn" placeholder="اكتب تعليق…" style="width:170px"><button class="btn sm pri" type="button" id="msgSend">إرسال</button></span></div>
+          <div class="row"><span>رقم عشوائي</span>
+            <span class="ctl">من 1 إلى <input type="number" id="rndMax" value="10" min="1" style="width:64px"><button class="btn sm" type="button" id="rndSend">كل مختار يكتب رقم</button></span></div>
+          <p class="muted">التعليق يطلع من كل لاعب مختار (بالترتيب). تقدر تجرب الإجابات، أرقام اللاعبين، والتصويت.</p>
+        </div>
+
+        <div class="sec">
+          <h3>دعم <small>من أول لاعب مختار</small></h3>
+          <div class="row"><span>العدد</span><span class="ctl"><input type="number" id="giftN" value="1" min="1" max="99" style="width:64px"></span></div>
+          <div class="gifts" id="gifts"></div>
+        </div>
+
+        <div class="sec">
+          <h3>تكبيس ومتابعة</h3>
+          <div class="ctl" style="flex-wrap:wrap">
+            <button class="btn sm" type="button" data-like="10">❤️ 10</button>
+            <button class="btn sm" type="button" data-like="50">❤️ 50</button>
+            <button class="btn sm" type="button" data-like="200">❤️ 200</button>
+            <button class="btn sm" type="button" id="followBtn">➕ متابعة</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pane" id="pane-cmds">
+        <div class="sec">
+          <h3>أمر شات من المتحكم <small>نفس «!أمر» بالبث</small></h3>
+          <div class="ctl"><input type="text" id="ccIn" placeholder="!اوامر" style="flex:1"><button class="btn sm pri" type="button" id="ccSend">تنفيذ</button></div>
+        </div>
+        <div id="cmdList"><p class="muted">افتح لعبة عشان تطلع أوامرها.</p></div>
+      </div>
+
+      <div class="pane" id="pane-log"><div class="log" id="log"></div></div>
+
+      <div class="pane" id="pane-notes">
+        <div class="sec">
+          <h3>ملاحظة على هالشاشة <small id="noteKey">—</small></h3>
+          <textarea id="noteIn" rows="6" placeholder="وش تبي يتغيّر بهالشاشة؟ اسم أمر، ترتيب، خيار ناقص، رسالة غلط…"></textarea>
+          <p class="muted">تنحفظ تلقائياً لكل لعبة وشاشة. لما تخلص اضغط «نسخ كل الملاحظات» وأرسلها لي.</p>
+          <div class="ctl"><button class="btn sm pri" type="button" id="noteCopy">نسخ كل الملاحظات</button><button class="btn sm" type="button" id="noteClear">مسح الكل</button></div>
+        </div>
+        <div id="noteAll" class="muted"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var A = window.AGPAuth;
+  var AGP = window.AymanGamesPlatform;
+  var CONN_KEY = 'agp:agp-stream-connection';
+  var PREV_KEY = 'agp:rc-sim-prev-conn';
+  var PLAYERS_KEY = 'agp:rc-sim-players';
+  var NOTES_KEY = 'agp:rc-sim-notes';
+  var ORIGIN = location.origin;
+  var $ = function (id) { return document.getElementById(id); };
+  var gameEl = $('game'), phoneEl = $('phone');
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function gate(t, p, html) { $('gate').classList.remove('hide'); $('gateT').textContent = t; $('gateP').textContent = p || ''; $('gateA').innerHTML = html || ''; }
+
+  // ---------- السجل ----------
+  function log(kind, text) {
+    var d = new Date(), el = document.createElement('div');
+    el.innerHTML = '<time>' + d.toTimeString().slice(0, 8) + '</time><span class="' + kind + '">' + esc(text) + '</span>';
+    var L = $('log'); L.insertBefore(el, L.firstChild);
+    while (L.children.length > 300) L.removeChild(L.lastChild);
+  }
+
+  // ---------- تحجيم الإطارات ----------
+  function fit() {
+    [[gameEl, $('gameBox'), 1280, 720], [phoneEl, $('phoneBox'), 390, 844]].forEach(function (x) {
+      var box = x[1].getBoundingClientRect(), k = Math.min(box.width / x[2], box.height / x[3]);
+      x[0].style.transform = 'scale(' + k + ')';
+      x[0].style.left = Math.max(0, (box.width - x[2] * k) / 2) + 'px';
+      x[0].style.top = Math.max(0, (box.height - x[3] * k) / 2) + 'px';
+    });
+  }
+  addEventListener('resize', fit);
+
+  // ---------- اتصال البث الوهمي: «غرفة الجوالات» ----------
+  var room = null;
+  function api(path, method) {
+    return fetch(A.API_BASE + path, { method: method || 'GET', headers: { 'Authorization': 'Bearer ' + (A.getToken() || ''), 'Content-Type': 'application/json' }, body: method === 'POST' ? '{}' : undefined, keepalive: method === 'POST' })
+      .then(function (r) { return r.json().catch(function () { return {}; }); });
+  }
+  /** يرجّع اتصال البث اللي كان محفوظ قبل التجربة (لو الصفحة انقفلت فجأة المرة اللي فاتت يرجع هنا). */
+  function restoreConn() {
+    var p = null;
+    try { p = JSON.parse(localStorage.getItem(PREV_KEY) || 'null'); } catch (e) { p = null; }
+    if (!p) return Promise.resolve();
+    try {
+      if (p.v) localStorage.setItem(CONN_KEY, p.v); else localStorage.removeItem(CONN_KEY);
+      localStorage.removeItem(PREV_KEY);
+    } catch (e) {}
+    return p.closeRoom ? api('/api/phone-room/close', 'POST').catch(function () {}) : Promise.resolve();
+  }
+  function setupRoom() {
+    return api('/api/phone-room/mine').then(function (r) {
+      if (r && r.room && r.room.code) return { code: r.room.code, own: true };
+      return api('/api/phone-room/open', 'POST').then(function (o) { return o && o.room ? { code: o.room.code, own: false } : null; });
+    }).catch(function () { return null; }).then(function (r) {
+      if (!r) { $('roomPill').className = 'pill off'; $('roomPill').lastChild.textContent = 'ما انفتحت غرفة البث — الألعاب بتشوف نفسها غير متصلة'; return; }
+      room = r.code;
+      try {
+        localStorage.setItem(PREV_KEY, JSON.stringify({ v: localStorage.getItem(CONN_KEY), closeRoom: !r.own }));
+        localStorage.setItem(CONN_KEY, JSON.stringify({ platform: 'phone', username: room, connectedAt: Date.now() }));
+      } catch (e) {}
+      $('roomPill').className = 'pill on';
+      $('roomPill').lastChild.textContent = 'بث وهمي · غرفة ' + room;
+      $('roomPill').title = 'تقدر تدخل كلاعب حقيقي من جوالك: ' + new URL('phone/?code=' + room, location.href).href;
+      log('nav', 'اتصال البث: غرفة الجوالات ' + room + (r.own ? ' (غرفتك المفتوحة)' : ' (انفتحت للتجربة)'));
+    });
+  }
+  addEventListener('pagehide', restoreConn);
+
+  // ---------- شاشة اللعبة ----------
+  function gw() { try { return gameEl.contentWindow; } catch (e) { return null; } }
+  function rc() { try { var w = gw(); return (w && w.AymanGamesPlatform && w.AymanGamesPlatform.remoteControl) || null; } catch (e) { return null; } }
+  /**
+   * يشغّل fn(window اللعبة) من داخل إطار اللعبة نفسه (setTimeout بدالة من الإطار)، مو من هالصفحة:
+   * المتصفح يحسب الروابط النسبية (location.href='game.html') من الصفحة اللي بدأ منها التنفيذ،
+   * فلو نادينا أوامر اللعبة من هنا مباشرة تنتقل لـ /game.html بدل games/<id>/game.html.
+   */
+  function inGame(fn, cb) {
+    var w = gw(), F = null;
+    try { F = w && w.Function; } catch (e) { F = null; }
+    if (!F) { if (cb) cb(null, true); return; }
+    var run = new F('fn', 'cb', 'var r; try { r = fn(window); } catch (e) { r = { ok: false, msg: "خطأ: " + e.message }; } if (cb) cb(r);');
+    try { w.setTimeout(run, 0, fn, cb); } catch (e) { if (cb) cb(null, true); }
+  }
+  /** مباريات التجربة ما تحسب نقاط ولا عملات للستريمر. */
+  function guardPoints() {
+    try {
+      var w = gw(); if (!w || !w.AGPAuth || w.AGPAuth.__rcSim) return;
+      w.AGPAuth.__rcSim = true;
+      w.AGPAuth.reportMatchPoints = function () { log('nav', 'نهاية مباراة — النقاط ما تنحسب بالتجربة'); return Promise.resolve(null); };
+    } catch (e) {}
+  }
+  gameEl.addEventListener('load', function () {
+    guardPoints();
+    var w = gw(), p = '';
+    try { p = w.location.pathname.replace(/^.*?\/(games|discord-games)\//, '$1/'); } catch (e) {}
+    log('nav', '↪ ' + (p || 'صفحة'));
+    lastState = ''; lastScreen = '';
+  });
+
+  // ---------- مرحّل الجوال ↔ الشاشة (بدل الخادم) ----------
+  var lastState = '', lastOnline = null, lastScreen = '', snap = null;
+  function toPhone(m) { try { phoneEl.contentWindow.postMessage(Object.assign({ rcsim: 1 }, m), ORIGIN); } catch (e) {} }
+  function poll() {
+    guardPoints();
+    var r = rc(), s = null;
+    if (r && r._snapshot) { try { s = r._snapshot(); } catch (e) { s = null; } }
+    var on = !!s;
+    if (on !== lastOnline) { lastOnline = on; toPhone({ t: 'online', on: on }); $('screenPill').className = 'pill ' + (on ? 'on' : 'off'); $('screenPill').lastChild.textContent = on ? 'الشاشة متصلة بالتحكم' : 'الشاشة تنتقل / بدون تحكم'; }
+    if (!s) return;
+    snap = s;
+    var j = JSON.stringify(s);
+    if (j !== lastState) { lastState = j; toPhone({ t: 'state', s: s }); renderCmds(); renderKeywords(); }
+    var scr = (s.gameName || '') + ' · ' + (s.page || '');
+    if (scr !== lastScreen) { lastScreen = scr; $('screenInfo').textContent = scr + (s.status ? ' — ' + s.status : ''); log('nav', '🖥️ ' + scr); loadNote(); }
+    else $('screenInfo').textContent = scr + (s.status ? ' — ' + s.status : '');
+  }
+  setInterval(poll, 400);
+
+  function reply(id, res) {
+    var out = { t: 'res', id: id, ok: !res || res.ok !== false, msg: res ? res.msg : 'تم' };
+    toPhone(out);
+    try { if (res && rc() && rc()._feedback) rc()._feedback('المتحكم', res); } catch (e) {}
+    log(out.ok ? 'ok' : 'bad', (out.ok ? '✅ ' : '⚠️ ') + (out.msg || ''));
+    setTimeout(poll, 150);
+  }
+  addEventListener('message', function (e) {
+    if (e.origin !== ORIGIN || e.source !== phoneEl.contentWindow) return;
+    var m = e.data; if (!m || m.rcsim !== 1) return;
+    var r = rc();
+    if (m.t === 'hello') { lastState = ''; lastOnline = null; poll(); return; }
+    if (m.t === 'cmd') {
+      log('chat', '📱 ' + (m.cmd.indexOf('__') === 0 ? describeKey(m.cmd, m.arg) : m.cmd + (m.arg ? ' ' + m.arg : '')));
+      if (!r) return reply(m.id, { ok: false, msg: 'الشاشة تنتقل — جرّب بعد لحظة' });
+      return inGame(function () { return r._execute(m.cmd, m.arg, 'المتحكم', null); }, function (res) { reply(m.id, res); });
+    }
+    if (m.t === 'open') {
+      log('chat', '📱 فتح لعبة: ' + m.game);
+      if (r && r._open) return inGame(function () { return r._open(m.game); }, function (res) { reply(m.id, res); });
+      // صفحة بدون نظام التحكم: نفتح اللعبة مباشرة
+      var g = m.game === 'library' ? { url: 'games.html', name: 'المكتبة' } : (AGP.remoteGames && AGP.remoteGames.find(m.game));
+      if (!g) return reply(m.id, { ok: false, msg: 'لعبة غير معروفة' });
+      gameEl.src = g.url;
+      return reply(m.id, { ok: true, msg: 'جارٍ فتح ' + g.name });
+    }
+  });
+  /** «أزرار الشاشة» ترسل مفتاح العنصر — نكتب اسمه بالسجل بدل المفتاح. */
+  function describeKey(cmd, arg) {
+    var key = String(arg || '').split('|')[0], v = String(arg || '').split('|').slice(1).join('|');
+    var a = snap && (snap.actions || []).filter(function (x) { return x.key === key; })[0];
+    if (a) return 'زر الشاشة: ' + a.label;
+    var it = null; (snap && snap.sections || []).forEach(function (s) { (s.items || []).forEach(function (x) { if (x.key === key) it = x; }); });
+    return it ? 'خانة الشاشة: ' + it.label + ' = ' + v : cmd + ' ' + arg;
+  }
+
+  // ---------- البث الوهمي ----------
+  var NAMES = ['سعد', 'نورة', 'فهد', 'ريم', 'خالد', 'لمى', 'عبدالله', 'سارة', 'تركي', 'جود', 'ماجد', 'هيا', 'ناصر', 'دانة', 'بدر', 'غلا', 'سلطان', 'رهف', 'يوسف', 'شهد'];
+  var players = [], seq = 0;
+  try { var sv = JSON.parse(localStorage.getItem(PLAYERS_KEY) || 'null'); if (sv && Array.isArray(sv.list)) { players = sv.list; seq = sv.seq || players.length; } } catch (e) {}
+  if (!players.length) for (var i = 0; i < 6; i++) addPlayer(true);
+  function savePlayers() { try { localStorage.setItem(PLAYERS_KEY, JSON.stringify({ list: players, seq: seq })); } catch (e) {} }
+  function addPlayer(silent) {
+    seq++;
+    var n = NAMES[(seq - 1) % NAMES.length] + (seq > NAMES.length ? ' ' + Math.ceil(seq / NAMES.length) : '');
+    // معرّف phone: مثل لاعبين «غرفة الجوالات» — ما ينحسب له نقاط أبداً
+    players.push({ id: 'phone:sim' + seq, n: n, num: seq, fo: true, sel: true });
+    if (!silent) { savePlayers(); renderPlayers(); }
+  }
+  function selected() { var s = players.filter(function (p) { return p.sel; }); return s; }
+  function renderPlayers() {
+    $('players').innerHTML = players.map(function (p, i) {
+      return '<span class="pl' + (p.sel ? ' sel' : '') + '" data-i="' + i + '"><em>' + p.num + '</em>' + esc(p.n) +
+        '<button type="button" class="x fo" data-fo="' + i + '" title="متابع؟">' + (p.fo ? '✓' : '○') + '</button>' +
+        '<button type="button" class="x" data-rm="' + i + '" title="حذف">✕</button></span>';
+    }).join('') || '<span class="muted">ما فيه لاعبين</span>';
+  }
+  $('players').addEventListener('click', function (e) {
+    var t = e.target, i;
+    if ((i = t.getAttribute('data-rm')) != null) { players.splice(+i, 1); }
+    else if ((i = t.getAttribute('data-fo')) != null) { players[+i].fo = !players[+i].fo; }
+    else { var pl = t.closest('.pl'); if (!pl) return; players[+pl.getAttribute('data-i')].sel = !players[+pl.getAttribute('data-i')].sel; }
+    savePlayers(); renderPlayers();
+  });
+  $('addOne').onclick = function () { addPlayer(); };
+  $('addTen').onclick = function () { for (var k = 0; k < 10; k++) addPlayer(true); savePlayers(); renderPlayers(); };
+  $('selAll').onclick = function () { var all = players.every(function (p) { return p.sel; }); players.forEach(function (p) { p.sel = !all; }); savePlayers(); renderPlayers(); };
+  $('clearPl').onclick = function () { players = []; seq = 0; savePlayers(); renderPlayers(); };
+
+  /** رسالة بث للشاشة: بنفس مسار رسائل الخادم بالأدابتر، أو الأحداث مباشرة لو اللعبة ما تحمّل الأدابتر. */
+  var EVENTS = { comment: 'stream:commentReceived', gift: 'stream:giftReceived', like: 'stream:likeReceived', follow: 'stream:followReceived' };
+  function inject(type, payload) {
+    var w = gw(), G = null;
+    try { G = w && w.AymanGamesPlatform; } catch (e) { G = null; }
+    if (!G) { log('bad', '⚠️ الشاشة ما جهزت'); return false; }
+    payload.platform = 'phone';
+    var T = G.services && G.services.TikTokService;
+    if (!(T && typeof T._simulate === 'function') && !(G.events && G.events.emit)) { log('bad', '⚠️ الشاشة ما تستقبل رسائل بث'); return false; }
+    inGame(function () {
+      if (T && typeof T._simulate === 'function') T._simulate({ type: type, payload: payload });
+      else G.events.emit(EVENTS[type], payload);
+    }, function (r) { if (r && r.ok === false) log('bad', '⚠️ ' + r.msg); setTimeout(poll, 120); });
+    return true;
+  }
+  function comment(p, text) {
+    log('chat', '💬 ' + p.n + ': ' + text);
+    return inject('comment', { id: p.id, name: p.n, text: String(text), isFollower: !!p.fo, avatarUrl: null });
+  }
+  /** المختارين يكتبون واحد ورا الثاني (فاصل بسيط عشان ترتيب الدخول يبان). */
+  function each(list, fn) {
+    if (!list.length) { log('bad', '⚠️ اختر لاعب أو أكثر'); return; }
+    list.forEach(function (p, k) { setTimeout(function () { fn(p, k); }, k * 140); });
+  }
+  $('msgSend').onclick = function () { var t = $('msgIn').value.trim(); if (!t) return; each(selected(), function (p) { comment(p, t); }); };
+  $('msgIn').onkeydown = function (e) { if (e.key === 'Enter') $('msgSend').click(); };
+  $('kwSend').onclick = function () { var t = $('kwIn').value.trim(); if (!t) { log('bad', '⚠️ اكتب كلمة الدخول'); return; } each(selected(), function (p) { comment(p, t); }); };
+  $('kwSplit').onclick = function () {
+    var k = keywords(); if (!k.length) { log('bad', '⚠️ ما لقيت كلمات دخول بحالة الشاشة — اكتبها بالخانة'); return; }
+    each(selected(), function (p, i) { comment(p, k[i % k.length]); });
+  };
+  $('rndSend').onclick = function () { var mx = Math.max(1, +$('rndMax').value || 10); each(selected(), function (p) { comment(p, String(1 + Math.floor(Math.random() * mx))); }); };
+
+  /** كلمات الدخول من سطر حالة الشاشة: «كلمة» أو «كلمة الدخول: كلمة». */
+  function keywords() {
+    var st = (snap && snap.status) || '', out = [], m, re = /«([^»]+)»|كلمة الدخول:\s*([^\s·—]+)/g;
+    while ((m = re.exec(st))) { var k = (m[1] || m[2] || '').trim(); if (k && out.indexOf(k) < 0) out.push(k); }
+    return out;
+  }
+  function renderKeywords() {
+    var k = keywords();
+    $('kwChips').innerHTML = k.length ? k.map(function (x) { return '<button type="button" class="chip" data-kw="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') : '<span class="muted">ما فيه كلمة دخول ظاهرة بالشاشة الحين</span>';
+  }
+  $('kwChips').addEventListener('click', function (e) { var k = e.target.getAttribute('data-kw'); if (k) { $('kwIn').value = k; } });
+
+  // الدعم
+  var GIFTS = (AGP.tiktokGifts && AGP.tiktokGifts.list || []).filter(function (g) { return g.id !== 'heart-in-your-hands-b'; });
+  var EN = { 'ice-cream': 'Ice Cream Cone', donut: 'Doughnut', tiktok: 'TikTok', 'heart-in-your-hands-a': 'Heart In Your Hands', 'kings-scepter': "King's Scepter", 'hat-and-mustache': 'Hat and Mustache' };
+  function enName(id) { return EN[id] || id.split('-').map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(' '); }
+  $('gifts').innerHTML = GIFTS.map(function (g, i) {
+    return '<button type="button" class="gift" data-g="' + i + '"><img src="' + esc(AGP.tiktokGifts.iconUrl(g)) + '" alt=""><span>' + esc(g.label) + '</span><i>' + g.coins + '</i></button>';
+  }).join('');
+  $('gifts').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-g]'); if (!b) return;
+    var p = selected()[0]; if (!p) { log('bad', '⚠️ اختر لاعب'); return; }
+    var g = GIFTS[+b.getAttribute('data-g')], n = Math.max(1, Math.min(99, +$('giftN').value || 1));
+    log('chat', '🎁 ' + p.n + ' دعم ' + g.label + ' ×' + n + ' (' + g.coins * n + ' كوينز)');
+    inject('gift', { id: p.id, name: p.n, giftName: enName(g.id), giftId: null, giftValue: g.coins, repeatCount: n, avatarUrl: null });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-like]'), function (b) {
+    b.onclick = function () { var n = +b.getAttribute('data-like'); each(selected(), function (p) { log('chat', '❤️ ' + p.n + ' ×' + n); inject('like', { id: p.id, name: p.n, count: n, avatarUrl: null }); }); };
+  });
+  $('followBtn').onclick = function () { each(selected(), function (p) { p.fo = true; log('chat', '➕ ' + p.n + ' تابع'); inject('follow', { id: p.id, name: p.n }); }); savePlayers(); renderPlayers(); };
+
+  // ---------- تبويب الأوامر ----------
+  function renderCmds() {
+    var s = snap;
+    if (!s) return;
+    var h = '<div class="sec"><h3>' + esc((s.gameName || '') + ' · ' + (s.page || '')) + '</h3>' + (s.status ? '<p class="muted">' + esc(s.status) + '</p>' : '') + '</div>';
+    if ((s.actions || []).length) {
+      h += '<div class="sec"><h3>الأزرار <small>' + s.actions.length + '</small></h3>' + s.actions.map(function (a) {
+        var chat = a.cmd.indexOf('__') === 0 ? '!اضغط ' + a.label : '!' + a.cmd + (a.args ? ' ' + a.args : '');
+        return '<div class="cmd"><span class="t"><b>' + esc(a.label) + (a.on ? ' ✓' : '') + '</b><small>' + esc(chat) + (a.screen ? ' · زر من الشاشة' : '') + (a.confirm ? ' · يطلب تأكيد' : '') + '</small></span>' +
+          '<button class="btn sm" type="button" data-try="' + esc(chat) + '">جرّب</button></div>';
+      }).join('') + '</div>';
+    }
+    (s.sections || []).forEach(function (sec) {
+      h += '<div class="sec"><h3>' + esc(sec.title) + ' <small>' + sec.items.length + '</small></h3>' + sec.items.map(function (it) {
+        var chat = it.cmd === '__set' ? '(خانة شاشة — من الجوال)' : '!' + it.cmd + ' <' + it.type + '>';
+        var v = it.value == null || it.value === '' ? '—' : Array.isArray(it.value) ? it.value.join('، ') : it.type === 'toggle' ? (it.value ? 'تشغيل' : 'ايقاف') : it.value;
+        return '<div class="cmd"><span class="t"><b>' + esc(it.label) + '</b><small>' + esc(chat) + (it.options ? ' · ' + esc(it.options.join(' / ')) : '') + '</small></span><span class="v">' + esc(v) + '</span></div>';
+      }).join('') + '</div>';
+    });
+    if ((s.help || []).length) {
+      h += '<div class="sec"><h3>أوامر الشات <small>' + s.help.length + '</small></h3>' + s.help.map(function (l) {
+        return '<div class="cmd"><span class="t"><b dir="rtl">' + esc(l[0]) + '</b><small>' + esc(l[1]) + '</small></span><button class="btn sm" type="button" data-try="' + esc(l[0].replace(/\s*[<\[].*$/, '')) + '">جرّب</button></div>';
+      }).join('') + '</div>';
+    }
+    $('cmdList').innerHTML = h;
+  }
+  $('cmdList').addEventListener('click', function (e) { var t = e.target.getAttribute('data-try'); if (t) { $('ccIn').value = t + ' '; $('ccIn').focus(); } });
+  $('ccSend').onclick = function () {
+    var r = rc(), t = $('ccIn').value.trim(); if (!t) return;
+    if (t.charAt(0) !== '!') t = '!' + t;
+    log('chat', '⌨️ ' + t);
+    if (!r) { log('bad', '⚠️ الشاشة ما فيها نظام التحكم'); return; }
+    var p = r._parse(t); if (!p) { log('bad', '⚠️ مو أمر'); return; }
+    inGame(function () { return r._execute(p.cmd, p.arg, 'المتحكم', null); }, function (res) {
+      if (res) { try { r._feedback('المتحكم', res); } catch (e) {} log(res.ok === false ? 'bad' : 'ok', (res.ok === false ? '⚠️ ' : '✅ ') + res.msg); } else log('ok', '✅ تم');
+      setTimeout(poll, 150);
+    });
+  };
+  $('ccIn').onkeydown = function (e) { if (e.key === 'Enter') $('ccSend').click(); };
+
+  // ---------- الملاحظات ----------
+  function notes() { try { return JSON.parse(localStorage.getItem(NOTES_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function noteKey() { return snap ? (snap.gameName || 'المكتبة') + ' — ' + (snap.page || '') : 'عام'; }
+  function loadNote() { var k = noteKey(); $('noteKey').textContent = k; $('noteIn').value = notes()[k] || ''; renderNotes(); }
+  function renderNotes() {
+    var n = notes(), keys = Object.keys(n).filter(function (k) { return n[k].trim(); });
+    $('noteAll').innerHTML = keys.length ? keys.map(function (k) { return '<div class="cmd"><span class="t"><b>' + esc(k) + '</b><small style="white-space:pre-wrap">' + esc(n[k]) + '</small></span></div>'; }).join('') : 'ما فيه ملاحظات بعد.';
+  }
+  $('noteIn').oninput = function () { var n = notes(); n[$('noteKey').textContent] = $('noteIn').value; try { localStorage.setItem(NOTES_KEY, JSON.stringify(n)); } catch (e) {} renderNotes(); };
+  $('noteCopy').onclick = function () {
+    var n = notes(), txt = Object.keys(n).filter(function (k) { return n[k].trim(); }).map(function (k) { return '■ ' + k + '\n' + n[k].trim(); }).join('\n\n');
+    if (!txt) { log('bad', '⚠️ ما فيه ملاحظات'); return; }
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { log('ok', '✅ انسخت الملاحظات'); }, function () { $('noteIn').value = txt; log('ok', 'الملاحظات بالخانة — انسخها يدوي'); });
+  };
+  $('noteClear').onclick = function () { if (!confirm('تمسح كل الملاحظات؟')) return; try { localStorage.removeItem(NOTES_KEY); } catch (e) {} loadNote(); };
+
+  // ---------- التبويبات والأزرار ----------
+  Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function (b) {
+    b.onclick = function () {
+      Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function (x) { x.classList.toggle('on', x === b); });
+      Array.prototype.forEach.call(document.querySelectorAll('.pane'), function (p) { p.classList.toggle('on', p.id === 'pane-' + b.getAttribute('data-tab')); });
+    };
+  });
+  $('btnLib').onclick = function () { gameEl.src = 'games.html'; };
+  $('btnReload').onclick = function () { try { gw().location.reload(); } catch (e) { gameEl.src = gameEl.src; } };
+  $('btnPhone').onclick = function () { phoneEl.src = 'control.html?sim=1&t=' + Date.now(); };
+
+  // ---------- البداية: أدمن بس ----------
+  function start() {
+    $('gate').classList.add('hide');
+    renderPlayers(); renderKeywords(); renderNotes();
+    fit();
+    // بقايا تجربة سابقة انقفلت فجأة ← نرجّعها أول، بعدين نفتح غرفة التجربة
+    restoreConn().then(setupRoom).then(function () {
+      gameEl.src = 'games.html';
+      phoneEl.src = 'control.html?sim=1';
+      setTimeout(fit, 50);
+    });
+  }
+  if (!A || !A.getToken || !A.getToken()) {
+    gate('سجّل دخولك', 'صفحة التجربة الحية للأدمن بس.', '<a class="btn pri" style="display:inline-flex;align-items:center;text-decoration:none" href="login.html?next=rc-sim.html">تسجيل الدخول</a>');
+    return;
+  }
+  A.refreshUser().then(function (u) {
+    u = u || (A.getCachedUser && A.getCachedUser());
+    if (!u || u.role !== 'admin') { gate('للأدمن بس', 'هالصفحة لتجربة نظام التحكم عن بعد، وتفتح لحسابات الأدمن بس.', '<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="index.html">الرئيسية</a>'); return; }
+    start();
+  });
+}());
+</script>
+</body>
+</html>

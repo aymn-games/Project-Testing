@@ -699,7 +699,18 @@ function setCustomId(userId, customId) {
     if (existing) return { success: false, error: 'custom_id_taken' };
 
     db.prepare('UPDATE users SET custom_id = ? WHERE id = ?').run(customId, userId);
+    customIdChanged();
     return { success: true };
+}
+
+/**
+ * بعد أي تغيير للآيدي: عدّاد ألقاب التوب محفوظ بالذاكرة لين نهاية الأسبوع على
+ * الآيدي، فنصفّره عشان يتحسب من جديد على الآيدي الجديد (التصنيف المحفوظ نفسه
+ * يرجع لصاحبه بهويته الثابتة — currentCustomId بـstats/last-week-ranking-service.js).
+ * require متأخر: champions-service يحمّل هذا الملف.
+ */
+function customIdChanged() {
+    try { require('../live-cards/champions-service').clearCache(); } catch (err) { /* ما يوقف التغيير */ }
 }
 
 /**
@@ -1683,6 +1694,7 @@ function hasPermission(userId, permissionKey) {
 }
 
 module.exports = {
+    customIdChanged: customIdChanged,
     signup: signup,
     login: login,
     loginWithGoogle: loginWithGoogle,

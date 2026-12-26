@@ -32,14 +32,14 @@
     // ------------------------------------------------------------------
     var DEFAULT_GIFTS = { shield: 'rose', portal: 'finger-heart', shuttle: 'perfume', rocket: 'hat-and-mustache', lightning: 'corgi' };
     var DEFAULTS = {
-        laps: 3, maxDrivers: 12, keyword: 'سباق', autoCam: true,
+        laps: 3, maxDrivers: 50, keyword: 'سباق', autoCam: true,
         joinMode: 'all',            // all | followers
-        quality: 'balanced',        // light | balanced | cinematic
+        quality: 'auto',            // auto | min | low | balanced | high (نفس خيارات كل الألعاب الثري دي)
         giftsOn: true,              // عند الإيقاف: التكبيس + النيترو فقط
         soundOn: true,              // أصوات اللعبة (مستوى أقل من النص)
         gifts: DEFAULT_GIFTS        // تأثير ← معرّف الهدية
     };
-    var MAX_DRIVERS_LIMIT = 30, MAX_LAPS = 20;
+    var MAX_DRIVERS_LIMIT = 50, MAX_LAPS = 20;
     function readJSON(key, fb) { try { var r = localStorage.getItem(key); return r ? JSON.parse(r) : fb; } catch (e) { return fb; } }
     function writeJSON(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
     function loadSettings() {
@@ -48,12 +48,15 @@
         out.gifts = Object.assign({}, DEFAULT_GIFTS, saved.gifts || {});
         out.laps = clampInt(out.laps, 1, MAX_LAPS, DEFAULTS.laps);
         out.maxDrivers = clampInt(out.maxDrivers, 1, MAX_DRIVERS_LIMIT, DEFAULTS.maxDrivers);
-        if (['light', 'balanced', 'cinematic'].indexOf(out.quality) === -1) out.quality = DEFAULTS.quality;
+        out.quality = { light: 'low', cinematic: 'high' }[out.quality] || out.quality;   // أسماء النسخة القديمة
+        if (['auto', 'min', 'low', 'balanced', 'high'].indexOf(out.quality) === -1) out.quality = DEFAULTS.quality;
         if (['all', 'followers'].indexOf(out.joinMode) === -1) out.joinMode = DEFAULTS.joinMode;
         return out;
     }
     function clampInt(v, a, b, fb) { v = parseInt(v, 10); return isNaN(v) ? fb : Math.max(a, Math.min(b, v)); }
     var settings = loadSettings();
+    // التلقائي ← مستوى حسب الجهاز (js/agp-gfx.js)، والمشهد يستقبل المستوى نفسه
+    function sceneQ(q) { return q === 'auto' ? ['min', 'low', 'balanced', 'high'][window.AGPGfx ? AGPGfx.tierOf('auto') : 2] : q; }
 
     // ------------------------------------------------------------------
     // المضمار — نقاط تحكم (متر) لحلبة مغلقة، تُنعَّم بمنحنى Catmull-Rom ثم
@@ -71,6 +74,9 @@
         [-430, -180], [-465, -100], [-425, -30], [-350, 0]   // المنعطف الأخير
     ];
     var STEP = 2;
+    // القفزة الكبيرة على المستقيم بعد خط البداية (متر من خط البداية): الطلعة تبدأ من up وترتفع h متر لين
+    // حافتها lip، والسيارة تطير بعدها وتنزل عند land. شكلي بس: المسافة والسرعة بالسباق ما تتغيّر (f1-scene.js يرسمها).
+    var JUMP = { up: 70, lip: 125, land: 180, h: 7 };
     var START_AT = [130, 0];   // موقع خط البداية/النهاية
     var ROAD_WIDTH = 14;
 
@@ -162,6 +168,12 @@
         out.sort(function (a, b) { return a.coins - b.coins; });
         return (_gifts = out);
     }
+    // قائمة هدايا السيرفر الكاملة وصلت (assets/tiktok-gifts): نحدّث نفس المصفوفة بمكانها
+    window.addEventListener('agp:tiktok-gifts-updated', function () {
+        if (!_gifts) return;
+        var keep = _gifts; _gifts = null; var fresh = giftList();
+        keep.length = 0; Array.prototype.push.apply(keep, fresh); _gifts = keep;
+    });
     function giftById(id) { var l = giftList(); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
     // أسماء تيك توك الإنجليزية (giftName) لما تختلف عن المعرّف
     var GIFT_NAMES = {
@@ -199,7 +211,7 @@
         winner: null,
         run: 0, pts: null, winOpen: false,
         reported: false,
-        cam: { mode: settings.autoCam ? 'auto' : 'tv', focus: null, locked: false, autoT: 0, autoMode: 'tv' },
+        cam: { mode: settings.autoCam ? 'auto' : 'tv', focus: null, locked: false, autoT: 0, autoMode: 'chase', shotLen: 6 },
         finishTimer: 0,
         countToken: 0
     };
@@ -323,7 +335,7 @@
     // ------------------------------------------------------------------
     // التكبيس من البث (نفس شد الحبل):
     //  - عدّاد «وصل من البث N تكبيسة» تحت لوحة الصدارة (حتى من غير اللاعبين) — يبيّن للستريمر إن التكبيس يوصل.
-    //  - مشاهد يكبّس وقت اللوبي وهو مو بالشبكة ينضم تلقائياً (إلا بوضع «المتابعين فقط»).
+    //  - التكبيس ما يدخّل أحد للشبكة: الدخول بكلمة الدخول من الشات بس.
     //  - احتياط: لو الخادم ما يرسل التكبيس (نسخة قديمة على Render)، نقرأ عدّاد تكبيسات كل
     //    مشاهد من إحصائيات البث كل ثانية، وأول ما يوصل تكبيس لحظي يوقف الاحتياط.
     // ------------------------------------------------------------------
@@ -332,10 +344,6 @@
         var n = Math.max(1, Number(p.count) || 1);
         tapsIn += n; tapsInAt = Date.now(); renderTaps();
         var c = S.byId[p.id];
-        if (!c && S.phase === 'lobby' && settings.joinMode !== 'followers') {
-            c = addCar({ id: p.id, name: p.name, avatarUrl: p.avatarUrl || null });
-            if (c) toast('👆 <b>' + esc(c.name) + '</b> دخل السباق بالتكبيس', c.color);
-        }
         fillAvatar(c, p.avatarUrl);
         onLike(p.id, n);
     }
@@ -378,7 +386,7 @@
     function onGift(payload) {
         var c = S.byId[payload.id];
         fillAvatar(c, payload.avatarUrl);
-        if (!c && S.phase === 'lobby' && (settings.joinMode !== 'followers' || payload.isFollower)) c = addCar(payload);
+        // الدخول بكلمة الدخول بس — الدعم ما يدخّل أحد للشبكة
         if (!c || c.finished) return;
         if (S.phase !== 'race') { toast('🎁 <b>' + esc(c.name) + '</b> دعم — التأثيرات تشتغل بعد الانطلاق', c.color); return; }
         var id = settings.giftsOn ? (effectForGift(payload) || 'nitro') : 'nitro';
@@ -386,7 +394,10 @@
         var extra = applyEffect(c, id);
         toast(ef.icon + ' <b>' + esc(c.name) + '</b> ← ' + ef.name + extra, ef.color);
         // المخرج التلقائي يقطع لصاحب الدعم بس لو اللقطة الحالية أخذت وقتها (ما نقفز مع كل هدية)
-        if (!S.cam.locked && S.cam.mode === 'auto' && S.cam.autoT >= GIFT_CUT_AFTER) { S.cam.focus = c.id; S.cam.autoT = 0; }
+        if (!S.cam.locked && S.cam.mode === 'auto' && S.cam.autoT >= GIFT_CUT_AFTER && !(c.fx.stop > 0) && S.cam.focus !== c.id) {
+            var st = standings(); S.cam.focus = c.id; S.cam.autoT = 0;
+            S.cam.autoMode = pickShot(c, st, S.cam.autoMode); var d = SHOTS[S.cam.autoMode]; S.cam.shotLen = d[0] + Math.random() * (d[1] - d[0]);
+        }
     }
 
     // ------------------------------------------------------------------
@@ -431,6 +442,11 @@
             }
         });
     }
+    /** السرعة اللي تنعرض بالعدّاد: نفس ترتيب السرعات الحقيقي، بس بأرقام فورمولا (السرعة العادية ~٢٤٠ والكاملة ~٣٤٠ كم/س). */
+    function shownKmh(speed) {
+        var k = speed * 3.6, base = BASE_SPEED * 3.6;
+        return Math.round(k <= base ? k / base * 240 : 240 + (k - base) * 0.48);
+    }
     function lapOf(c) { return Math.min(settings.laps, Math.max(1, Math.floor(c.dist / TRACK.length) + 1)); }
     function finishedCount() { return S.cars.filter(function (c) { return c.finished; }).length; }
 
@@ -453,8 +469,61 @@
         { id: 'trackside', name: 'جانب المضمار', key: '5' },
         { id: 'track', name: 'المضمار كامل', key: '6' }
     ];
-    var SHOT_SECS = 14;        // مدة كل لقطة بالمخرج التلقائي (ثواني)
-    var GIFT_CUT_AFTER = 8;    // أقل مدة للقطة قبل ما يقطع لصاحب دعم
+    var GIFT_CUT_AFTER = 3;    // أقل مدة للقطة قبل ما يقطع لصاحب دعم
+    // لقطات المخرج التلقائي (f1-scene.js يرسمها): كل لقطة لها مدة قصيرة وحركة كاميرا خاصة فيها
+    //  chase: مطاردة منخفضة خلف السيارة · front: قدامها تلتفت عليها · side: موازية بعدسة مقرّبة
+    //  low: كاميرا أرضية على طرف المضمار والسيارة تمر جنبها · heli: جوية تدور حولها · onboard: داخل السيارة
+    var SHOTS = { chase: [5, 7.5], front: [4, 5.5], side: [4, 5.5], low: [3.6, 4.4], heli: [4.5, 6], onboard: [4.5, 6.5] };
+    /** أعلى سرعة بين السيارات اللي تتسابق الحين. */
+    function topSpeed() { var t = 1; S.cars.forEach(function (c) { if (!c.finished && c.speed > t) t = c.speed; }); return t; }
+    /** يستاهل المخرج يصوّره؟ السرعة أولاً، وبعدها الصدارة والمعارك والتأثيرات. الواقف والمنتهي ما ينصوّرون. */
+    function carScore(c, i, st, top) {
+        if (c.fx.stop > 0 || c.finished) return -99;
+        var sc = (c.speed / top) * 4;
+        if (i < 3) sc += (3 - i) * 0.9;
+        if (c.fx.nitro > 0 || c.fx.shuttle > 0) sc += 2.5;
+        var ahead = st[i - 1], behind = st[i + 1];
+        if ((ahead && !ahead.finished && ahead.dist - c.dist < 22) || (behind && c.dist - behind.dist < 22)) sc += 1.4;
+        return sc + Math.random() * 0.6;
+    }
+    function pickFocus(st) {
+        var top = topSpeed(), best = null, bs = -Infinity;
+        st.forEach(function (c, i) { var v = carScore(c, i, st, top); if (v > bs) { bs = v; best = c; } });
+        return best || st[0];
+    }
+    /** اللقطة المناسبة: فيه أحد لاصق ورا = لقطة أمامية، فيه أحد قدامه قريب = من داخل السيارة، والباقي بالتناوب. */
+    function pickShot(c, st, prev) {
+        var i = st.indexOf(c), ahead = st[i - 1], behind = st[i + 1], opts = [];
+        if (behind && !behind.finished && c.dist - behind.dist < 25) opts.push('front', 'front');
+        if (ahead && !ahead.finished && ahead.dist - c.dist < 35) opts.push('onboard', 'chase');
+        if (c.fx.nitro > 0 || c.fx.shuttle > 0) opts.push('chase', 'low');
+        opts.push('chase', 'chase', 'side', 'low', 'heli', 'front');
+        opts = opts.filter(function (m) { return m !== prev; });
+        return opts[Math.floor(Math.random() * opts.length)];
+    }
+    /** لقطة القفزة: أول ما تقرّب سيارة سريعة من الطلعة، المخرج يقطع لكاميرا جنب منطقة الهبوط ويصوّرها وهي تطير. */
+    function jumpCut() {
+        if (S.phase !== 'race' || S.cam.autoT < 1.2 || S.raceClock < (S.cam.jumpCool || 0)) return;
+        var L = TRACK.length, best = null, bs = -Infinity, st = standings(), top = topSpeed();
+        st.forEach(function (c, i) {
+            var dd = ((c.dist % L) + L) % L, toLip = JUMP.lip - dd;
+            if (c.finished || c.fx.stop > 0 || toLip < 25 || toLip > 25 + c.speed * 1.6) return;
+            if (S.cam.locked && c.id !== S.cam.focus) return;
+            var v = carScore(c, i, st, top); if (v > bs) { bs = v; best = c; }
+        });
+        if (!best || bs < 2.2) return;
+        var dd = ((best.dist % L) + L) % L;
+        S.cam.focus = best.id; S.cam.autoMode = 'jump'; S.cam.autoT = 0;
+        S.cam.shotLen = Math.min(7, (JUMP.land + 30 - dd) / Math.max(best.speed, 20));
+        S.cam.jumpCool = S.raceClock + 14;
+    }
+    function cutTo(st) {
+        S.cam.autoT = 0;
+        if (!S.cam.locked) S.cam.focus = pickFocus(st).id;
+        var c = S.byId[S.cam.focus] || st[0];
+        S.cam.autoMode = pickShot(c, st, S.cam.autoMode);
+        var d = SHOTS[S.cam.autoMode]; S.cam.shotLen = d[0] + Math.random() * (d[1] - d[0]);
+    }
     function setCamMode(id) {
         S.cam.mode = id; S.cam.autoT = 99;
         renderCamBar();
@@ -479,26 +548,19 @@
         var effective = S.cam.mode;
         if (S.cam.mode === 'auto') {
             S.cam.autoT += dt;
-            if (S.cam.autoT > SHOT_SECS) {
-                S.cam.autoT = 0;
-                var seq = ['tv', 'tv', 'trackside', 'tv', 'heli', 'tv', 'onboard', 'trackside'];
-                S.cam.autoMode = seq[(seq.indexOf(S.cam.autoMode) + 1 + Math.floor(Math.random() * 2)) % seq.length];
-                if (!S.cam.locked) {
-                    // نختار أقرب معركة على المراكز، وإلا المتصدر
-                    var best = st[0], bestGap = Infinity;
-                    for (var i = 1; i < st.length; i++) {
-                        if (st[i].finished || st[i - 1].finished) continue;
-                        var g = st[i - 1].dist - st[i].dist;
-                        if (g < bestGap) { bestGap = g; best = st[i]; }
-                    }
-                    S.cam.focus = (bestGap < 25 && Math.random() < 0.7) ? best.id : st[Math.floor(Math.random() * Math.min(3, st.length))].id;
-                }
+            // اللقطة تنقطع بدري لو السيارة المصوّرة وقفت (صاروخ/صاعقة)، أو هدت وغيرها أسرع منها بوضوح، أو خلّصت والباقي يتسابقون
+            var fc = S.byId[S.cam.focus], dull = false;
+            if (fc && !S.cam.locked && S.phase === 'race') {
+                dull = fc.fx.stop > 0 || fc.speed < topSpeed() * 0.72 ||
+                    (fc.finished && S.raceClock - fc.finishAt > 2.5 && S.cars.some(function (c) { return !c.finished; }));
             }
+            if (S.cam.autoT > (S.cam.shotLen || 6) || (dull && S.cam.autoT > 1.6)) cutTo(st);
+            else if (S.cam.autoMode !== 'jump') jumpCut();
             effective = S.phase === 'lobby' ? 'orbit' : S.cam.autoMode;
         }
         // أول ما تنفتح شاشة السباق (العد التنازلي): لقطة من فوق على الشبكة كاملة، السيارات مصفوفة
         if (S.phase === 'lobby' || S.phase === 'countdown') effective = 'orbit';
-        if (scene) scene.setCamera(effective, S.cam.focus);
+        if (scene) scene.setCamera(effective, S.cam.focus, S.cam.mode === 'auto' ? S.cam.autoT : null);
         $('camNow').textContent = S.cam.mode === 'auto' && S.phase !== 'lobby' ? 'تلقائي' : camLabel(effective);
     }
     function camLabel(id) {
@@ -587,21 +649,9 @@
     // نظام نقاط المنصة — مرة واحدة لكل مباراة (CLAUDE.md)
     function reportPoints(winner) {
         if (S.reported) return; S.reported = true;
-        var A = window.AGPAuth;
-        S.pts = S.demo ? 'demo' : 'pending';
-        if (S.demo || !A || typeof A.reportMatchPoints !== 'function') { if (!S.demo) S.pts = null; return; }
-        var run = S.run;
-        Promise.resolve(A.reportMatchPoints({
-            players: S.cars.map(function (c) { return { id: c.id, name: c.name }; }),
-            winnerIds: [winner.id],
-            teamGame: false,
-            durationMs: Date.now() - S.startedAt
-        })).then(function (res) {
-            if (run !== S.run) return;
-            var uname = String(winner.id).indexOf('tiktok:') === 0 ? String(winner.id).slice(7) : winner.name;
-            var aw = res && res.success && Array.isArray(res.awarded) ? res.awarded.filter(function (a) { return a.tiktokUsername === uname; })[0] : null;
-            S.pts = aw ? aw.added : null; renderWin();
-        }).catch(function () { if (run === S.run) { S.pts = null; renderWin(); } });
+        if (S.demo) { S.pts = 'demo'; return; }
+        var run = S.run; S.pts = null;
+        SCR.reportPoints(S.cars.map(function (c) { return { id: c.id, name: c.name }; }), [winner.id], S.startedAt, false, function (v) { if (run !== S.run) return; S.pts = v; renderWin(); });
     }
 
     /** «إنهاء اللعبة»: يوقف السباق ويعرض الترتيب الحالي (النقاط تنرسل فقط لو فيه فائز وصل). */
@@ -622,37 +672,16 @@
     var winTimer = 0;
     function scheduleWin(ms) { clearTimeout(winTimer); var run = S.run; winTimer = setTimeout(function () { if (run === S.run && S.phase === 'finish') showWin(); }, ms); }
     function winnerCar() { return S.winner || standings()[0] || null; }
-    function ptsLine() {
-        if (!S.winner) return 'السباق انتهى قبل خط النهاية';
-        if (S.pts === 'demo') return 'نسخة تجربة — بدون نقاط';
-        if (S.pts === 'pending') return 'جارٍ احتساب النقاط';
-        return typeof S.pts === 'number' ? '+' + S.pts + ' نقطة' : 'النقاط للحسابات الموثّقة في الموقع';
-    }
     function showWin() {
         var w = winnerCar(); if (!w) return;
-        S.winOpen = true; renderWin();
-        $('winScreen').classList.add('show'); $('podium').classList.remove('show');
+        S.winOpen = true; $('podium').classList.remove('show');
+        WIN.show({ player: { id: w.id, name: w.name, avatar: w.avatar || null, winCard: w.winCard || null, winVideo: w.winVideo || null }, total: S.cars.length,
+            points: S.pts === 'demo' ? null : S.pts,
+            line2: S.pts === 'demo' ? 'نسخة تجربة — بدون نقاط' : S.winner ? 'الزمن ' + fmtTime(w.finishAt) + ' · من ' + S.cars.length + ' لاعب' : 'المتصدر لحظة الإنهاء' });
         SFX.win();
     }
-    function hideWin() { clearTimeout(winTimer); S.winOpen = false; $('winScreen').classList.remove('show'); $('wVideo').innerHTML = ''; }
-    function renderWin() {
-        if (!S.winOpen) return;
-        var w = winnerCar(); if (!w) return;
-        var player = { id: w.id, name: w.name, avatarUrl: w.avatar || null, winCard: w.winCard || null };
-        var lines = [ptsLine(), 'المركز الأول من ' + S.cars.length + ' لاعب', 'فورمولا ون'];
-        var owned = AGP.winCard && typeof AGP.winCard.canShow === 'function' && AGP.winCard.canShow(player);
-        $('wCards').innerHTML = owned ? '<div class="w-owned">' + AGP.winCard.renderHtml(player, lines, { pop: true }) + '</div>' :
-            '<div class="w-std"><div class="w-crown"><svg width="60" height="40" viewBox="0 0 60 40"><polygon points="6,36 4,15 15,25 30,5 45,25 56,15 54,36" stroke-width="1.5"></polygon><circle cx="6" cy="13" r="4" stroke-width="1.5"></circle><circle cx="30" cy="4" r="4.5" stroke-width="1.5"></circle><circle cx="54" cy="13" r="4" stroke-width="1.5"></circle><rect x="6" y="32" width="48" height="6" rx="1.5" stroke-width="1.5"></rect></svg></div>' +
-            '<div class="w-card"><div class="w-shine"></div><div class="w-in"><span class="w-label">WINNER</span>' +
-            '<span class="w-av">' + esc(String(w.name).trim().charAt(0) || '؟') + (w.avatar ? '<img src="' + esc(w.avatar) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span>' +
-            '<span class="w-name">' + esc(w.name) + '</span>' +
-            '<div class="w-pts"><span>' + esc(ptsLine()) + '<small>' + (S.winner ? 'الزمن ' + fmtTime(w.finishAt) : 'المتصدر لحظة الإنهاء') + '</small></span></div></div></div></div>';
-        var vb = $('wVideo');
-        if (w.winVideo && !vb.firstChild) {
-            var v = document.createElement('video'); v.src = w.winVideo; v.loop = true; v.playsInline = true; v.autoplay = true; v.muted = true;
-            v.onerror = function () { vb.innerHTML = ''; vb.hidden = true; }; vb.appendChild(v); vb.hidden = false; v.play && v.play().catch(function () {});
-        } else if (!w.winVideo) vb.hidden = true;
-    }
+    function hideWin() { clearTimeout(winTimer); S.winOpen = false; if (WIN) WIN.hide(); }
+    function renderWin() { if (S.winOpen && WIN && S.pts !== 'demo') WIN.setPoints(S.pts); }
 
     function ceremonyBanner(title, sub) {
         var b = $('cerBanner');
@@ -732,54 +761,47 @@
     function isLight(hex) { var n = parseInt(String(hex).slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 170; }
     function fmtTime(s) { var m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); }
 
+    // الشاشات الموحّدة (js/agp-screens.js — نفس روليت الإقصاء): الإعدادات، لوبي الدخول، شاشة الفوز
+    var SCR = window.AGPScreens, SETUI = null, LOB = null, WIN = null;
+    function setVals() { return { maxDrivers: settings.maxDrivers, laps: settings.laps, keyword: settings.keyword, autoCam: !!settings.autoCam, joinMode: settings.joinMode, quality: settings.quality, giftsOn: !!settings.giftsOn }; }
+    function mountScreens() {
+        var F = window.F1Settings;
+        SETUI = SCR.mountSettings({ title: 'فورمولا ون', S: F, values: setVals(), startLabel: 'التالي: لوبي الدخول',
+            hint: { quality: function (v) { return v === 'auto' ? 'يختار الأنسب لجهازك · جهازك: «' + qualityName(sceneQ('auto')) + '»' : F.FIELDS.filter(function (f) { return f.key === 'quality'; })[0].descs[v]; } },
+            fix: function (v, k) { if (k === 'maxDrivers') v.maxDrivers = Math.max(S.cars.length || 1, v.maxDrivers); },
+            change: function (k) {
+                var v = F.sanitize(SETUI.ui.values);
+                if (k === 'keyword') { var w = String(SETUI.ui.values.keyword || '').trim().slice(0, 20); if (!w) return; settings.keyword = w; }
+                else if (k === 'maxDrivers') settings.maxDrivers = Math.max(S.cars.length || 1, v.maxDrivers);
+                else if (k === 'laps') settings.laps = v.laps;
+                else if (k === 'quality') { setQuality(v.quality); return; }
+                else settings[k] = SETUI.ui.values[k];
+                if (k === 'autoCam') { S.cam.mode = settings.autoCam ? 'auto' : 'tv'; renderCamBar(); }
+                saveSettings(); syncSettingsUI(); renderLobby();
+            },
+            onStart: function () { openSettings(false); },
+            onExit: function () { SCR.askExit('بترجع لمكتبة الألعاب', function () { location.href = '../../games.html'; }); },
+            live: function () { var el = $('liveBadge'); return !!(el && el.classList.contains('on')); } });
+        SETUI.root.id = 'f1Set';
+        // مربعات هدية لكل تأثير: داخل كرت «هدايا السباق» تحت زر التفعيل (برا جسم الكرت عشان ما تنمسح مع تحديث الصفوف)
+        var gr = document.createElement('div'); gr.id = 'giftRows'; SETUI.root.querySelectorAll('.agps-grid > .agps-card')[2].appendChild(gr);
+        LOB = SCR.mountLobby({ title: 'فورمولا ون', keyword: settings.keyword, max: settings.maxDrivers, startLabel: 'ابدأ السباق',
+            onKick: function (id) { removeCar(id); }, onStart: startCountdown, onExit: function () { openSettings(true); } });
+        LOB.root.id = 'f1Lob';
+        var acts = LOB.root.querySelector('.agps-actions');
+        [['⚙ الإعدادات', function () { openSettings(true); }], ['▷ تجربة', function () { startTest(true); }]].forEach(function (b) {
+            var e = document.createElement('button'); e.type = 'button'; e.className = 'agps-ghost'; e.textContent = b[0]; e.onclick = b[1]; acts.appendChild(e); });
+        WIN = SCR.mountWin({ game: 'فورمولا ون', newLabel: 'سباق جديد',
+            onAgain: function () { resetRace(); stopTest(); }, onNew: newRace, onExit: function () { location.href = '../../games.html'; } });
+    }
     function renderLobby() {
-        $('startBtn').disabled = S.cars.length < 1;
-        $('startBtn2').disabled = S.cars.length < 1;
-        renderReady();
-        $('kwShow').textContent = settings.keyword;
-        $('kwShow2').textContent = settings.keyword;
+        if (LOB) {
+            LOB.render(S.cars.map(function (c) { return { id: c.id, name: c.name, avatar: c.avatar || null, frame: c.frame || null }; }));
+            LOB.setStart(S.cars.length >= 1); LOB.setMax(settings.maxDrivers); LOB.setKeyword(settings.keyword);
+        }
         renderTower(true);
     }
-
-    /** بطاقة اللوبي: بانتظار المتسابقين ← كل شيء جاهز للسباق. */
-    // ------------------------------------------------------------------
-    // لوبي الدخول — نفس تنسيق لوبي روليت الإقصاء: كرت بكلمة الدخول والعدد، وبطاقة لكل لاعب
-    // (صورة حساب تيك توك واسمه، والإطار لمن يملك إطار مفعّل — js/agp-player-card.js، نفس الروليت).
-    // ------------------------------------------------------------------
-    var elShown = {};
-    function renderReady() {
-        var n = S.cars.length, tapJoin = settings.joinMode !== 'followers';   // المتابعين فقط: التكبيس ما يبيّن مين متابع
-        $('elCount').textContent = n;
-        $('elMax').textContent = settings.maxDrivers;
-        $('elKw').textContent = settings.keyword;
-        $('elKwLabel').textContent = 'كلمة الدخول · اكتبها في الشات' + (tapJoin ? ' أو كبّس على البث' : '');
-        $('elNote').textContent = 'التكبيس يزيد سرعتك · كل ' + TAPS_PER_NITRO + ' تكبيسة تعطيك نيترو';
-        var list = $('elList'), PC = AGP.playerCard;
-        var framed = !!PC && S.cars.some(function (c) { return c.frame; });
-        list.classList.toggle('framed', framed);
-        if (!n) { list.innerHTML = '<div class="el-empty">بانتظار انضمام اللاعبين…</div>'; elShown = {}; return; }
-        var X = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg>';
-        var cols = innerWidth <= 820 ? 2 : 5, cellW = Math.max(120, (list.clientWidth - 40 - (cols - 1) * 10) / cols);
-        var seen = {};
-        list.innerHTML = S.cars.map(function (c) {
-            var isNew = !elShown[c.id]; seen[c.id] = 1;
-            var kick = '<button type="button" class="el-x' + (c.frame && PC ? ' on-frame' : '') + '" data-kick="' + esc(c.id) + '" aria-label="شيل ' + esc(c.name) + '">' + X + '</button>';
-            var body;
-            if (c.frame && PC) {
-                body = '<div class="el-frame">' + PC.renderHtml({ id: c.id, name: c.name, avatarUrl: c.avatar || null, frame: c.frame },
-                    { showFrame: true, basePath: '../../', size: Math.max(20, Math.floor(cellW / 4.96)) }) + '</div>';
-            } else {
-                var init = esc(String(c.name).trim().charAt(0) || '؟');
-                body = '<div class="el-chip"><span class="el-av" style="--car:' + c.color + '">' + init +
-                    (c.avatar ? '<img src="' + esc(c.avatar) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span>' +
-                    '<span class="el-nm">' + esc(c.name) + '</span>' + kick + '</div>';
-                kick = '';
-            }
-            return '<div class="el-p' + (isNew ? ' new' : '') + '">' + body + kick + '</div>';
-        }).join('');
-        elShown = seen;
-        if (framed && PC.fitAllNames) PC.fitAllNames(list);
-    }
+    function renderReady() { renderLobby(); }
     function openSettings(on) { document.body.classList.toggle('settings-open', on); }
 
     var towerRows = {};
@@ -851,7 +873,7 @@
             $('fName').textContent = f.name;
             $('fPos').textContent = 'P' + (st.indexOf(f) + 1);
             $('fAv').innerHTML = avatarHtml(f);
-            $('fSpeed').textContent = Math.round(f.speed * 3.6);
+            $('fSpeed').textContent = shownKmh(f.speed);
             // الشريط = نسبة التكبيس للنيترو الجاي؛ لما يكتمل يتحول لشريط النيترو ويفضى طول مدته
             var nitroOn = f.fx.nitro > 0;
             var gauge = $('fNitroBar');
@@ -1052,47 +1074,20 @@
     // ------------------------------------------------------------------
     function saveSettings() { writeJSON(SETTINGS_KEY, settings); }
     function syncSettingsUI() {
-        $('setLaps').value = settings.laps;
-        $('setMax').value = settings.maxDrivers;
-        $('setKw').value = settings.keyword;
-        $('setAutoCam').checked = !!settings.autoCam;
-        $('setGiftsOn').checked = !!settings.giftsOn;
-        $('giftsOnTxt').textContent = settings.giftsOn ? 'مفعّل' : 'متوقف';
+        if (SETUI) SETUI.ui.reset(setVals());
         $('giftRows').classList.toggle('off', !settings.giftsOn);
-        pills('setJoin', settings.joinMode); pills('setQuality', settings.quality);
-        $('kwShow').textContent = settings.keyword; $('kwShow2').textContent = settings.keyword;
         pills('ctrlQuality', settings.quality);
         renderGiftRows(); renderPerks();
     }
     function pills(id, v) { Array.prototype.forEach.call($(id).children, function (b) { b.classList.toggle('on', b.dataset.v === v); }); }
-    function qualityName(q) { return { light: 'خفيف', balanced: 'متوازن', cinematic: 'سينمائي' }[q] || ''; }
+    function qualityName(q) { return { auto: 'تلقائي', min: 'ضعيفة جداً', low: 'ضعيفة', balanced: 'متوازنة', high: 'قوية' }[q] || ''; }
     function setQuality(q) {
         settings.quality = q; saveSettings();
-        if (scene) scene.setQuality(q);
+        if (scene) scene.setQuality(sceneQ(q));
         syncSettingsUI();
     }
 
     function bindSettings() {
-        // أزرار − / + بجنب الأرقام (نفس عدّادات روليت الإقصاء)
-        Array.prototype.forEach.call(document.querySelectorAll('.er-step button'), function (b) {
-            b.onclick = function () { var inp = $(b.dataset.for); inp.value = (parseInt(inp.value, 10) || 0) + Number(b.dataset.d); inp.onchange(); };
-        });
-        $('setLaps').onchange = function () { settings.laps = clampInt(this.value, 1, MAX_LAPS, settings.laps); saveSettings(); syncSettingsUI(); };
-        $('setMax').onchange = function () {
-            settings.maxDrivers = clampInt(this.value, Math.max(1, S.cars.length), MAX_DRIVERS_LIMIT, settings.maxDrivers);
-            saveSettings(); syncSettingsUI(); renderLobby();
-        };
-        $('setKw').oninput = function () { var v = this.value.trim(); if (v) { settings.keyword = v.slice(0, 20); saveSettings(); $('kwShow').textContent = settings.keyword; $('kwShow2').textContent = settings.keyword; renderReady(); } };
-        $('setAutoCam').onchange = function () { settings.autoCam = this.checked; S.cam.mode = settings.autoCam ? 'auto' : 'tv'; saveSettings(); renderCamBar(); };
-        Array.prototype.forEach.call($('setJoin').children, function (b) { b.onclick = function () { settings.joinMode = b.dataset.v; saveSettings(); syncSettingsUI(); }; });
-        Array.prototype.forEach.call($('setQuality').children, function (b) { b.onclick = function () { setQuality(b.dataset.v); }; });
-        $('setGiftsOn').onchange = function () { settings.giftsOn = this.checked; saveSettings(); syncSettingsUI(); };
-        $('resetSettings').onclick = function () {
-            settings = Object.assign({}, DEFAULTS, { gifts: Object.assign({}, DEFAULT_GIFTS), maxDrivers: Math.max(DEFAULTS.maxDrivers, S.cars.length) });
-            saveSettings(); S.cam.mode = settings.autoCam ? 'auto' : 'tv'; renderCamBar();
-            if (scene) scene.setQuality(settings.quality);
-            syncSettingsUI(); renderLobby();
-        };
         Array.prototype.forEach.call($('ctrlQuality').children, function (b) { b.onclick = function () { setQuality(b.dataset.v); }; });
         $('giftRows').addEventListener('click', function (e) { var b = e.target.closest('[data-pick]'); if (b) openPicker(b.dataset.pick); });
         $('pickerClose').onclick = closePicker;
@@ -1184,6 +1179,7 @@
         var on = status === 'connected';
         var el = $('liveBadge');
         el.classList.toggle('on', on);
+        if (SETUI) SETUI.setLive(on);
         el.querySelector('span').textContent = on ? 'متصل بالبث' : (_connected ? 'جاري الاتصال…' : 'غير متصل بالبث');
     }
 
@@ -1221,21 +1217,10 @@
     // تشغيل
     // ------------------------------------------------------------------
     function bindUI() {
-        $('startBtn').onclick = function () { openSettings(false); startCountdown(); };
-        $('startBtn2').onclick = startCountdown;
-        $('settingsBtn').onclick = function () { openSettings(true); };
-        $('settingsClose').onclick = function () { openSettings(false); };
-        $('testBtn2').onclick = function () { startTest(true); };
         $('againBtn').onclick = function () { resetRace(); stopTest(); };
-        $('wExit').onclick = function () { $('exitBtn').click(); };
-        $('wNew').onclick = newRace;
-        $('wSame').onclick = function () { resetRace(); stopTest(); };
         $('soundBtn').onclick = function () { setSound(!settings.soundOn); };
         // لوبي الدخول: زر × يشيل اللاعب من الشبكة، والشبكة تتعدّل مع تغيير حجم الشاشة
-        $('elList').onclick = function (e) { var b = e.target.closest && e.target.closest('[data-kick]'); if (b) removeCar(b.getAttribute('data-kick')); };
-        var elRz = 0; window.addEventListener('resize', function () { clearTimeout(elRz); elRz = setTimeout(function () { if (S.phase === 'lobby') renderReady(); }, 150); });
-        // ملء الشاشة (زر بالهيدر) — يتبدّل نصه حسب الحالة، ومع بادئة webkit لسفاري
-        var docEl = document.documentElement;
+        var elRz = 0; window.addEventListener('resize', function () { clearTimeout(elRz); elRz = setTimeout(function () { if (S.phase === 'lobby') renderLobby(); }, 150); });
         function isFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
         function renderFs() { $('fsBtn').innerHTML = isFs() ? '🗗 <span>تصغير الشاشة</span>' : '⛶ <span>ملء الشاشة</span>'; }
         $('fsBtn').onclick = function () {
@@ -1276,7 +1261,7 @@
     function mount3D() {
         var host = $('stage');
         import('./f1-scene.js').then(function (mod) {
-            scene = mod.mountRace(host, { track: TRACK, trackPoint: trackPoint, quality: settings.quality });
+            scene = mod.mountRace(host, { track: TRACK, trackPoint: trackPoint, quality: sceneQ(settings.quality), jump: JUMP });
             scene.setCars(S.cars);
             scene.setPhase(S.phase === 'finish' ? 'finish' : 'lobby');
         }).catch(function (e) {
@@ -1309,7 +1294,7 @@
             return m ? findCar(m[1]) : findCar(a);
         };
         var CAM_NAMES = CAM_MODES.map(function (m) { return m.name; });
-        var Q_NAMES = ['خفيف', 'متوازن', 'سينمائي'], Q_IDS = ['light', 'balanced', 'cinematic'];
+        var Q_NAMES = ['تلقائي', 'ضعيفة جداً', 'ضعيفة', 'متوازنة', 'قوية'], Q_IDS = ['auto', 'min', 'low', 'balanced', 'high'];
         var setNum = function (key, lo, hi, arg) {
             var v = RC.toInt(arg); if (v == null || v < lo || v > hi) return { ok: false, msg: 'رقم من ' + lo + ' إلى ' + hi };
             if (key === 'maxDrivers' && v < S.cars.length) return { ok: false, msg: 'فيه ' + S.cars.length + ' لاعب داخلين — ما يصير الحد أقل' };
@@ -1378,13 +1363,13 @@
                 { names: ['الرسوم', 'جودة'], args: '<' + Q_NAMES.join(' / ') + '>', desc: 'وضع الرسوم', section: SEC,
                     ui: { type: 'choice', options: Q_NAMES, get: function () { return Math.max(0, Q_IDS.indexOf(settings.quality)); } }, run: function (arg) {
                     var k = RC.toInt(arg), i = k != null && /^\d+$/.test(String(arg).trim()) ? k : Q_NAMES.map(RC.norm).indexOf(RC.norm(arg));
-                    if (i < 0 || i > 2) return { ok: false, msg: 'خفيف / متوازن / سينمائي' };
+                    if (i < 0 || i > 4) return { ok: false, msg: Q_NAMES.join(' / ') };
                     setQuality(Q_IDS[i]); return 'الرسوم: ' + Q_NAMES[i]; } },
                 { names: ['لفات', 'اللفات'], args: '<1–20>', desc: 'عدد اللفات', section: SEC, when: function () { return S.phase === 'lobby'; }, ui: { type: 'number', min: 1, max: 20, step: 1, get: function () { return settings.laps; } }, run: function (arg) {
                     if (S.phase !== 'lobby') return { ok: false, msg: 'تتغير قبل الانطلاق' };
                     return setNum('laps', 1, 20, arg) || 'اللفات: ' + settings.laps; } },
-                { names: ['الحد', 'عدد السيارات'], args: '<1–30>', desc: 'الحد الأقصى للمتسابقين', section: SEC, when: function () { return S.phase === 'lobby'; }, ui: { type: 'number', min: 1, max: 30, step: 1, get: function () { return settings.maxDrivers; } }, run: function (arg) {
-                    return setNum('maxDrivers', 1, 30, arg) || 'الحد: ' + settings.maxDrivers; } },
+                { names: ['الحد', 'عدد السيارات'], args: '<1–50>', desc: 'الحد الأقصى للمتسابقين', section: SEC, when: function () { return S.phase === 'lobby'; }, ui: { type: 'number', min: 1, max: 50, step: 1, get: function () { return settings.maxDrivers; } }, run: function (arg) {
+                    return setNum('maxDrivers', 1, MAX_DRIVERS_LIMIT, arg) || 'الحد: ' + settings.maxDrivers; } },
                 { names: ['كلمة', 'كلمة الدخول'], args: '<الكلمة>', desc: 'كلمة الدخول بالشات', section: SEC, ui: { type: 'text', get: function () { return settings.keyword; } }, run: function (arg) {
                     var v = String(arg || '').trim().slice(0, 20); if (!v) return { ok: false, msg: 'اكتب الكلمة' };
                     settings.keyword = v; saveSettings(); syncSettingsUI(); renderLobby(); return 'كلمة الدخول: ' + v; } },
@@ -1405,8 +1390,10 @@
         // واجهة فحص لوضع التجربة فقط (?demo=1) — للاختبارات الآلية
         if (DEMO) window.__f1Demo = { S: S, TRACK: TRACK, get settings() { return settings; }, get scene() { return scene; }, clear: clearDrivers, stopTest: stopTest, perkFor: effectForGift, get volume() { return master ? master.gain.value : null; } };
         document.body.dataset.phase = 'lobby';
+        mountScreens();
         bindUI(); bindSettings(); renderPerks(); renderCamBar(); renderLobby();
         bindStream();
+        if (!DEMO) openSettings(true);   // أول ما تنفتح اللعبة: الإعدادات، وبعدها «رجوع» للوبي الدخول
         mount3D();
         requestAnimationFrame(frame);
         attachRemote();

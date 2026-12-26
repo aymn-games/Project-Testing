@@ -20,12 +20,15 @@ var teamService = require('../teams/team-service');
 var teamChatService = require('../community/team-chat-service');
 var friendsService = require('../community/friends-service');
 var subscriptionService = require('../subscriptions/subscription-service');
+// الآيدي المميز بأكواد حسب الفئة (فردي/ثنائي/.../خماسي) — backend/premium-id/premium-id-service.js
+var premiumIdService = require('../premium-id/premium-id-service');
 var freeMinutes = require('../subscriptions/free-minutes-service');
 var pointsService = require('../points/points-service');
 // عملات أيمن (رصيد/كسب/متجر العملات) — backend/coins/coins-service.js
 var coinsService = require('../coins/coins-service');
 var streamerLevelService = require('../points/streamer-level-service');
 var streamerHours = require('../points/streamer-hours');
+var hourlyFrameReward = require('../collectibles/hourly-frame-reward');
 var supportersService = require('../supporters/supporters-service');
 var siteThemeService = require('../theme/site-theme-service');
 var partnersService = require('../partners/partners-service');
@@ -40,6 +43,7 @@ var codenamesSpySlots = require('../codenames/spy-slots-service');
 var codenamesSpyCodes = require('../codenames/spy-codes-service');
 var storeRouter = require('./store-router');
 var designsRouter = require('./designs-router');
+var customDesignsRouter = require('./custom-designs-router');
 var storeService = require('../store/store-service');
 var tiktokLiveCheck = require('../platforms/tiktok/tiktok-live-check');
 var screenTests = require('../stats/screen-tests');
@@ -245,6 +249,11 @@ var ROUTES = [
   { method: 'GET', path: '/api/admin/win-reward', requireAuth: true, requireAdmin: true, handler: handleAdminGetWinReward },
   { method: 'POST', path: '/api/admin/win-reward', requireAuth: true, requireAdmin: true, handler: handleAdminSetWinReward },
   { method: 'GET', path: '/api/collectibles/win-codes', requireAuth: true, handler: handleWinRewardCodes },
+  // كود إطار كل ساعة بث للستريمر المشترك (backend/collectibles/hourly-frame-reward.js)
+  { method: 'GET', path: '/api/admin/hourly-frame-reward', requireAuth: true, requireAdmin: true, handler: handleAdminGetHourlyReward },
+  { method: 'POST', path: '/api/admin/hourly-frame-reward', requireAuth: true, requireAdmin: true, handler: handleAdminSetHourlyReward },
+  { method: 'GET', path: '/api/collectibles/hourly-codes', requireAuth: true, handler: handleHourlyCodes },
+  { method: 'POST', path: '/api/collectibles/hourly-codes/grant', requireAuth: true, handler: handleHourlyCodeGrant },
   { method: 'POST', path: '/api/collectibles/redeem-choice', requireAuth: true, handler: handleRedeemChoiceCode },
   // ---- «فريقك» + منح أكواد جوائز الفوز لأعضاء الفريق (backend/teams/team-service.js)
   { method: 'GET', path: '/api/teams/search', requireAuth: true, handler: handleTeamSearch },
@@ -295,6 +304,17 @@ var ROUTES = [
   { method: 'POST', path: '/api/admin/subscriptions/open', requireAuth: true, requireAdmin: true, handler: handleAdminOpenSubscription },
   { method: 'POST', path: '/api/admin/subscriptions/compensate', requireAuth: true, requireAdmin: true, handler: handleAdminCompensateSubscriptions },
   { method: 'POST', path: '/api/admin/subscription-plans', requireAuth: true, requireAdmin: true, handler: handleAdminSaveSubscriptionPlan },
+  // ---- الآيدي المميز (backend/premium-id/premium-id-service.js): الكود يحدد الفئة، والبحث داخلها بس
+  { method: 'GET', path: '/api/premium-id/tiers', requireAuth: false, handler: handlePremiumIdTiers },
+  { method: 'POST', path: '/api/premium-id/check-code', requireAuth: true, handler: handlePremiumIdCheckCode },
+  { method: 'POST', path: '/api/premium-id/availability', requireAuth: true, handler: handlePremiumIdAvailability },
+  { method: 'POST', path: '/api/premium-id/claim', requireAuth: true, handler: handlePremiumIdClaim },
+  { method: 'GET', path: '/api/premium-id/my-codes', requireAuth: true, handler: handlePremiumIdMyCodes },
+  { method: 'GET', path: '/api/admin/premium-id/codes', requireAuth: true, requireAdmin: true, handler: handleAdminPremiumIdCodes },
+  { method: 'POST', path: '/api/admin/premium-id/generate', requireAuth: true, requireAdmin: true, handler: handleAdminPremiumIdGenerate },
+  { method: 'POST', path: '/api/admin/premium-id/burn', requireAuth: true, requireAdmin: true, handler: handleAdminPremiumIdBurn },
+  { method: 'POST', path: '/api/admin/premium-id/reserve', requireAuth: true, requireAdmin: true, handler: handleAdminPremiumIdReserve },
+  { method: 'POST', path: '/api/admin/premium-id/unreserve', requireAuth: true, requireAdmin: true, handler: handleAdminPremiumIdUnreserve },
   { method: 'POST', path: '/api/points/round-complete', requireAuth: true, handler: handleRoundComplete },
   // ---- هل البث شغّال الحين؟ — مكتبة الألعاب والألعاب تقطع الاتصال المحفوظ
   // لما يرجع live:false (راجع backend/platforms/tiktok/tiktok-live-check.js).
@@ -447,7 +467,7 @@ var ROUTES = [
   { method: 'GET', path: '/api/admin/support/ticket', requireAuth: true, requireAdmin: true, handler: handleAdminSupportGetTicket },
   { method: 'POST', path: '/api/admin/support/ticket/reply', requireAuth: true, requireAdmin: true, handler: handleAdminSupportReply },
   { method: 'POST', path: '/api/admin/support/ticket/status', requireAuth: true, requireAdmin: true, handler: handleAdminSupportSetStatus }
-].concat(storeRouter.routes, designsRouter.routes); // المتجر (http/store-router.js) والتصاميم المرفوعة (http/designs-router.js)
+].concat(storeRouter.routes, designsRouter.routes, customDesignsRouter.routes); // المتجر (http/store-router.js) والتصاميم المرفوعة (http/designs-router.js) والتصاميم الخاصة
 
 /* -----------------------------------------------------------------------
  * Handlers — كل واحد يستدعي دالة واحدة موجودة أصلاً في auth-service.js
@@ -792,6 +812,12 @@ function handleTikTokUnlink(req, res, body, user) {
 }
 
 function handleCustomId(req, res, body, user) {
+  // الأرقام من 1 لين 5 خانات «آيدي مميز» ينباع بكود (premium-id-service.js) —
+  // صاحب الحساب ما يقدر ياخذها مجاناً من هنا، بس الأدمن (من /api/admin/custom-id).
+  var wanted = String((body && body.customId) || '').trim();
+  if (user.role !== 'admin' && /^[0-9]{1,5}$/.test(wanted)) {
+    return sendJson(res, 403, { success: false, error: 'premium_id_requires_code' });
+  }
   var result = authService.setCustomId(user.id, body.customId);
   sendJson(res, result.success ? 200 : 400, result);
 }
@@ -1168,6 +1194,24 @@ function handleAdminSetWinReward(req, res, body) {
   sendJson(res, result.success ? 200 : 400, result);
 }
 
+function handleAdminGetHourlyReward(req, res) {
+  sendJson(res, 200, { success: true, config: hourlyFrameReward.getConfig() });
+}
+
+function handleAdminSetHourlyReward(req, res, body) {
+  var result = hourlyFrameReward.setConfig(body);
+  sendJson(res, result.success ? 200 : 400, result);
+}
+
+function handleHourlyCodes(req, res, body, user) {
+  sendJson(res, 200, Object.assign({ success: true }, hourlyFrameReward.listForUser(user.id)));
+}
+
+function handleHourlyCodeGrant(req, res, body, user) {
+  var result = hourlyFrameReward.grantToMember(user.id, body.code, body.memberCustomId);
+  sendJson(res, result.success ? 200 : 400, result);
+}
+
 function handleWinRewardCodes(req, res, body, user) {
   sendJson(res, 200, { success: true, codes: collectiblesService.listWinRewardCodes(user.id) });
 }
@@ -1265,6 +1309,25 @@ function handleAdminBurnSubscriptionCode(req, res, body) {
   var r = subscriptionService.burnCode(body.code);
   sendJson(res, r.success ? 200 : 409, r);
 }
+/* ---- الآيدي المميز ---- */
+var PREMIUM_ID_STATUS = { invalid_code: 404, code_used: 409, code_burned: 410, rate_limited: 429, not_available: 409, invalid_id: 400, leading_zero: 400, wrong_tier: 400 };
+function premiumIdReply(res, r) { sendJson(res, r.success ? 200 : (PREMIUM_ID_STATUS[r.error] || 400), r); }
+function handlePremiumIdTiers(req, res) { sendJson(res, 200, { success: true, tiers: premiumIdService.tiersList() }); }
+function handlePremiumIdCheckCode(req, res, body, user) { premiumIdReply(res, premiumIdService.checkCode(user.id, body && body.code)); }
+function handlePremiumIdAvailability(req, res, body, user) { premiumIdReply(res, premiumIdService.checkAvailability(user.id, body && body.code, body && body.id)); }
+function handlePremiumIdClaim(req, res, body, user) {
+  // تأكيد صريح من الواجهة إن الأخذ نهائي ولا يمكن التراجع
+  if (!body || body.confirm !== true) return sendJson(res, 400, { success: false, error: 'confirm_required' });
+  premiumIdReply(res, premiumIdService.claim(user.id, body.code, body.id));
+}
+function handlePremiumIdMyCodes(req, res, body, user) { sendJson(res, 200, { success: true, codes: premiumIdService.myCodes(user.id) }); }
+function handleAdminPremiumIdCodes(req, res) {
+  sendJson(res, 200, { success: true, tiers: premiumIdService.tiersList(), codes: premiumIdService.listCodes(), reserved: premiumIdService.listReserved(), free: premiumIdService.freeCounts(), sellable: premiumIdService.sellableCounts() });
+}
+function handleAdminPremiumIdGenerate(req, res, body) { var r = premiumIdService.generateCodes(body.tier, body.count, body.note); sendJson(res, r.success ? 200 : 400, r); }
+function handleAdminPremiumIdBurn(req, res, body) { var r = premiumIdService.burnCode(body.code); sendJson(res, r.success ? 200 : 409, r); }
+function handleAdminPremiumIdReserve(req, res, body) { var r = premiumIdService.reserve(body.id, body.note); sendJson(res, r.success ? 200 : 400, r); }
+function handleAdminPremiumIdUnreserve(req, res, body) { var r = premiumIdService.unreserve(body.id); sendJson(res, r.success ? 200 : 404, r); }
 /** الستريمر يفعّل يوم التجربة المجاني (مرة وحدة لكل حساب ولكل حساب تيك توك). */
 function handleSubscriptionTrial(req, res, body, user) {
   var r = subscriptionService.startTrial(user);
@@ -1360,7 +1423,7 @@ function handleEquipFrame(req, res, body, user) {
 
 /**
  * صاحب الإطار يحفظ تخصيص اسمه عليه (للإطارات اللي تسمح بس).
- * body: {frameType, frameRef, text, font, color, size} — text فاضي = اسم تيك توك.
+ * body: {frameType, frameRef, text, font, color, size, shape} — text فاضي = اسم تيك توك.
  */
 function handleSetFrameName(req, res, body, user) {
   var result = collectiblesService.setFrameName(user.id, body || {});
@@ -2160,6 +2223,9 @@ function handleRoundComplete(req, res, body, user) {
   // ساعات البث للاستريمر = وقت المباريات المكتملة فقط (لا وقت فتح الصفحة).
   var recordedMs = 0;
   try { recordedMs = streamerHours.recordMatchTime(user && user.id, durationMs); } catch (err) { logger.error('Round complete: match time record failed:', err); }
+  // كود إطار كل ساعة بث (للمشترك) — والأكواد اللي ما انعرض لها إشعار ترجع بالرد فيطلع إشعار بصفحة اللعبة.
+  var hourlyFrameCodes = [];
+  try { hourlyFrameReward.onMatchTime(user && user.id, recordedMs); hourlyFrameCodes = hourlyFrameReward.takeUnnotified(user && user.id); } catch (err) { logger.error('Round complete: hourly frame reward failed:', err); }
   // عدد المشاركين بالمباراة (بدون تكرار) — لتصنيف "الأكثر مشاركات" للاستريمر.
   var seen = {};
   participants.forEach(function (p) {
@@ -2173,7 +2239,7 @@ function handleRoundComplete(req, res, body, user) {
   // ما فيه نقاط خبرة ولا عملات ولا فوز لأحد (ساعات البث فوق تنحسب عادي).
   var qualify = pointsService.matchQualifies(Object.keys(seen).length, durationMs);
   if (!qualify.ok) {
-    sendJson(res, 200, { success: true, qualified: false, reason: qualify.reason, minPlayers: qualify.minPlayers, minMinutes: qualify.minMinutes, awarded: [], streamerCoins: 0 });
+    sendJson(res, 200, { success: true, qualified: false, reason: qualify.reason, minPlayers: qualify.minPlayers, minMinutes: qualify.minMinutes, awarded: [], streamerCoins: 0, hourlyFrameCodes: hourlyFrameCodes });
     return;
   }
   var teamGame = Boolean(body.teamGame);
@@ -2196,7 +2262,7 @@ function handleRoundComplete(req, res, body, user) {
     })
   });
   results.forEach(function (r) { r.coins = coinResult.players[r.userId] || 0; });
-  sendJson(res, 200, { success: true, qualified: true, awarded: results, streamerCoins: coinResult.streamer });
+  sendJson(res, 200, { success: true, qualified: true, awarded: results, streamerCoins: coinResult.streamer, hourlyFrameCodes: hourlyFrameCodes });
 }
 
 /* -----------------------------------------------------------------------
@@ -2511,7 +2577,37 @@ function handlePublicLiveStreams(req, res) {
   });
   var streams = Object.keys(byUser).map(function (k) { return byUser[k]; })
     .sort(function (x, y) { return (y.viewers || 0) - (x.viewers || 0); });
-  sendJson(res, 200, { success: true, streams: streams });
+  sendJson(res, 200, { success: true, streams: streams, challenges: listPublicChallenges() });
+}
+
+/** تحديات البثين الشغّالة الآن (بطاقة وحدة للستريمرين) — حقول عامة فقط، وبس لو
+ * واحد من البثين على الأقل متصل فعلاً. */
+function listPublicChallenges() {
+  var matches = [];
+  try { matches = require('../challenge/challenge-match').listActiveMatches(); } catch (err) { logger.error('Public live streams: challenges failed:', err); }
+  return matches.filter(function (m) {
+    return m.sides.some(function (s) { return s.stream === 'connected'; });
+  }).map(function (m) {
+    return {
+      id: m.id,
+      game: m.game,
+      gameName: m.gameName,
+      status: m.over ? 'over' : (m.phase === 'lobby' || m.phase === 'ready' ? 'lobby' : 'playing'),
+      round: m.roundsWon && !m.over ? m.round : null,
+      sides: m.sides.map(function (s, i) {
+        var u = null;
+        try { u = authService.adminLookupUser(s.customId, 'profile'); } catch (err) { logger.error('Public live streams: user lookup failed:', err); }
+        return {
+          name: (u && u.tiktok_display_name) || s.tiktok,
+          tiktok: s.tiktok,
+          customId: s.customId,
+          score: m.over && m.roundsWon ? m.roundsWon[i] : s.score, // النهاية بالجولات، وأثناء اللعب نتيجة الجولة الحالية
+          viewers: typeof s.viewers === 'number' ? s.viewers : null,
+          live: s.stream === 'connected'
+        };
+      })
+    };
+  });
 }
 
 /** نبضة حضور شاشة المذيع — body: { game: '<slug>', leave?: true }. اليوزر من الجلسة حصراً. */

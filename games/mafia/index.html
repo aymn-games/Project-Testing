@@ -114,8 +114,17 @@
     function readLS(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
     function writeLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
     var last = NET.setup() || {};
+    // تحديث نسخة ألعاب أيمن: وقت واحد لليل (nightSec بدل أوقات الأدوار)، و«كشف الأدوار» يتشغّل مرة وحدة للكل
+    function migrateClassic(c) {
+        c = c || {};
+        if (c._v === 2) return c;
+        if (c.nightSec == null && (c.mafiaSec || c.doctorSec || c.detectiveSec)) c.nightSec = Math.max(c.mafiaSec || 0, c.doctorSec || 0, c.detectiveSec || 0);
+        delete c.mafiaSec; delete c.doctorSec; delete c.detectiveSec;
+        c.fullReveal = true; c._v = 2;
+        return c;
+    }
     var store = {
-        classic: readLS('mafia-setup-classic') || (last.system ? {} : last),
+        classic: migrateClassic(readLS('mafia-setup-classic') || (last.system ? {} : last)),
         village: readLS('mafia-setup-village') || (last.system === 'village' ? last : { system: 'village' })
     };
     var schemas = null, mode = null, schema = null, cur = {}, firstRender = true;
@@ -146,16 +155,10 @@
     };
 
     function field(k) { var r = null; schema.forEach(function (g) { g.f.forEach(function (f) { if (f.k === k) r = f; }); }); return r; }
-    // صفوف ما لها فايدة بهالإعدادات تختفي (نفس منطق الخادم mafia-settings.cardUseful)
-    var HIDE = {
-        doctorSec: function (s) { return !s.doctors; }, detectiveSec: function (s) { return !s.detectives; },
-        disguised: function (s) { return !s.detectives; },
-        card_shield: function (s) { return !s.detectives; }, card_mislead: function (s) { return !s.detectives; },
-        card_reveal: function (s) { return !s.doctors && !s.detectives; }
-    };
+    // صفوف تختفي حسب الإعدادات (أعداد الأدوار صارت تنختار باللوبي، فما فيه صفوف تعتمد عليها هنا)
+    var HIDE = {};
     function hidden(k) { return HIDE[k] ? HIDE[k](cur) : false; }
     function enabledCards(s) { return ['recruit', 'shield', 'reveal', 'mislead', 'silence'].filter(function (c) { return s['card_' + c] !== false && !hidden('card_' + c); }); }
-    function minPlayers(s) { return Math.max(5, s.mafia * 2 + 1, s.mafia + s.doctors + s.detectives + 1, s.detectives > 0 ? 6 : 0); }
 
     function render() {
         // حركة الدخول أول مرة بس — بعدها كل ضغطة تعيد الرسم بدون ما تختفي الكروت
@@ -190,13 +193,13 @@
             $('sections').innerHTML = html;
             return;
         }
-        html += '<section class="sec full' + anim + '" style="animation-delay:.2s"><div class="sec-h"><span class="sec-n">' + (schema.length + 1) + '</span><span class="sec-t">ملخص الأدوار</span></div>' +
-            '<div class="chips" style="padding:10px 0 4px"><span class="chip">🔪 ' + s.mafia + ' مافيا' + (s.disguised ? ' (منهم ' + s.disguised + ' متخفي)' : '') + '</span>' +
-            (s.doctors ? '<span class="chip">🩺 ' + s.doctors + ' طبيب</span>' : '') +
-            (s.detectives ? '<span class="chip">🕵️ ' + s.detectives + ' محقق</span>' : '') +
-            '<span class="chip">🏠 والباقي مواطنين</span>' +
-            '<span class="chip">🃏 ' + (s.cardsCount ? s.cardsCount + ' كروت للمافيا من ' + enabledCards(s).length : 'بدون كروت') + '</span></div>' +
-            '<div class="note" style="padding-top:6px">تحتاج <b style="color:#fff">' + minPlayers(s) + '</b> لاعبين على الأقل لهالإعدادات، والروم يقبل لين ' + s.maxPlayers + ' لاعب. فوق 25 لاعب تتوزع الأسماء على أحياء.</div></section>';
+        html += '<section class="sec full' + anim + '" style="animation-delay:.2s"><div class="sec-h"><span class="sec-n">' + (schema.length + 1) + '</span><span class="sec-t">الأدوار</span></div>' +
+            '<div class="note" style="padding-top:8px">بعد ما يدخلون اللاعبين، اضغط <b style="color:#fff">«اختر الأدوار ووزّعها»</b> باللوبي: تختار عدد المافيا والمتخفين والأطباء والمحققين من البطاقات، واللي ما ياخذ دور يصير مواطن.</div>' +
+            '<div class="chips" style="padding:10px 0 4px"><span class="chip">🌙 الليل كله بنفس الوقت (' + s.nightSec + ' ث)</span>' +
+            '<span class="chip">🃏 ' + (s.cardsCount ? s.cardsCount + ' كروت للمافيا من ' + enabledCards(s).length : 'بدون كروت') + '</span>' +
+            '<span class="chip">' + (s.fullReveal ? '👁️ كشف الأدوار مشغّل' : '🙈 الأدوار مخفية') + '</span>' +
+            (s.hideAttack ? '<span class="chip">⏭️ بدون مشهد المافيا</span>' : '') + '</div>' +
+            '<div class="note" style="padding-top:6px">تبدأ من 5 لاعبين. فوق 25 لاعب تتوزع الأسماء على أحياء.</div></section>';
         $('sections').innerHTML = html;
     }
 
@@ -221,8 +224,6 @@
     });
     function afterChange() {
         if (mode === 'village') { writeLS('mafia-setup-village', cur); return render(); }
-        if (cur.disguised > cur.mafia) cur.disguised = cur.mafia;   // المتخفين من ضمن المافيا
-        if (!cur.detectives) cur.disguised = 0;                     // بدون محقق ما له معنى
         cur.cardsCount = Math.min(cur.cardsCount, enabledCards(cur).length);   // ما يتعدى الكروت المفعّلة
         NET.setup(cur); writeLS('mafia-setup-classic', cur); render();
     }

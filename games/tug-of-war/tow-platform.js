@@ -61,6 +61,8 @@
         for (var j = 0; j < teams.length; j++) if (teams[j].members.indexOf(user) >= 0) { cur = j; break; }
         if (opts && opts.followersOnly && !opts.isFollower) return { k: k, cur: cur, ok: false, toast: null };
         if (cur === k) return { k: k, cur: cur, ok: false, toast: null };
+        // «منع التنقل بين الفرق» من الإعدادات: اللاعب يثبت بأول فريق دخله، وكلمة الفريق الثاني تتجاهل بصمت
+        if (opts && opts.lockTeams && cur >= 0) return { k: k, cur: cur, ok: false, toast: null };
         if (teams[k].members.length >= teams[k].max) return { k: k, cur: cur, ok: false, toast: teams[k].name + ' ممتلئ' };
         return { k: k, cur: cur, ok: true, toast: cur >= 0 ? user + ' انتقل إلى ' + teams[k].name : null };
     }
@@ -118,6 +120,12 @@
         out.sort(function (a, b) { return a.coins - b.coins; });
         return (_gifts = out);
     }
+    // قائمة هدايا السيرفر الكاملة وصلت (assets/tiktok-gifts): نحدّث نفس المصفوفة بمكانها، فأي شاشة ماسكتها تشوف الجديد
+    window.addEventListener('agp:tiktok-gifts-updated', function () {
+        if (!_gifts) return;
+        var keep = _gifts; _gifts = null; var fresh = gifts();
+        keep.length = 0; Array.prototype.push.apply(keep, fresh); _gifts = keep;
+    });
     function giftById(id) {
         var all = gifts();
         for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];

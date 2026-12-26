@@ -23,6 +23,10 @@
 <script src="../../js/agp-player-card.js"></script>
 <script src="../../js/agp-elim-card.js"></script>
 <script src="../../js/agp-win-card.js"></script>
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="../../js/agp-screens.js"></script>
 <script src="xo-platform.js"></script>
 <script src="./support.js"></script>
 <template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#7c3aed"/><text x="50" y="66" font-size="44" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="700">?</text></svg></template>
@@ -248,7 +252,7 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
         </div>
       </div>
     </sc-if>
-    <sc-if value="{{ winner }}" hint-placeholder-val="{{ false }}">
+    <sc-if value="{{ false }}" hint-placeholder-val="{{ false }}">
       <div style="position:absolute;inset:-108px -40px -36px;z-index:30;background:#07060b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:44px;padding:140px 80px 80px;box-sizing:border-box;overflow:hidden;animation:fade .5s ease">
         <div style="position:absolute;top:-30%;left:50%;width:1600px;height:1100px;margin-left:-800px;border-radius:50%;background:radial-gradient(ellipse, {{ winner.ring }}, transparent 62%);filter:blur(30px);pointer-events:none"></div>
         <div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:18px;animation:pop .8s cubic-bezier(.2,1.3,.35,1)">
@@ -499,7 +503,20 @@ class Component extends DCLogic {
     teams:[0,1].map(i=>({name:'الفريق '+(i+1),players:[],score:0})), phase:'ready', round:0,
     reels:[0,1].map(()=>this.blankReel()), mode:'teams', board:Array(9).fill(null), syms:[null,null], turn:0, winLine:null, result:null, solo:{}, drawHi:null, drawDone:false, timeLeft:20, target:5, winner:null, toast:null, countdown:null, log:[], joinBase:null, pendingJoins:[] };
 
-  componentDidMount(){ try{ const ro=JSON.parse(localStorage.getItem('xo-roster')||'null'); if(Array.isArray(ro)&&ro.length){ const lists=ro.length>=2?ro:[ro[0].filter((_,k)=>k%2===0),ro[0].filter((_,k)=>k%2===1)]; this.state.teams=this.state.teams.map((t,i)=>({...t,players:lists[i]||[]})); } }catch(e){}
+  // شاشة الفوز الموحّدة (js/agp-screens.js): فوز الفريق، أو فوز لاعب بالوضع الفردي — بدل شاشة القالب القديمة
+  mountWinScr(){ const V=()=>this.renderVals(), o={ game:'إكس أو', onAgain:()=>V().newGame(), onNew:()=>{ location.href='lobby.html'; }, onExit:()=>V().goLibrary() };
+    this.TW=AGPScreens.mountTeamWin(o); this.WIN=AGPScreens.mountWin(o);
+    AGPScreens.watchPoints(v=>{ this._pts=v; this.syncWin(); }); }
+  componentDidUpdate(){ this.syncWin(); }
+  syncWin(){ if(!this.TW) return; const s=this.state, open=!!s.winner;
+    if(!open){ if(this.TW.isOpen()) this.TW.hide(); if(this.WIN.isOpen()) this.WIN.hide(); if(this._wk!=null) this._pts=undefined; this._wk=null; return; }
+    const solo=!!(s.winner.solo), team=solo?null:({name:s.winner.name,color:this.TC[s.winner.i]}), names=((s.winner.solo?[s.winner.name]:s.teams[s.winner.i].players))||[], key=JSON.stringify([solo,team&&team.name,names]);
+    if(this._wk!==key){ this._wk=key; this._wp=this._pts;
+      const mk=n=>{ const p=this.reg.player(n); return {id:n,name:n,avatar:p.avatarUrl||null,winCard:p.winCard||null}; };
+      if(solo){ const p=mk(names[0]); p.winVideo=(this.reg.winVideo&&this.reg.winVideo(names[0]))||null; this.WIN.show({ player:p, total:Math.max(2,Object.keys(s.solo||{}).length), points:this._pts }); }
+      else this.TW.show({ team, players:team?names.map(mk):[], mvpId:null, points:this._pts, sub:(s.winner.score!=null?s.winner.score+' نقطة':null), line:'تعادل · ما فيه فريق فاز' }); }
+    else if(this._wp!==this._pts){ this._wp=this._pts; (solo?this.WIN:this.TW).setPoints(this._pts); } }
+  componentDidMount(){ this.mountWinScr(); try{ const ro=JSON.parse(localStorage.getItem('xo-roster')||'null'); if(Array.isArray(ro)&&ro.length){ const lists=ro.length>=2?ro:[ro[0].filter((_,k)=>k%2===0),ro[0].filter((_,k)=>k%2===1)]; this.state.teams=this.state.teams.map((t,i)=>({...t,players:lists[i]||[]})); } }catch(e){}
     try{ const cfg=JSON.parse(localStorage.getItem('xo-setup')||'null'); if(cfg){ const patch={mode:cfg.mode==='فردي'?'solo':'teams',progress:cfg.progress==='الإقصاء'||cfg.progress==='elim'?'elim':'wins'}; if(+cfg.target) patch.target=+cfg.target; if(+cfg.dur) this.DUR=+cfg.dur;
       if(cfg.revive&&cfg.reviveGift) patch.revive={gift:cfg.reviveGift,times:+cfg.reviveTimes||1};
       patch.kw=[cfg.keyword1||'انضمام فريق 1',cfg.keyword2||'انضمام فريق 2']; patch.kwSolo=cfg.keywordSolo||'انضمام';
@@ -699,6 +716,7 @@ class Component extends DCLogic {
     // فائز الجولة يملك بطاقة إقصاء لها صوت خاص → صوت البطاقة بدل صوت الإقصاء العادي
     const actor=this.reg.player(win), EC=window.AymanGamesPlatform&&window.AymanGamesPlatform.elimCard;
     if(!(!this.muted&&XO.hasElimCard(actor)&&EC&&EC.playSound(actor,.9))) this.snd('wrong'); this.setState({phase:'elim',elim:{w,win,lose}});
+    // نافذة الإقصاء 3 ثواني، أو لين تخلص حركة بطاقة الإقصاء لو أطول (holdMs)
     this.cel=setTimeout(()=>{ const st=this.state;
       const fromTeam=st.teams.findIndex(t=>t.players.includes(lose));
       const teams=st.teams.map(t=>({...t,players:t.players.filter(p=>p!==lose)}));
@@ -708,7 +726,7 @@ class Component extends DCLogic {
       if(st.mode==='teams'){ const out=teams.findIndex(t=>!t.players.length); if(out>=0){ const wi=1-out; lead={...teams[wi],i:wi}; } }
       else { const left=[...new Set(teams.flatMap(t=>t.players))]; if(left.length<=1) lead={name:left[0]||win,score:st.solo[left[0]||win]||0,i:w,solo:true}; }
       this.setState({teams,out,elim:null,phase:'ready',result:null,board:Array(9).fill(null),winLine:null,syms:[null,null],lastCell:null});
-      if(lead){ this.snd('win'); this.setState({winner:lead}); this.reportPoints(lead); } },3000); }
+      if(lead){ this.snd('win'); this.setState({winner:lead}); this.reportPoints(lead); } },(actor&&XO.hasElimCard(actor)&&window.AymanGamesPlatform?.elimCard?.holdMs?window.AymanGamesPlatform.elimCard.holdMs(actor,3000):3000)); }
   winFx(){ const s=this.state; if(s.phase!=='celebrate'||!s.winLine||!s.result||s.result.w==null) return null;
     const h=React.createElement, c=this.TC[s.result.w], ctr=k=>[636-(26+(k%3)*200+92), 26+Math.floor(k/3)*200+92]; // board is RTL: cell 1 is top-right
     let [x1,y1]=ctr(s.winLine[0]), [x2,y2]=ctr(s.winLine[2]); const dx=x2-x1, dy=y2-y1, L=Math.hypot(dx,dy), ex=dx/L*60, ey=dy/L*60; x1-=ex; y1-=ey; x2+=ex; y2+=ey; const len=L+120;
@@ -754,7 +772,7 @@ class Component extends DCLogic {
   // الانضمام وتبديل الفريق: نفس قواعد اللوبي عبر XO.join (xo-platform.js · JOIN-RULES.md).
   // داخل نافذة "دخول لاعبين جدد" يبقى الجديد معلّقاً حتى تُغلق، والتبديل يحدّث فريقه المعلّق.
   // اللاعب المُقصى ما يرجع بكلمة الدخول — يرجع فقط بالدعم (onGift).
-  onChat(user,text,follower){ const s=this.state, patch={}, opts={followersOnly:this.followersOnly,isFollower:follower};
+  onChat(user,text,follower){ const s=this.state, patch={}, opts={followersOnly:this.followersOnly,lockTeams:!!SETUP?.lockTeams,isFollower:follower};
     // رقم المربع من اللاعبَين المختارَين بالجولة يُفحص أولاً — قبل كلمات الدخول، حتى لو كلمة الدخول
     // نفسها رقم (مثل 1 و 2 للفريقين) ما تنحسب انضمام/تبديل فريق بدل الحركة.
     // وقت عرض نتيجة القرعة (drawDone) اللاعب اللي يبدأ يقدر يكتب رقمه مباشرة — ما ننتظر نهاية العرض.

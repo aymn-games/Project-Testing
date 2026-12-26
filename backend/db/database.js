@@ -263,6 +263,18 @@ db.exec(`
         redeemed_at INTEGER
     );
 
+    -- أكواد استرداد الدخوليات — نفس فكرة card_codes (صيغة AGP-XXXX-XXXX وفريدة عبر
+    -- كل جداول الأكواد). entrance_key = مفتاح الدخولية (ENTRANCE_CATALOG بـcollectibles-service.js).
+    CREATE TABLE IF NOT EXISTS entrance_codes (
+        code TEXT PRIMARY KEY,
+        entrance_key TEXT NOT NULL,
+        note TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        redeemed_by INTEGER,
+        redeemed_at INTEGER,
+        burned_at INTEGER
+    );
+
     -- الباكجات: مجموعة عناصر (إطارات/بطاقات إقصاء/بطاقات فوز) تُمنح كلها بكود
     -- واحد. items = JSON مصفوفة {kind:'frame',frameType,frameRef} أو
     -- {kind:'elim'|'win',cardKey}.
@@ -634,7 +646,7 @@ db.exec(`
     );
     CREATE INDEX IF NOT EXISTS idx_ticket_messages_ticket ON ticket_messages(ticket_id, created_at);
 
-    -- المتجر (store.html / admin-store.html / streamer-stats.html) — راجع
+    -- المتجر (frames.html / pricing.html / admin-store.html / streamer-stats.html) — راجع
     -- backend/store/store-service.js. كل الأسعار بالريال السعودي.
     -- kind: normal = تصنيف عادي، streamers = تصنيف "إطارات الاستريمرز"
     -- (منتجاته مربوطة باستريمر)، bundles = تصنيف الباكجات.
@@ -764,6 +776,8 @@ ensureColumn('store_orders', 'paylink_transaction_no', 'TEXT');
 // bundle_code_uses). الكود العادي max_uses = 1 ويبقى بـredeemed_by/redeemed_at مثل قبل.
 ensureColumn('bundle_codes', 'max_uses', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('bundle_codes', 'uses', 'INTEGER NOT NULL DEFAULT 0');
+// باكج انسوى من صفحة رفع التصاميم: مين سوّاه (المصمّم يشوف ويولّد أكواد لباكجاته هو بس).
+ensureColumn('bundles', 'created_by', 'INTEGER');
 db.exec('CREATE TABLE IF NOT EXISTS bundle_code_uses (code TEXT NOT NULL, user_id INTEGER NOT NULL, redeemed_at INTEGER NOT NULL, PRIMARY KEY (code, user_id))');
 ensureColumn('subscription_codes', 'pauses', 'INTEGER');
 // كود «ألعاب + فيرو»: يفعّل كمان اشتراك فيرو بنفس المدة (store/veyro-link.js grantBundle).
@@ -782,10 +796,46 @@ ensureColumn('streamer_subscriptions', 'is_trial', 'INTEGER NOT NULL DEFAULT 0')
 // عشان ما تتكرر عليه صورة لين يخلص المكتبة كلها — راجع backend/color-match/cm-seen.js
 db.exec('CREATE TABLE IF NOT EXISTS color_match_seen (owner TEXT PRIMARY KEY, ids TEXT NOT NULL, updated_at INTEGER NOT NULL)');
 db.exec('CREATE TABLE IF NOT EXISTS subscription_trials (tiktok_key TEXT PRIMARY KEY, user_id INTEGER NOT NULL, created_at INTEGER NOT NULL)');
+// الآيدي المميز (backend/premium-id/premium-id-service.js): أكواد تُباع حسب الفئة
+// (tier = عدد خانات الآيدي 1–5). owner_user_id = المشتري لو انشرى من المتجر،
+// redeemed_id = الآيدي اللي اختاره، previous_id = آيديه قبلها (للسجل فقط).
+db.exec(`
+    CREATE TABLE IF NOT EXISTS premium_id_codes (
+        code TEXT PRIMARY KEY,
+        tier INTEGER NOT NULL,
+        note TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        owner_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        order_id INTEGER,
+        redeemed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        redeemed_at INTEGER,
+        redeemed_id TEXT,
+        previous_id TEXT,
+        burned_at INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS idx_premium_id_codes_owner ON premium_id_codes(owner_user_id);
+    CREATE TABLE IF NOT EXISTS premium_id_reserved (
+        custom_id TEXT PRIMARY KEY,
+        note TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL
+    );
+`);
 // الباقات الأساسية (لو الجدول فاضي): شهر = تعليق، شهرين = تعليقين.
 db.prepare("INSERT OR IGNORE INTO subscription_plans (months, name, pauses, active, updated_at) VALUES (1, 'شهر', 1, 1, ?), (2, 'شهرين', 2, 1, ?)").run(Date.now(), Date.now());
 ensureColumn('store_orders', 'payment_gateway', 'TEXT');
 ensureColumn('store_orders', 'moyasar_invoice_id', 'TEXT');
+ensureColumn('store_orders', 'zero_paylink_id', 'TEXT');
+// منتج ثابت بالصفحات (دخولية/آيدي/باقة…) — مفتاحه بـ store/direct-products.js.
+ensureColumn('store_products', 'sku', 'TEXT');
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_store_products_sku ON store_products(sku) WHERE sku IS NOT NULL');
+// التسويق بالعمولة: كود خصم له اسم مسوّق ونسبة عمولة. عمولة كل طلب تنحسب وتنحفظ وقت
+// إنشائه (تغيير النسبة بعدين ما يغيّر القديم). commission_subs=0: بدون الاشتراكات.
+ensureColumn('store_coupons', 'affiliate_name', 'TEXT');
+ensureColumn('store_coupons', 'commission_pct', 'INTEGER NOT NULL DEFAULT 0');
+ensureColumn('store_coupons', 'commission_subs', 'INTEGER NOT NULL DEFAULT 1');
+ensureColumn('store_orders', 'coupon_id', 'INTEGER');
+ensureColumn('store_orders', 'commission', 'REAL NOT NULL DEFAULT 0');
+db.exec('CREATE TABLE IF NOT EXISTS store_affiliate_payouts (id INTEGER PRIMARY KEY AUTOINCREMENT, coupon_id INTEGER NOT NULL, amount REAL NOT NULL, created_at INTEGER NOT NULL)');
 // حرق كود استرداد (استرجاع مبلغ مثلاً) — burned_at ليس NULL = الكود ملغي وما يُسترد.
 ensureColumn('frame_codes', 'burned_at', 'INTEGER');
 ensureColumn('card_codes', 'burned_at', 'INTEGER');
@@ -798,6 +848,8 @@ ensureColumn('user_characters', 'look', 'TEXT');
 ensureColumn('user_frames', 'name_font', 'TEXT');
 ensureColumn('user_frames', 'name_color', 'TEXT');
 ensureColumn('user_frames', 'name_size', 'INTEGER');
+// شكل الاسم (حدود/توهج/بارز/مائل) — للإطارات اللي بـNAME_SHAPE_FRAME_FILES. NULL = عادي.
+ensureColumn('user_frames', 'name_shape', 'TEXT');
 ensureColumn('users', 'tiktok_username', 'TEXT');
 ensureColumn('users', 'tiktok_verified', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('users', 'tiktok_verification_code', 'TEXT');
@@ -1015,6 +1067,12 @@ migrateSingleCardTable('user_win_cards');
     { image_filename: 'frame-spider-hero.png', display_name_ar: 'سبايدر (منح محدود)' },
     // إطار متحرك (WebP) — منح محدود، ضمن باكج «ذئاب الجحيم».
     { image_filename: 'frame-cerberus.webp', display_name_ar: 'ذئاب الجحيم (منح محدود)' },
+    // إطار متحرك (WebP) — منح محدود، ضمن باكج «كوين هارت».
+    { image_filename: 'frame-andromeda.webp', display_name_ar: 'كوين هارت (منح محدود)' },
+    // منح محدود، ضمن «باكج عزوز الثاني» (غير باكج «عزوز» القديم، المفتاح azooz).
+    { image_filename: 'frame-azooz-boss.png', display_name_ar: 'عزوز الثاني (منح محدود)' },
+    // إطار ثابت — منح محدود، ضمن باكج «سيلفر».
+    { image_filename: 'frame-silver.png', display_name_ar: 'سيلفر (منح محدود)' },
     // التصميم الأصلي لإطار حتحت (قبل تصميم تحت البحر) — إطار مستقل.
     { image_filename: 'frame-hathat1.png', display_name_ar: 'حتحت1 (منح محدود)' }
 ].forEach(function (frame) {
@@ -1046,8 +1104,17 @@ migrateSingleCardTable('user_win_cards');
     { name: 'سبايدر (منح محدود)', frameImage: 'frame-spider-hero.png', cardKey: 'spider' },
     // الثلاث قطع متحركة: إطار + بطاقة إقصاء (بصوت) + بطاقة فوز (بتوهج ورا الرؤوس).
     { name: 'ذئاب الجحيم (منح محدود)', frameImage: 'frame-cerberus.webp', cardKey: 'cerberus' },
+    // الثلاث قطع متحركة: إطار + بطاقة إقصاء (فيديو بصوت) + بطاقة فوز.
+    { name: 'كوين هارت', frameImage: 'frame-andromeda.webp', cardKey: 'andromeda' },
+    // إطار + بطاقة إقصاء (فيديو بصوت) + بطاقة فوز.
+    { name: 'باكج عزوز الثاني', frameImage: 'frame-azooz-boss.png', cardKey: 'azooz-boss' },
+    // قطعتين: إطار الاسم + بطاقة إقصاء متحركة بصوت.
+    { name: 'سيلفر (منح محدود)', frameImage: 'frame-silver.png', cardKey: 'silver', noWinCard: true },
     // حتحت1 = تصاميم حتحت الأصلية: إطار + بطاقة فوز (ما كان لها بطاقة إقصاء).
-    { name: 'حتحت1 (منح محدود)', frameImage: 'frame-hathat1.png', cardKey: 'hathat1', noElimCard: true }
+    { name: 'حتحت1 (منح محدود)', frameImage: 'frame-hathat1.png', cardKey: 'hathat1', noElimCard: true },
+    // إطار AKA مرفوع من صفحة التصاميم (رابطه = image_filename بصفه، موجود بقاعدة الإنتاج بس)
+    // + بطاقة إقصاء متحركة بصوت + بطاقة فوز (الاسم بس). بقاعدة ما فيها الإطار ما ينضاف الباكج.
+    { name: 'بكج AKA', frameImage: 'https://res.cloudinary.com/qh7ovk7y/image/upload/v1797457729/agp-designs/136ef2b82c9811d0d4a3d11f.webp', cardKey: 'aka' }
 ].forEach(function (bundle) {
     if (db.prepare('SELECT id FROM bundles WHERE name = ?').get(bundle.name)) return;
     var frame = db.prepare('SELECT id FROM custom_frames WHERE image_filename = ?').get(bundle.frameImage);

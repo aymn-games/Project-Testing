@@ -30,7 +30,9 @@ function computeCounts() {
         var data;
         try { data = JSON.parse(row.data); } catch (err) { return; }
         var top = data && data.streamers && data.streamers[0];
-        if (top && top.customId) counts[top.customId] = (counts[top.customId] || 0) + 1;
+        // آيدي صاحب اللقب الحين (لو غيّر آيديه بعد الأسبوع، اللقب يمشي معه).
+        var id = top ? lastWeekRanking.currentCustomId(top, 'streamers') : null;
+        if (id) counts[id] = (counts[id] || 0) + 1;
     });
     return counts;
 }

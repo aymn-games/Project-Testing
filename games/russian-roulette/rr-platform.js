@@ -197,6 +197,15 @@
         });
     }
 
+    /** أول ضغطة من هدية متسلسلة (قبل ما يخلص التسلسل) — نفس شكل onGift، للرد الفوري. */
+    function onGiftStart(cb) {
+        if (!AGP.events || typeof AGP.events.on !== 'function') return function () {};
+        return AGP.events.on('stream:giftStart', function (payload) {
+            if (!payload || !payload.id) return;
+            cb(payload);
+        });
+    }
+
     // أنواع الدعم = هدايا تيك توك الحقيقية المشتركة (assets/tiktok-gifts) بصورها.
     // GIFT_NAMES: أسماء الهدية كما يرسلها تيك توك (giftName) لو تختلف عن المعرّف.
     var GIFT_NAMES = {
@@ -263,6 +272,12 @@
         out.sort(function (a, b) { return a.coins - b.coins; });
         return (_gifts = out);
     }
+    // قائمة هدايا السيرفر الكاملة وصلت (assets/tiktok-gifts): نحدّث نفس المصفوفة بمكانها، فأي شاشة ماسكتها تشوف الجديد
+    window.addEventListener('agp:tiktok-gifts-updated', function () {
+        if (!_gifts) return;
+        var keep = _gifts; _gifts = null; var fresh = gifts();
+        keep.length = 0; Array.prototype.push.apply(keep, fresh); _gifts = keep;
+    });
     function giftById(id) {
         var all = gifts();
         for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
@@ -353,6 +368,7 @@
         connect: connect,
         onComment: onComment,
         onGift: onGift,
+        onGiftStart: onGiftStart,
         gifts: gifts,
         giftMatches: giftMatches,
         streamerAvatar: streamerAvatar,

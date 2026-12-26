@@ -64,6 +64,10 @@ module.exports = {
     // مفتاح Resend API لإيميل استرجاع كلمة المرور. فارغ = الميزة معطّلة بأمان.
     resendApiKey: process.env.RESEND_API_KEY || '',
 
+    // بوت تيليجرام لتنبيهات طلبات التصميم الخاص (من @BotFather). سري تماماً (Render بس).
+    // فارغ = التنبيهات معطّلة بأمان. راجع custom-designs/telegram.js.
+    telegramBotToken: process.env.TELEGRAM_BOT_TOKEN || '',
+
     // بيانات اعتماد TikTok Login Kit (OAuth 2.0). Client Secret سري تماماً، بلا قيمة افتراضية.
     tiktokClientKey: process.env.TIKTOK_CLIENT_KEY || '',
     tiktokClientSecret: process.env.TIKTOK_CLIENT_SECRET || '',
@@ -98,6 +102,9 @@ module.exports = {
     cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME || '',
     cloudinaryApiKey: process.env.CLOUDINARY_API_KEY || '',
     cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET || '',
+    // تقديم ملفات التصاميم مضغوطة من Cloudinary (f_auto,q_auto للصور الثابتة، MP3 للصوت).
+    // DESIGNS_OPTIMIZE_DELIVERY=0 يرجّع الروابط الأصلية بدون أي تحويل.
+    designsOptimizeDelivery: process.env.DESIGNS_OPTIMIZE_DELIVERY !== '0',
 
     // المتجر — الدفع حالياً تجريبي (بدون بوابة دفع حقيقية بعد). مقفول
     // افتراضياً للجميع ما عدا الأدمن (عشان ما ينصرف أي منتج مجاناً)؛
@@ -116,7 +123,12 @@ module.exports = {
     // MOYASAR_MODE=production يفتح الدفع الحقيقي للكل (غير ذلك للأدمن فقط).
     moyasarSecretKey: process.env.MOYASAR_SECRET_KEY || '',
     moyasarMode: process.env.MOYASAR_MODE || '',
-    // أي بوابة يستخدمها المتجر: moyasar | paylink. فارغ = ميسّر لو مفعّل، وإلا بيلينك.
+    // بوابة الدفع «زيرو» (backend/store/zero-client.js). ZERO_API_KEY سري تماماً
+    // (sk_test_ = تجربة للأدمن، sk_live_ = حقيقي). ZERO_MODE=production يفتح
+    // الدفع الحقيقي للكل (غير ذلك للأدمن فقط).
+    zeroApiKey: process.env.ZERO_API_KEY || '',
+    zeroMode: process.env.ZERO_MODE || '',
+    // أي بوابة يستخدمها المتجر: moyasar | paylink | zero. فارغ = أول وحدة مفعّلة بهذا الترتيب.
     paymentGateway: process.env.PAYMENT_GATEWAY || '',
 
     // اشتراك الستريمر (backend/subscriptions/subscription-service.js):

@@ -285,7 +285,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         team1AccessCode: '',
         team2AccessCode: '',
         answerTimerSeconds: 90, // 0 = بدون مؤقت؛ خيارات: 90 (1:30) | 120 (2:00) | 180 (3:00)
-        rounds: 2 // 1 = جولة واحدة | 2 = جولتين (+ جولة فاصلة لو تعادلوا 1-1)
+        rounds: 2, // 1 = جولة واحدة | 2 = جولتين (+ جولة فاصلة لو تعادلوا 1-1)
+        lockTeams: false // «التنقل بين الفرق»: true = اللاعب يثبت بأول فريق دخله وكلمة الفريق الثاني تتجاهل
     };
     var ANSWER_TIMER_OPTIONS = [
         { value: 90, label: '1:30' },
@@ -617,6 +618,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
                 null, _settings.rounds === 1
                     ? 'أول فريق يكمّل خطه المتصل يفوز بالمباراة على طول.'
                     : 'تُلعب جولتين: لو فاز نفس الفريق بالاثنتين يفوز بالمباراة، ولو تعادلوا (1-1) تُلعب جولة ثالثة فاصلة واللي يفوز فيها يفوز بالمباراة.') +
+            rowHtml('التنقل بين الفرق', '<div class="lc-seg" id="lc-lock-group">' +
+                [[false, 'مسموح'], [true, 'ممنوع']].map(function (o) {
+                    return '<button type="button" class="lc-seg-btn' + (_settings.lockTeams === o[0] ? ' lc-seg-on' : '') + '" data-value="' + o[0] + '">' + o[1] + '</button>';
+                }).join('') + '</div>',
+                null, _settings.lockTeams ? 'اللاعب يثبت بأول فريق دخله، وكلمة الفريق الثاني ما تنقله.' : null) +
             (isCachedAllowedAdminUser()
                 ? rowHtml('بنك الأسئلة', '<a href="admin-questions.html" target="_blank" class="lc-btn-chip">إدارة الأسئلة</a>')
                 : '');
@@ -684,6 +690,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         el('lc-rounds-group').addEventListener('click', function (e) {
             var btn = e.target.closest('.lc-seg-btn'); if (!btn) return;
             _settings.rounds = parseInt(btn.getAttribute('data-value'), 10);
+            renderSettingsScreen();
+        });
+        el('lc-lock-group').addEventListener('click', function (e) {
+            var btn = e.target.closest('.lc-seg-btn'); if (!btn) return;
+            _settings.lockTeams = (btn.getAttribute('data-value') === 'true');
             renderSettingsScreen();
         });
 
@@ -930,7 +941,30 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             if (countEl) countEl.textContent = players.length;
         });
         refreshLobbyStartButton();
+        syncUnifiedLobby();
     }
+    // ---------- اللوبي وشاشة الفوز الموحّدين (js/agp-screens.js) ----------
+    // لوبي الفريقين فوق لوبي اللعبة القديم (اللي يبقى مرسوم تحته)، والمنطق كله نفس دواله.
+    var _TL = null, _TW = null, _TWPTS = null, _tlKey = '';
+    function syncUnifiedLobby() {
+        var SC = window.AGPScreens; if (!SC) return;
+        if (_screen !== 'lobby') { if (_TL) { _TL.show(false); _tlKey = ''; } return; }
+        if (_TW && _TW.isOpen()) { _TW.hide(); _TWPTS = null; }
+        var teams = [TEAM1, TEAM2];
+        if (!_TL) {
+            _TL = SC.mountTeamLobby({ teams: teams.map(function (t) { return { name: teamName(t), keyword: teamCode(t), color: teamColor(t), max: '∞' }; }),
+                startLabel: 'ابدأ المباراة', onStart: handleStartGame,
+                onKick: function (id) { AGP.player.removePlayer(id); },
+                onExit: function () { SC.askExit('ترجع للإعدادات؟ ينقطع الاتصال الحالي بالبث', function () { window.location.reload(); }); } });
+            _TL.root.style.zIndex = '9000';
+        }
+        teams.forEach(function (t, i) { _TL.setTeam(i, { name: teamName(t), keyword: teamCode(t), max: '∞' }); });
+        var rosters = teams.map(function (t) { return getTeamPlayers(t).map(function (p) { return { id: p.id, name: playerLabel(p), avatar: p.avatarUrl || null, frame: p.frame && p.frame.imageFilename ? p.frame : null }; }); });
+        var key = JSON.stringify(rosters);
+        if (key !== _tlKey) { _tlKey = key; _TL.render(rosters); }
+        _TL.setStart(rosters[0].length > 0 && rosters[1].length > 0); _TL.show(true);
+    }
+    if (window.AGPScreens) AGPScreens.watchPoints(function (v) { _TWPTS = v; if (_TW && _TW.isOpen()) _TW.setPoints(v); });
     function refreshLobbyStartButton() {
         var btn = el('lc-start-game-btn');
         if (!btn) return;
@@ -988,6 +1022,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
         var existing = findPlayerById(payload.id);
         if (existing && existing.team === team) return true;
+        if (existing && _settings.lockTeams) return true; // «التنقل بين الفرق: ممنوع» -- يثبت بأول فريق دخله
         if (existing) AGP.player.removePlayer(payload.id);
 
         AGP.player.addPlayer({ id: payload.id, name: payload.name || payload.id, avatarUrl: payload.avatarUrl || null, frame: payload.frame || null, winCard: payload.winCard || null, team: team });
@@ -1460,6 +1495,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         var pending = null;
         for (var i = 0; i < _joinPending.length; i++) { if (_joinPending[i].id === payload.id) pending = _joinPending[i]; }
         if (pending && pending.team === team) return true;
+        if (pending && _settings.lockTeams) return true; // «التنقل بين الفرق: ممنوع»
         if (pending) pending.team = team; // غيّر فريقه قبل الإكمال
         else _joinPending.push({ id: payload.id, name: payload.name || payload.id, avatarUrl: payload.avatarUrl || null, frame: payload.frame || null, winCard: payload.winCard || null, team: team });
         playJoinSound();
@@ -1535,6 +1571,8 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     }
 
     function renderGameScreen() {
+        syncUnifiedLobby();
+        if (_TW && _TW.isOpen()) { _TW.hide(); _TWPTS = null; }
         ensureBody();
         var root = ensureRoot();
 
@@ -1935,6 +1973,14 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         el('lc-result-restart').addEventListener('click', restartGame);
         el('lc-result-replay').addEventListener('click', goToGame);
         el('lc-result-exit').addEventListener('click', goToLibrary); // شاشة الفوز: خروج مباشر بدون تأكيد
+        // شاشة فوز الفريق الموحّدة (mountTeamWin) بدل نافذة الفوز النهائية؛ نافذة «فاز بالجولة» بين الجولات باقية كما هي
+        var SC = window.AGPScreens; if (!SC) return;
+        if (!_TW) { _TW = SC.mountTeamWin({ game: GAME_NAME, onAgain: function () { el('lc-result-replay').click(); }, onNew: function () { el('lc-result-restart').click(); }, onExit: function () { el('lc-result-exit').click(); } });
+            _TW.root.style.zIndex = '9000'; }
+        var ov = document.querySelector('.lc-win-overlay'); if (ov) ov.style.display = 'none';
+        _TW.show({ team: { name: teamName(winningTeam), color: teamColor(winningTeam) },
+            players: getTeamPlayers(winningTeam).map(function (p) { return { id: p.id, name: playerLabel(p), avatar: p.avatarUrl || null, winCard: p.winCard || null }; }),
+            mvpId: null, points: _TWPTS, sub: score });
     }
 
     // ================================================================

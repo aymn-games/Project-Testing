@@ -213,8 +213,10 @@ export function createArena(container, opts = {}) {
     const clipsBase = opts.clipsBase || '../birthday-party/anims/';
     loadClips(clipsBase).catch(() => null); // الحركات المسجّلة (وقوف/مشي/سامبا)؛ لو فشلت تبقى المكتوبة بالكود
 
-    const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.25));
+    // جودة الرسومات (js/agp-gfx.js): 0 ضعيفة جداً، 1 ضعيفة، 2 متوازنة (الافتراضي القديم)، 3 قوية. «تلقائي» = درجة الجهاز
+    const TIER = window.AGPGfx ? window.AGPGfx.tierOf(opts.quality) : 2, PR = [.6, .85, Math.min(devicePixelRatio || 1, 1.25), Math.min(devicePixelRatio || 1, 2)][TIER];
+    const renderer = new T.WebGLRenderer({ antialias: TIER > 1, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(PR);
     renderer.outputColorSpace = T.SRGBColorSpace;
     renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
     renderer.domElement.style.cssText = 'display:block;width:100%;height:100%';
@@ -777,14 +779,15 @@ export function createArena(container, opts = {}) {
 
     // وضع خفيف تلقائي (نفس فكرة المافيا وسفينة النجاة): لو الإطارات نزلت تحت 45/ث بعد أول 3ث
     // نطفي التوهّج، ونخلي الدقة 1، والطابور يتحدث أقل وبدون فيزياء الشعر والتنورة
-    let lite = false, pfT = 0, pfN = 0, pfS = 0;
+    // «ضعيفة» و«ضعيفة جداً» تبدأ بالوضع الخفيف على طول
+    let lite = TIER < 2, pfT = 0, pfN = 0, pfS = 0;
     function perf(dt) {
         if (lite || document.hidden) return;
         pfT += dt; if (pfT < 3) return;
         pfN++; pfS += dt; if (pfS < 2) return;
         const fps = pfN / pfS; pfN = 0; pfS = 0;
         if (fps >= 45) return;
-        lite = true; renderer.setPixelRatio(1); resize();
+        lite = true; renderer.setPixelRatio(Math.min(PR, 1)); resize();
     }
 
     function resize() {

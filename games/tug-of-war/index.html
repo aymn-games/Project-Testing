@@ -24,6 +24,8 @@
 <script src="../../js/agp-live-watch.js"></script>
 <script src="../../js/agp-auto-connect.js"></script>
 <script src="../../assets/tiktok-gifts/tiktok-gifts.js"></script>
+<script src="../../js/agp-gift-picker.js"></script>
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
 <script src="tow-platform.js"></script>
 <script src="./support.js"></script>
 <template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#7c3aed"/><text x="50" y="64" font-size="40" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="700">ح</text></svg></template>
@@ -224,9 +226,11 @@ const SETTINGS = [
   { title:'الدخول', rows:[
     { type:'choice', key:'max', label:'عدد اللاعبين لكل فريق', options:MAXES.map(String), default:1 },
     { type:'choice', key:'who', label:'المسموح لهم', options:['الجميع','المتابعون فقط'], default:0 },
+    { type:'toggle', key:'lockTeams', label:'منع التنقل بين الفرق', default:false },
     { type:'toggle', key:'autoJoin', label:'الدخول التلقائي أثناء المباراة', hint:'تقدر تغيّره من هيدر شاشة اللعب', default:true }
   ]},
   { title:'المباراة', rows:[
+    { type:'choice', key:'gfx', label:'جودة الرسوم', hint:'التلقائي يختار الأنسب لجهازك', options:['تلقائي','ضعيفة جداً','ضعيفة','متوازنة','قوية'], default:0 },
     { type:'info', key:'_how', label:'السحب', hint:'كل تكبيسة أو رسالة بالشات من لاعب = سحبة لفريقه' },
     { type:'info', key:'_out', label:'الإقصاء بالخط', hint:'اللي قدام بالحبل لما ينسحب لين يتعدى خط النص ينقصى، والحبل يرجع للنص' },
     { type:'info', key:'_win', label:'الفوز', hint:'المباراة ما تخلص لين ينقصى كل لاعبين فريق، والفريق الثاني يفوز' }
@@ -277,7 +281,7 @@ class Component extends DCLogic {
       row.onColor=e=>{ const h=hexOf(e.target.value); if(h){ this.set(r.key,h); this.setState(s=>({hexDraft:{...s.hexDraft,[r.key]:null}})); } };
       row.onHex=e=>{ const raw=e.target.value, h=hexOf(raw); this.setState(s=>({hexDraft:{...s.hexDraft,[r.key]:raw}})); if(h) this.set(r.key,h); };
       row.onHexBlur=()=>this.setState(s=>({hexDraft:{...s.hexDraft,[r.key]:null}})); }
-    if(t==='gift'){ const g=TOW.giftById(v)||TOW.giftById(r.default); Object.assign(row,{gImg:g.img,gName:g.name,gCoins:g.coins.toLocaleString('en'),open:()=>this.setState({giftOpen:true,giftOpenOut:false,giftKey:r.key})}); }
+    if(t==='gift'){ const g=TOW.giftById(v)||TOW.giftById(r.default); Object.assign(row,{gImg:g.img,gName:g.name,gCoins:g.coins.toLocaleString('en'),open:()=>AGPGiftPicker.open({gifts:TOW.gifts().filter(x=>x.id===v||!GIFT_KEYS.some(k=>k!==r.key&&this.state.values[k]===x.id)),selected:v,title:'هدية '+r.label,onPick:x=>this.set(r.key,x.id)})}); }
     return row; }
 
   saveAuto(){ try{ localStorage.setItem(AUTO_KEY,this.state.values.autoJoin?'1':'0'); }catch(e){} }
@@ -292,7 +296,7 @@ class Component extends DCLogic {
 
   readSetup(demo){ const V=this.state.values, g=k=>{ const x=TOW.giftById(V[k]); return x?{id:x.id,name:x.name,coins:x.coins,img:x.img}:null; };
     // mode ثابت 'tap': «السرعة والتحدي» موقوف حالياً بطلب صاحب المنصة (الكود باقي بـgame.html)
-    return { values:V, demo:!!demo, mode:'tap', max:MAXES[V.max]||12, followersOnly:V.who===1,
+    return { values:V, demo:!!demo, mode:'tap', max:MAXES[V.max]||12, followersOnly:V.who===1, lockTeams:!!V.lockTeams,
       teams:[{name:V.leftName.trim(),keyword:V.leftKw.trim(),color:TEAM_COLORS[0]},{name:V.rightName.trim(),keyword:V.rightKw.trim(),color:TEAM_COLORS[1]}],
       gifts:{freeze:g('freezeGift'),double:g('doubleGift'),hook:g('hookGift')} }; }
 

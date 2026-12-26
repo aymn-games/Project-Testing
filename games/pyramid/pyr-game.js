@@ -135,30 +135,12 @@ function clearBubbles(prefix) { for (const k of [...BUB.keys()]) if (!prefix || 
     }
 })();
 
-// ---------- اللوبي (نفس بلدة الكاوبوي/روليت الإقصاء: بطاقة إطار لمن عنده + كبسولة صورة واسم + زر إقصاء)
-const KICK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>';
-const FRAME_W_RATIO = 4.96, X_SIZE = 24;
-const PCard = () => window.AymanGamesPlatform && window.AymanGamesPlatform.playerCard;
-const hasFrame = p => !!(PCard() && p.frame && p.frame.imageFilename);
-const kickBtn = p => `<button class="kick" type="button" data-kick="${esc(p.id)}" aria-label="إقصاء ${esc(p.name)}">${KICK_SVG}</button>`;
-function lobbyCard(p) { if (hasFrame(p)) return `<div class="lcell"><div class="fw" data-fid="${esc(p.id)}"></div></div>`; return `<div class="lcell"><div class="pl">${avatarHtml(p)}<span class="ln">${esc(p.name)}</span>${kickBtn(p)}</div></div>`; }
-function fillFramed(list) {
-    list.querySelectorAll('.fw[data-fid]').forEach(box => {
-        const p = G.players.find(x => String(x.id) === box.dataset.fid), w = Math.floor(box.clientWidth); if (!p || !w) return;
-        box.innerHTML = PCard().renderHtml({ id: p.id, name: p.name, avatarUrl: p.avatar || null, frame: p.frame }, { showFrame: true, basePath: '../../', size: Math.max(20, Math.floor(w / FRAME_W_RATIO)) }) + kickBtn(p);
-        const plate = box.querySelector('[data-agp-pcard-name="1"]'), x = box.querySelector('.kick');
-        if (plate) { plate.style.width = `calc(${plate.style.width} - ${X_SIZE}px)`; const b = box.getBoundingClientRect(), r = plate.getBoundingClientRect(); x.style.left = Math.round(r.right - b.left) + 'px'; x.style.top = Math.round(r.top - b.top + r.height / 2 - X_SIZE / 2) + 'px'; }
-    });
-    PCard() && PCard().fitAllNames && PCard().fitAllNames(list);
-}
-function showLobby(on) { $('#lobby').classList.toggle('hide', !on); document.body.classList.toggle('inlobby', !!on); }
+// ---------- اللوبي وشاشة الفوز: الشاشات الموحّدة (js/agp-screens.js — نفس روليت الإقصاء، docs/SETTINGS_LOBBY_STYLE.md)
+const SCR = window.AGPScreens; let LOB = null, WIN = null;
+function showLobby(on) { if (LOB) LOB.show(!!on); document.body.classList.toggle('inlobby', !!on); }
 function renderLobby() {
-    const list = $('#roster'), framed = G.players.some(hasFrame), narrow = innerWidth < 720;
-    list.style.setProperty('--cols', narrow ? 'repeat(2,minmax(0,1fr))' : 'repeat(5,minmax(0,1fr))'); list.style.setProperty('--rowH', framed ? '78px' : '54px');
-    list.innerHTML = G.players.length ? G.players.map(lobbyCard).join('') : '<div class="lempty">بانتظار انضمام اللاعبين…</div>';
-    if (framed) fillFramed(list);
-    $('#lobbyCount').textContent = G.players.length; $('#lobbyMax').textContent = G.settings.maxPlayers;
-    $('#startBtn').disabled = G.players.length < 2; updateCount();
+    if (LOB) { LOB.render(G.players); LOB.setMax(G.settings.maxPlayers); LOB.setStart(G.players.length >= 2); }
+    updateCount();
 }
 let syncT = 0;
 function syncScene() { clearTimeout(syncT); syncT = setTimeout(() => G.scene && G.phase === 'lobby' && G.scene.setPlayers(G.players), 60); }
@@ -184,7 +166,7 @@ function renderRules() {
     ].map(t => `<div class="rrow">${t}</div>`).join('');
     $('#rulesCount').textContent = `${G.players.length} لاعب جاهز`;
 }
-function openRules() { if (G.players.length < 2) return; SFX.unlock(); renderRules(); $('#rules').classList.add('in'); }
+function openRules() { if (G.players.length < 2) return; SFX.unlock(); renderRules(); showLobby(false); $('#rules').classList.add('in'); }
 
 // ================================================================ قواعد اللعبة
 const toDigits = s => String(s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
@@ -294,31 +276,16 @@ function answer(id, text) {
     if (G.picks.size >= G.alive.length) G.endAt = Math.min(G.endAt, performance.now() + 900);
 }
 
-// ---------- البطل + نقاط المنصة (قاعدة إلزامية)
-const CROWN_SVG = '<svg width="60" height="40" viewBox="0 0 60 40"><polygon points="6,36 4,15 15,25 30,5 45,25 56,15 54,36" stroke-width="1.5"/><circle cx="6" cy="13" r="4" stroke-width="1.5"/><circle cx="30" cy="4" r="4.5" stroke-width="1.5"/><circle cx="54" cy="13" r="4" stroke-width="1.5"/><rect x="6" y="32" width="48" height="6" rx="1.5" stroke-width="1.5"/></svg>';
-function ptsLine() { const v = G.pts; return v === 'pending' ? 'جارٍ احتساب النقاط' : typeof v === 'number' ? `+${v} نقطة` : 'النقاط للحسابات الموثّقة في الموقع'; }
-function renderChamp() {
-    const p = G.champ; if (!p) return;
-    const W = window.AymanGamesPlatform && window.AymanGamesPlatform.winCard, place = `المركز الأول من ${G.players.length} لاعب`, owned = { name: p.name, avatarUrl: p.avatar || null, winCard: p.winCard || null };
-    if (W && p.winCard && W.canShow(owned)) { $('#champCard').innerHTML = `<div class="owc">${W.renderHtml(owned, [ptsLine(), place, 'الهرم'], { pop: false })}</div>`; return; }
-    const pts = typeof G.pts === 'number' ? [`+${G.pts}`, 'نقطة'] : [G.pts === 'pending' ? '…' : '🏆', ptsLine()];
-    $('#champCard').innerHTML = `<div class="tw"><div class="crown">${CROWN_SVG}</div><div class="tcard"><div class="shine"></div><div class="in"><span class="wl">WINNER</span>${avatarHtml(p)}<span class="wn">${esc(p.name)}</span><span class="wx">${place}</span><div class="wp"><b>${pts[0]}<small>${esc(pts[1])}</small></b></div></div></div></div>`;
-}
+// ---------- البطل + نقاط المنصة (قاعدة إلزامية) — شاشة الفوز الموحّدة (SCR.mountWin)
 async function crown(p) {
     G.phase = 'champ'; G.champ = p; G.pts = null; pill('البطل'); fx('gold', 0);
     banner('البطل', `${p.name} · وصل القمة`, 'gold', 3000);
-    const real = G.players.filter(x => String(x.id).indexOf('tiktok:') === 0), A = window.AGPAuth;
-    if (real.length && A && typeof A.reportMatchPoints === 'function') {
-        G.pts = 'pending';
-        try { A.reportMatchPoints({ players: real.map(x => ({ id: x.id, name: x.name })), winnerIds: [p.id], teamGame: false, durationMs: Date.now() - G.startedAt }).then(res => {
-            if (G.champ !== p) return; const u = String(p.id).indexOf('tiktok:') === 0 ? String(p.id).slice(7) : p.name;
-            const aw = res && res.success && Array.isArray(res.awarded) ? res.awarded.find(a => a.tiktokUsername === u) : null; G.pts = aw ? aw.added : null; renderChamp(); }, () => { G.pts = null; renderChamp(); }); } catch (e) { G.pts = null; }
-    }
+    SCR.reportPoints(G.players, [p.id], G.startedAt, false, v => { if (G.champ !== p) return; G.pts = v; if (WIN && WIN.isOpen()) WIN.setPoints(v); });
     await G.scene.champion(p.id); SFX.victory();
-    renderChamp(); await sleep(3200);
-    if (G.champ === p) { document.body.classList.remove('match'); document.body.classList.add('champ'); $('#champ').classList.add('in'); }
+    await sleep(3200);
+    if (G.champ === p) { document.body.classList.remove('match'); document.body.classList.add('champ'); if (WIN) WIN.show({ player: p, total: G.players.length, points: G.pts }); }
 }
-function closeChamp() { clearBubbles(); $('#champ').classList.remove('in'); document.body.classList.remove('champ', 'match', 'picking'); document.body.dataset.fx = ''; G.champ = null; }
+function closeChamp() { clearBubbles(); if (WIN) WIN.hide(); document.body.classList.remove('champ', 'match', 'picking'); document.body.dataset.fx = ''; G.champ = null; }
 async function replay() { closeChamp(); G.phase = 'lobby'; G.scene.reset(); G.scene.setPlayers(G.players); renderLobby(); showLobby(true); await sleep(300); openRules(); }
 function newMatch() { closeChamp(); G.phase = 'lobby'; G.players = []; G.alive = []; G.scene.reset(); if (G.bots) fillBots(8); showLobby(true); renderLobby(); }
 
@@ -333,7 +300,7 @@ function botsPick() {
 }
 
 // ---------- قائمة الجودة بالهيدر (تغيير فوري بدون إعادة تحميل، ويوضح النمط الحالي)
-const Q_OPTS = [['auto', 'تلقائي', 'الموصى به: يقيس سلاسة جهازك ويختار ويخفّف تلقائياً'], ['low', 'منخفضة', 'للأجهزة الضعيفة: أولوية السلاسة'], ['balanced', 'متوازنة', 'الخيار اليدوي الموصى به لأغلب الأجهزة'], ['high', 'قوية', 'أعلى جودة للأجهزة القوية']];
+const Q_OPTS = [['auto', 'تلقائي', 'الموصى به: يقيس سلاسة جهازك ويختار ويخفّف تلقائياً'], ['min', 'ضعيفة جداً', 'لأضعف الأجهزة: أقل دقة ومؤثرات'], ['low', 'ضعيفة', 'للأجهزة الضعيفة: أولوية السلاسة'], ['balanced', 'متوازنة', 'الخيار اليدوي الموصى به لأغلب الأجهزة'], ['high', 'قوية', 'أعلى جودة للأجهزة القوية']];
 function paintQuality(info) {
     if (!info) return; const modeLbl = Q_OPTS.find(o => o[0] === info.mode)[1];
     $('#qLbl').textContent = info.mode === 'auto' ? `تلقائي · ${info.label}` : modeLbl;
@@ -369,6 +336,10 @@ function hookStream() {
     if (!scene) { $('#fallback').hidden = false; $('#loading').classList.add('hide'); return; }
     G.scene = scene; G.phase = 'lobby'; window.__pyr = G;
     // ضحية الإقصاء العشوائي لبطاقة الاسم (تتسجّل قبل نداء المشهد)
+    const LIB = window.PYPlatform ? PYPlatform.libraryUrl : '../../games.html';
+    LOB = SCR.mountLobby({ title: 'الهرم', keyword: G.settings.keyword || 'دخول', max: G.settings.maxPlayers, startLabel: 'ابدأ الهرم',
+        onKick: kickPlayer, onStart: openRules, onExit: () => SCR.askExit('بترجع لمكتبة الألعاب', () => { location.href = LIB; }) });
+    WIN = SCR.mountWin({ game: 'الهرم', onAgain: replay, onNew: newMatch, onExit: () => { location.href = LIB; } });
     const demo = !window.PYPlatform || window.PYPlatform.demo;
     G.bots = demo;
     if (demo) {
@@ -377,12 +348,9 @@ function hookStream() {
         $('#demoFill').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.fill) fillBots(+b.dataset.fill); else addBot(); });
         const n0 = +(new URLSearchParams(location.search).get('n') || 8); fillBots(Math.max(2, Math.min(64, n0)));
     }
-    $('#kwWord').textContent = G.settings.keyword || 'دخول';
-    $('#roster').addEventListener('click', e => { const b = e.target.closest('[data-kick]'); if (b) kickPlayer(b.dataset.kick); });
     showLobby(true); renderLobby(); addEventListener('resize', () => { if (G.phase === 'lobby') renderLobby(); });
     $('#loading').classList.add('hide');
-    $('#startBtn').onclick = openRules; $('#rulesGo').onclick = startMatch; $('#againBtn').onclick = replay; $('#newBtn').onclick = newMatch;
-    $('#exitBtn').onclick = () => { location.href = window.PYPlatform ? PYPlatform.libraryUrl : '../../games.html'; };
+    $('#rulesGo').onclick = startMatch;
     // لوحة التجربة
     $('#botsTgl').onchange = e => { G.bots = e.target.checked; };
     $('#demoToggle').onclick = () => $('#demo').classList.toggle('open');
@@ -452,7 +420,7 @@ function attachRemote() {
                 if (k === 'keyword' && !String(v).trim()) return 'اكتب كلمة الدخول';
                 if (k === 'maxPlayers' && v < G.players.length) return 'فيه ' + G.players.length + ' لاعب باللوبي — ما يصير الحد أقل';
                 G.settings[k] = v; Object.assign(G.settings, PYSettings.save(G.settings));
-                if (k === 'keyword') $('#kwWord').textContent = G.settings.keyword;
+                if (k === 'keyword' && LOB) LOB.setKeyword(G.settings.keyword);
                 if (k === 'sound') $('#hVol').hidden = !v;
                 if (k === 'quality' && G.scene) { G.scene.setQuality(v); paintQuality(G.scene.qualityInfo()); }
                 if (G.phase === 'lobby') renderLobby();

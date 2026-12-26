@@ -21,6 +21,11 @@
 <script src="../../auth/game-access-guard.js"></script>
 <script src="../../js/agp-live-watch.js"></script>
 <script src="tt-platform.js"></script>
+<script src="../../js/agp-win-card.js"></script>
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="../../js/agp-screens.js"></script>
 <script src="./support.js"></script>
     <script src="../../js/agp-apple-emoji.js"></script>
 </head>
@@ -301,7 +306,7 @@ a{color:#a78bfa}a:hover{color:#c4b5fd}
     </div>
   </sc-if>
 
-  <sc-if value="{{ winOpen }}" hint-placeholder-val="{{ false }}">
+  <sc-if value="{{ false }}" hint-placeholder-val="{{ false }}">
     <div style="position:fixed;inset:0;z-index:80;background:rgba(7,6,11,.96);backdrop-filter:blur(14px);display:grid;place-items:center;padding:12px;overflow-y:auto;animation:fade .3s ease">
       <div style="width:min(900px, 100%);display:flex;flex-direction:column;align-items:center;gap:clamp(10px,2.2vh,26px);text-align:center">
         <span style="font:900 clamp(30px,4vw,50px)/1.15 'Zain';background:linear-gradient(180deg,#fff7d6,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent;animation:popIn .55s cubic-bezier(.2,1.25,.35,1) both">🏆 الفائز بمباراة خمّن العشرة</span>
@@ -358,7 +363,20 @@ class Component extends DCLogic {
   followersOnly=!!SETUP&&SETUP.who==='المتابعون فقط';
   state=(()=>{ const t=this.TIMES.find(x=>x[1]===(SETUP&&SETUP.guessTime)), sec=t?t[0]:90;
     return {autoJoin:false,joinPops:[],scale:1,narrow:innerWidth<820,logo:false,ready:false,bankErr:false,rounds:+(SETUP&&SETUP.rounds)||5,round:1,qi:-1,used:[],opened:{},revealed:false,guessSec:sec,pendingSec:sec,left:sec,scores:{},players:Array.isArray(ROSTER)?[...ROSTER]:[],keyword:String((SETUP&&SETUP.keyword)||'').trim(),lbOpen:false,adminOpen:false,winOpen:false,adTab:0,vol:7,plQuery:'',pendingKick:[],joinOpen:false,joinNew:[],exitOpen:false,sumOpen:false,plat:null}; })();
-  componentDidMount(){
+  // شاشة الفوز الموحّدة (js/agp-screens.js): فوز الفريق، أو فوز لاعب بالوضع الفردي — بدل شاشة القالب القديمة
+  mountWinScr(){ const V=()=>this.renderVals(), o={ game:'خمّن العشرة', onAgain:()=>V().replay(), onNew:()=>{ location.href='lobby.html'; }, onExit:()=>V().confirmExit() };
+    this.TW=AGPScreens.mountTeamWin(o); this.WIN=AGPScreens.mountWin(o);
+    AGPScreens.watchPoints(v=>{ this._pts=v; this.syncWin(); }); }
+  componentDidUpdate(){ this.syncWin(); }
+  syncWin(){ if(!this.TW) return; const s=this.state, open=!!s.winOpen;
+    if(!open){ if(this.TW.isOpen()) this.TW.hide(); if(this.WIN.isOpen()) this.WIN.hide(); if(this._wk!=null) this._pts=undefined; this._wk=null; return; }
+    const solo=!!((L=>L.filter(([,p])=>p===(L[0]||[])[1]&&p>0).length===1)(this.sorted())), team=solo?null:(names=>names.length?({name:'الفائزون',color:'#a78bfa'}):null)((L=>L.filter(([,p])=>p===(L[0]||[])[1]&&p>0).map(([n])=>n))(this.sorted())), names=((L=>L.filter(([,p])=>p===(L[0]||[])[1]&&p>0).map(([n])=>n))(this.sorted()))||[], key=JSON.stringify([solo,team&&team.name,names]);
+    if(this._wk!==key){ this._wk=key; this._wp=this._pts;
+      const mk=n=>{ const p=this.reg.player(n); return {id:n,name:n,avatar:p.avatarUrl||null,winCard:p.winCard||null}; };
+      if(solo){ const p=mk(names[0]); p.winVideo=(this.reg.winVideo&&this.reg.winVideo(names[0]))||null; this.WIN.show({ player:p, total:Math.max(2,(s.players||[]).length), points:this._pts }); }
+      else this.TW.show({ team, players:team?names.map(mk):[], mvpId:null, points:this._pts, sub:null, line:'تعادل · ما فيه فريق فاز' }); }
+    else if(this._wp!==this._pts){ this._wp=this._pts; (solo?this.WIN:this.TW).setPoints(this._pts); } }
+  componentDidMount(){ this.mountWinScr();
     this._ever=[...this.state.players];
     this.fit=()=>{ const W=innerWidth,H=innerHeight-80; this.setState({scale:Math.min(W/1920,H/1000),narrow:W<820}); }; this.fit(); addEventListener('resize',this.fit);
     // الشات من البث المتصل بمكتبة الألعاب

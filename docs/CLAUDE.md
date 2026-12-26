@@ -73,8 +73,10 @@
    عبر `AGP.gameManager.registerGame(...)` بعد حدث `platform:ready`.
 2. تحميل ملفات النواة بالترتيب أعلاه، ثم `auth/auth-client.js` و
    `js/agp-game-shell.js` قبل ملف اللعبة.
-3. شاشة الإعدادات عبر `settingsFields` في `agp-game-shell.js` (قواعد الشكل
-   والاتجاه في `CLAUDE.md` بالجذر تُطبَّق تلقائياً).
+3. شاشة الإعدادات واللوبي وشاشة الفوز بالتنسيق المعتمد: الملف المشترك `js/agp-screens.js`
+   (`mountSettings` / `mountLobby` أو `mountTeamLobby` / `mountWin` أو `mountTeamWin`).
+   الخطوات بـ`docs/SETTINGS_LOBBY_STYLE.md` والسكل `agp-standard-screens`. لا تبنيها بالشل (`settingsFields`)
+   ولا بكود خاص باللعبة.
 4. انضمام لاعبي البث يمر عبر `AGP.playerSource` / `AGP.keywordManager` /
    `AGP.queueManager` — لا `AGP.player.addPlayer` مباشرة.
 5. دورة الجولة تُبلَّغ بالأحداث العامة (`game:roundStarted` / `game:roundEnded` /

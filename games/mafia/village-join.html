@@ -81,7 +81,7 @@
         if (l && !Array.isArray(l.accC)) l.accC = L.ACC_DEF.slice();
         return l ? L.fitGender(l) : l;
     }
-    var S = { code: params.get('room') || '', me: NET.me(), room: null, G: null, look: withOutfit(NET.look()) || L.randomLook(), view: '', hideRole: false, draft: '' };
+    var S = { code: params.get('room') || '', me: NET.me(), room: null, G: null, look: withOutfit(NET.look()) || L.defaultLook(), view: '', hideRole: false, draft: '' };
     if (S.me && S.code && S.me.room !== S.code) S.me = null;
 
     function show(v) { S.view = v; document.body.classList.toggle('in-game', v === 'vVillage'); document.body.classList.toggle('vv-on', v === 'vVillage'); ['vCode', 'vProfile', 'vWait', 'vVillage'].forEach(function (id) { $(id).classList.toggle('hide', id !== v); }); }

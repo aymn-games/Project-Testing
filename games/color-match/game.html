@@ -10,12 +10,24 @@
 <!-- نقاط المنصة (reportMatchPoints) بنهاية المباراة -->
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 <script src="../../auth/auth-client.js"></script>
+<script src="../../js/agp-remote-control.js"></script>
 <script src="../../auth/game-access-guard.js"></script>
 <script src="../../js/agp-stream-overlay.js"></script>
 <script src="../../js/agp-live-presence.js" data-game="color-match"></script>
 <link rel="stylesheet" href="cm-host.css">
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="../../js/agp-settings-theme.js"></script>
+<script>try { if (!localStorage.getItem('agp-theme')) throw 0; } catch (e) { document.documentElement.setAttribute('data-agps-theme', 'dark'); }</script>
+<script src="../../js/agp-screens.js"></script>
 <script src="cm-net.js"></script>
 <script src="cm-sfx.js"></script>
+<!-- بطاقات الإطارات والدخوليات باللوبي (نفس «برا السالفة»): agp-player-card + agp-entrance -->
+<script src="../../js/agp-core.js"></script>
+<script src="../../js/agp-events.js"></script>
+<script src="../../js/agp-player-card.js"></script>
+<script src="../../js/agp-entrance.js"></script>
 <script src="../../js/agp-win-card.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
@@ -68,7 +80,7 @@
 #lobby .qr img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 #lobby .lbody { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: clamp(12px,1.6vw,20px); }
 #lobby .lbody::-webkit-scrollbar { display: none; }
-#roster { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); grid-auto-rows: 54px; align-items: center; gap: 10px; }
+#roster { display: grid; grid-template-columns: var(--cols, repeat(5,minmax(0,1fr))); grid-auto-rows: var(--rowH, 54px); align-items: center; gap: var(--gap, 10px); }
 #lobby .lempty { grid-column: 1/-1; min-height: 140px; display: grid; place-items: center; border-radius: 18px; border: 1.5px dashed rgba(255,255,255,.1); color: #a39db4; font-size: 14px; text-align: center; padding: 20px; }
 #lobby .lcell { position: relative; min-width: 0; height: 100%; display: flex; align-items: center; animation: lrise .4s cubic-bezier(.2,1.3,.4,1) both; transition: opacity .3s; }
 #lobby .lcell.off { opacity: .45; }
@@ -76,12 +88,16 @@
 #lobby .lcell .pl { width: 100%; min-width: 0; display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 8px 0 7px; box-sizing: border-box; border-radius: 999px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.07); }
 #lobby .lcell .pl .av { width: 40px; height: 40px; flex: none; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--c); background: rgba(185,168,245,.2); font-size: 17px; font-weight: 800; color: #fff; }
 #lobby .lcell .ln { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: #f4f2f8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#lobby .lcell .pl .av { position: relative; overflow: hidden; }
+#lobby .lcell .pl .av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#lobby .lcell .fw { width: 100%; min-width: 0; display: flex; align-items: center; position: relative; }
+#lobby .lcell .fw .kick { position: absolute; z-index: 3; width: 24px; height: 24px; border-radius: 50%; background: rgba(10,8,18,.55); }
 #lobby .kick { flex: none; width: 30px; height: 30px; border: 0; background: transparent; padding: 0; color: #fca5a5; cursor: pointer; display: grid; place-items: center; opacity: .75; transition: opacity .2s, transform .2s; }
 #lobby .kick:hover { opacity: 1; transform: scale(1.15); }
 #lobby .kick svg { width: 14px; height: 14px; }
 #lobby .lfoot { flex-shrink: 0; display: flex; justify-content: center; align-items: center; gap: 12px; padding: clamp(10px,2vh,18px) 0 clamp(16px,3vh,28px); }
 #lobby .cta { width: 100%; max-width: 400px; display: flex; align-items: center; justify-content: center; gap: 10px; }
-@media (max-width: 720px) { #roster { grid-template-columns: repeat(2,minmax(0,1fr)); } #lobby .lkw { flex-direction: column-reverse; } }
+@media (max-width: 720px) { #lobby .lkw { flex-direction: column-reverse; } }
 
 /* المباراة */
 #play .top { width: 100%; max-width: 1180px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -125,9 +141,6 @@
 .rk.g1 .pos { color: #fcd34d; }
 .rk.g2 .pos { color: #e5e7eb; }
 .rk.g3 .pos { color: #fdba74; }
-.winbox { text-align: center; }
-.winbox .crown { font-size: clamp(56px,6vw,84px); animation: popIn .6s ease; }
-.winbox .wn { font: 700 clamp(32px,4vw,56px)/1.2 'IBM Plex Sans Arabic', sans-serif; background: linear-gradient(180deg, #fde68a, #f59e0b); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .cta.sm { width: auto; min-width: 220px; padding: 0 28px; }
 .cta.ghost { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); box-shadow: none; }
@@ -142,7 +155,7 @@ body.has3d #play { padding-top: 10px; }
 body.has3d #play .top { position: absolute; top: 10px; inset-inline: clamp(12px,2.5vw,32px); width: auto; max-width: none; pointer-events: none; }
 body.has3d .stagebox > div:first-child:not(.center) { max-width: min(640px, calc(100% - 340px)); }
 body.has3d .stagebox { max-width: none; }
-body.has3d .stagebox > div:first-child:not(.center):not(.winbox), body.has3d .center > div, body.has3d .winbox { padding: 10px 26px 12px; border-radius: 22px; background: rgba(18,12,26,.62); border: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+body.has3d .stagebox > div:first-child:not(.center), body.has3d .center > div { padding: 10px 26px 12px; border-radius: 22px; background: rgba(18,12,26,.62); border: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 body.has3d .stage-t { font-size: clamp(24px,2.6vw,38px); }
 body.has3d .center { flex: none; margin-top: 2vh; }
 body.has3d .big-n { font-size: clamp(90px,12vw,160px); }
@@ -366,7 +379,7 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
     // ---------------------------------------------------------------- المرسم ثلاثي الأبعاد (لو فشل، اللعبة تكمل بالواجهة العادية)
     try {
         import('./cm-scene.js').then(function (mod) {
-            try { S.stage3d = mod.createStage($('stage'), function () { return { G: S.G, room: S.room, side: sidePanel() }; }, { gfx: new URLSearchParams(location.search).get('gfx') || 'auto' }); document.body.classList.add('has3d'); }
+            try { S.stage3d = mod.createStage($('stage'), function () { return { G: S.G, room: S.room, side: sidePanel() }; }, { gfx: new URLSearchParams(location.search).get('gfx') || (NET.setup() || {}).gfx || 'auto' }); document.body.classList.add('has3d'); }
             catch (e) { no3d(e); }
         }).catch(no3d);
     } catch (e) { no3d(e); }
@@ -421,36 +434,97 @@ body.revealing #stage canvas { filter: blur(7px) saturate(1.05) brightness(.9); 
         $('play').classList.toggle('hide', !inGame);
         $('setBtn').classList.toggle('hide', inGame);   // الإعدادات من اللوبي بس (مثل «برا السالفة»)
         if (inGame) renderPlay(); else { hideWin(); renderLobby(); }
+        syncULob();
     }
 
     // ---------------------------------------------------------------- اللوبي
-    // بطاقة اللاعب: دائرة فيها أول حرف من اسمه، والاسم، وزر الإخراج (نفس بطاقة «برا السالفة» بدون الشخصيات)
-    var cells = {};
-    function lobbyCard(p) {
-        var ch = Array.from(String(p.name || '?').trim())[0] || '?';
-        return '<div class="pl"><span class="av">' + esc(ch.toUpperCase()) + '</span><span class="ln" title="' + esc(p.name) + '">' + esc(p.name) + '</span>' +
-            '<button class="kick" type="button" data-kick="' + esc(p.id) + '" aria-label="إخراج ' + esc(p.name) + '">' + X_SVG + '</button></div>';
+    // لوبي الدخول — نفس «برا السالفة» (out-of-coverage): صاحب الإطار ببطاقة الإطار المشتركة (js/agp-player-card.js) بعرض خانته،
+    // والباقي كبسولة صورة (أو أول حرف) + اسم، وكل بطاقة فيها ×. 5 بالصف (2 بالجوال)، ارتفاع الصف 54 (78 لو فيه إطار)
+    var FRAME_W_RATIO = 4.96, X_SIZE = 24;
+    var AGPx = function () { return window.AymanGamesPlatform || {}; };
+    var PCard = function () { return AGPx().playerCard; };
+    function hasFrame(p) { return !!(PCard() && p.frame && p.frame.imageFilename); }
+    function firstCh(p) { return (Array.from(String(p.name || '?').trim())[0] || '?').toUpperCase(); }
+    // صورة اللاعب بالإطار والدخولية: صورة حسابه، وإلا دائرة بأول حرف من اسمه
+    function picUrl(p) {
+        if (p.av) return p.av;
+        var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#4c3a86"/><text x="60" y="78" font-size="56" font-family="IBM Plex Sans Arabic,sans-serif" font-weight="700" fill="#fff" text-anchor="middle">' + esc(firstCh(p)) + '</text></svg>';
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     }
+    function kickBtn(p) { return '<button class="kick" type="button" data-kick="' + esc(p.id) + '" aria-label="إخراج ' + esc(p.name) + '">' + X_SVG + '</button>'; }
+    function lobbyCard(p) {
+        if (hasFrame(p)) return '<div class="fw" data-fid="' + esc(p.id) + '"></div>';
+        var img = p.av ? '<img src="' + esc(p.av) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '';
+        return '<div class="pl"><span class="av">' + esc(firstCh(p)) + img + '</span><span class="ln" title="' + esc(p.name) + '">' + esc(p.name) + '</span>' + kickBtn(p) + '</div>';
+    }
+    function fillFramed(box, p) {
+        var w = Math.floor(box.clientWidth); if (!w) return;
+        box.innerHTML = PCard().renderHtml({ id: p.id, name: p.name, avatarUrl: picUrl(p), frame: p.frame },
+            { showFrame: true, basePath: '../../', size: Math.max(20, Math.floor(w / FRAME_W_RATIO)) }) + kickBtn(p);
+        var plate = box.querySelector('[data-agp-pcard-name="1"]'), x = box.querySelector('.kick');
+        if (plate) {
+            var ph = plate.clientHeight; if (ph) { plate.style.fontSize = Math.max(9, Math.min(14, Math.round(ph * .65))) + 'px'; plate.style.lineHeight = '1.2'; }
+            plate.style.width = 'calc(' + plate.style.width + ' - ' + X_SIZE + 'px)';
+            var b = box.getBoundingClientRect(), r = plate.getBoundingClientRect();
+            x.style.left = Math.round(r.right - b.left) + 'px'; x.style.top = Math.round(r.top - b.top + r.height / 2 - X_SIZE / 2) + 'px';
+        } else { x.style.left = '0px'; x.style.top = '0px'; }
+    }
+    // الدخولية: أول ما يظهر اللاعب باللوبي (مرة وحدة لكل دخول — agp-entrance.js يمنع التكرار)
+    var entered = {};
+    function playEntrance(p) {
+        var AE = AGPx().entrance; if (!AE || !p.entrance || entered[p.id]) return;
+        entered[p.id] = 1;
+        try { AE.play({ id: 'colormatch:' + (p.tiktok || p.id), name: p.name, avatarUrl: picUrl(p), frame: p.frame || null, entrance: p.entrance }, { rejoin: true }); } catch (e) { }
+    }
+    var cells = {}, lobbyW = 0;
     function renderLobby() {
         var R = S.room; if (!R) return;
-        var list = R.players, box = $('roster'), seen = {};
+        var list = R.players, box = $('roster'), seen = {}, framed = list.some(hasFrame), narrow = innerWidth < 720;
+        box.style.setProperty('--cols', narrow ? 'repeat(2,minmax(0,1fr))' : 'repeat(5,minmax(0,1fr))');
+        box.style.setProperty('--rowH', framed ? '78px' : '54px'); box.style.setProperty('--gap', framed ? '6px 10px' : '10px');
         var empty = box.querySelector('.lempty');
         if (!list.length && !empty) box.insertAdjacentHTML('afterbegin', '<div class="lempty">بانتظار انضمام اللاعبين…</div>');
         if (list.length && empty) empty.remove();
+        var resized = lobbyW !== innerWidth; lobbyW = innerWidth;
         list.forEach(function (p) {
             seen[p.id] = true;
+            var key = p.name + '|' + (p.av ? p.av.length + p.av.slice(-24) : '') + '|' + (hasFrame(p) ? JSON.stringify(p.frame) : '') + '|' + framed;
             var c = cells[p.id];
-            if (!c) { c = cells[p.id] = document.createElement('div'); c.className = 'lcell'; box.appendChild(c); }
-            if (c.dataset.key !== p.name) { c.dataset.key = p.name; c.innerHTML = lobbyCard(p); }
+            if (!c) { c = cells[p.id] = document.createElement('div'); c.className = 'lcell'; box.appendChild(c); playEntrance(p); }
+            if (c.dataset.key !== key || (resized && hasFrame(p))) {
+                c.dataset.key = key; c.innerHTML = lobbyCard(p);
+                if (hasFrame(p)) fillFramed(c.firstChild, p);
+            }
             c.classList.toggle('off', !p.online);
         });
-        Object.keys(cells).forEach(function (id) { if (!seen[id]) { cells[id].remove(); delete cells[id]; } });
+        Object.keys(cells).forEach(function (id) { if (!seen[id]) { cells[id].remove(); delete cells[id]; delete entered[id]; } });
+        if (framed && PCard() && PCard().fitAllNames) PCard().fitAllNames(box);
         $('cnt').textContent = list.length; $('cntMax').textContent = R.settings.maxPlayers;
         if (S.lobbyN != null && list.length !== S.lobbyN) SFX.cue(list.length > S.lobbyN ? 'join' : 'leave'); S.lobbyN = list.length;
         var ok = list.length >= 1;
         $('startBtn').disabled = !ok;
         $('startTxt').textContent = ok ? (R.matches ? 'ابدأ جولة جديدة' : 'ابدأ المباراة') : 'بانتظار اللاعبين';
     }
+    // ---- لوبي الباركود الموحّد (js/agp-screens.js) فوق اللوبي القديم؛ المنطق كله على عناصره ----
+    var ULOB = null, ulobKey = '';
+    function syncULob() {
+        var SC = window.AGPScreens, R = S.room; if (!SC || !R || !S.code) return;
+        var on = !$('lobby').classList.contains('hide');
+        if (!ULOB) { ULOB = SC.mountLobby({ title: 'طابق اللون', max: String(R.settings.maxPlayers), startLabel: 'ابدأ المباراة',
+            join: { code: S.code, url: location.origin + '/', link: function () { return joinUrl(); } },
+            onStart: function () { $('startBtn').click(); },
+            onKick: function (id) { net.send({ t: 'kick', id: id }); },
+            onExit: function () { SC.askExit('ترجع للإعدادات؟', function () { $('setBtn').click(); }); } });
+            ULOB.root.style.zIndex = '60'; }   // فوق هيدر اللعبة
+        ULOB.show(on); if (!on) return;
+        var key = S.code + '|' + R.settings.maxPlayers + '|' + R.players.map(function (p) { return p.id + p.name + (p.av ? p.av.length : 0) + (hasFrame(p) ? p.frame.imageFilename : ''); }).join(',');
+        if (key !== ulobKey) { ulobKey = key; ULOB.setJoin(S.code, location.origin + '/'); ULOB.setMax(String(R.settings.maxPlayers));
+            ULOB.render(R.players.map(function (p) { return { id: p.id, name: p.name, avatar: picUrl(p), frame: hasFrame(p) ? p.frame : null }; })); }
+        ULOB.setStart(!$('startBtn').disabled);
+        var sb = ULOB.root.querySelector('.agps-start');   // «ابدأ جولة جديدة» بعد أول مباراة (نص الزر قبل أيقونته)
+        if (sb && sb.firstChild && sb.firstChild.nodeType === 3) sb.firstChild.nodeValue = R.matches ? 'ابدأ جولة جديدة' : 'ابدأ المباراة';
+    }
+    addEventListener('resize', function () { if (S.room && !S.room.started) renderLobby(); });
     $('roster').addEventListener('click', function (e) { var b = e.target.closest('[data-kick]'); if (b) net.send({ t: 'kick', id: b.getAttribute('data-kick') }); });
     $('startBtn').onclick = function () { SFX.cue('start'); net.send({ t: 'start' }); };
     // الصوت: كتم ومستوى (يتحفظ بالجهاز)

@@ -6,6 +6,9 @@
 <script src="../../js/agp-dc-raw-guard.js"></script>
 <script src="../../js/agp-wide-scale.js" data-min-height="680"></script>
 <title>شد الحبل — ألعاب أيمن</title>
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;900&display=swap" rel="stylesheet">
 <script src="../../js/agp-core.js"></script>
 <script src="../../js/agp-events.js"></script>
 <script src="../../js/agp-timer-manager.js"></script>
@@ -25,6 +28,9 @@
 <script src="../../js/agp-entrance.js"></script>
 <script src="../../assets/tiktok-gifts/tiktok-gifts.js"></script>
 <script src="tow-platform.js"></script>
+<script src="../../js/agp-settings-theme.js"></script>
+<script>try { if (!localStorage.getItem('agp-theme')) throw 0; } catch (e) { document.documentElement.setAttribute('data-agps-theme', 'dark'); }</script>
+<script src="../../js/agp-screens.js"></script>
 <script src="./support.js"></script>
 <template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#7c3aed"/><text x="50" y="64" font-size="40" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="700">ح</text></svg></template>
     <script src="../../js/agp-apple-emoji.js"></script>
@@ -46,7 +52,8 @@ input::placeholder{color:#6f6a7c}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 </style>
 </helmet>
-<div dir="rtl" style="position:fixed;inset:0;overflow:hidden;background:#07060b;font-family:'IBM Plex Sans Arabic',sans-serif;color:#f4f2f8">
+<!-- اللوبي نفسه يرسمه AGPScreens.mountTeamLobby (لوبي الفريقين الموحّد)، وهالقالب مخفي — منطق الدخول والتحكم عن بعد باقي بالمكوّن تحت -->
+<div dir="rtl" style="display:none;position:fixed;inset:0;overflow:hidden;background:#07060b;font-family:'IBM Plex Sans Arabic',sans-serif;color:#f4f2f8">
   {{ fx }}
 
   <header style="position:fixed;top:0;left:0;right:0;z-index:50;height:80px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:clamp(10px,1.2vw,24px);padding:0 clamp(12px,1.25vw,24px);box-sizing:border-box;background:rgba(10,9,15,.72);border-bottom:1px solid rgba(255,255,255,.07);backdrop-filter:blur(16px)">
@@ -155,14 +162,25 @@ class Component extends DCLogic {
     this.fit=()=>this.setState({narrow:innerWidth<820}); addEventListener('resize',this.fit);
     // للتجربة من الكونسول: lobbyChat('سعد','لهب')
     window.lobbyChat=(u,t,isFollower=true)=>this.onChat(this.reg.nameFor({id:'dev:'+u,name:u}),t,isFollower);
-    TOW.connect(); this.unsub=TOW.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower)); }
+    TOW.connect(); this.unsub=TOW.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower));
+    // لوبي الفريقين الموحّد (js/agp-screens.js): الفريق الأيسر يسار والأيمن يمين
+    const SCR=window.AGPScreens;
+    this.TL=SCR.mountTeamLobby({ ltr:true, teams:TEAMS.map(t=>({name:t.name,keyword:t.keyword,color:t.color,max:t.max})), startLabel:'ابدأ السحب',
+      onStart:()=>this.renderVals().start(),
+      onKick:(n,i)=>this.setState(st=>({roster:st.roster.map((list,k)=>k===i?list.filter(x=>x!==n):list)})),
+      onExit:()=>SCR.askExit('بترجع لشاشة الإعدادات',()=>{ location.href='index.html'; }) });
+    this.syncTL(); }
+  componentDidUpdate(){ this.syncTL(); }
+  syncTL(){ if(!this.TL) return; const S=this.state;
+    this.TL.render(TEAMS.map((t,i)=>(S.roster[i]||[]).map(n=>{ const fr=this.reg.framed(n); return {id:n,name:n,avatar:this.reg.avatar(n)||null,frame:fr?fr.frame:null}; })));
+    this.TL.setStart(TEAMS.every((t,i)=>(S.roster[i]||[]).length)); }
   componentWillUnmount(){ removeEventListener('resize',this.fit); this.unsub?.(); clearTimeout(this.tt); }
   // كلمة الفريق تدخل اللاعب، وكلمة الفريق الثاني تنقله (لو فيه مكان)
   onChat(user,text,follower){ const S=this.state;
-    const r=TOW.join(TEAMS.map((t,i)=>({...t,members:S.roster[i]||[]})),user,text,{followersOnly:!!SETUP?.followersOnly,isFollower:follower}); if(!r) return;
+    const r=TOW.join(TEAMS.map((t,i)=>({...t,members:S.roster[i]||[]})),user,text,{followersOnly:!!SETUP?.followersOnly,lockTeams:!!SETUP?.lockTeams,isFollower:follower}); if(!r) return;
     if(r.toast) this.toastMsg(r.toast); if(!r.ok) return;
     this.setState(st=>({roster:st.roster.map((l,i)=>i===r.k?[...l,user]:l.filter(x=>x!==user))})); }
-  toastMsg(t){ this.setState({toast:t}); clearTimeout(this.tt); this.tt=setTimeout(()=>this.setState({toast:null}),2400); }
+  toastMsg(t){ if(this.TL) this.TL.toast(t); this.setState({toast:t}); clearTimeout(this.tt); this.tt=setTimeout(()=>this.setState({toast:null}),2400); }
   shut(k){ this.setState({[k+'Out']:true}); setTimeout(()=>this.setState({[k]:false,[k+'Out']:false}),260); }
 
   buildFx(){

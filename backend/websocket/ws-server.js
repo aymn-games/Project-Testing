@@ -314,7 +314,7 @@ var GAME_NAMES = {
   'lamha': 'محِك العقول', 'hasila': 'حصيلة', 'arena': 'الحلبة', 'pyramid': 'الهرم',
   'box-war': 'استحواذ', 'currency-quiz': 'عملات العالم', 'out-of-coverage': 'برا السالفة', 'kashfha': 'اكشفها',
   'real-or-ai': 'حقيقية ولا ذكاء؟', 'akfash': 'صِدها', 'robo-cleaner': 'روبوت التنظيف',
-  'color-match': 'طابق اللون'
+  'color-match': 'طابق اللون', 'wolf': 'أنا الذيب باكلكم', 'sheep-duel': 'نطحة', 'taq-taqiyah': 'طاق طاق طاقية'
 };
 
 // صفحات الألعاب: /games/<slug>/ و /discord-games/<slug>/
@@ -636,6 +636,11 @@ function handleConnectMessage(connectionId, socket, payload, skipLiveCheck) {
         var totalValue = (Number(data.giftValue) || 0) * (Number(data.repeatCount) || 1);
         entry.pendingStats.giftsValue += totalValue;
       }
+    },
+
+    // أول ضغطة من هدية متسلسلة — إشارة مبكرة للعبة فقط (بدون إحصائيات: الهدية تنحسب من onGift عند نهاية التسلسل)
+    onGiftStart: function (data) {
+      if (!isOverlay) sendEnvelope(socket, builder.buildGiftStartMessage(platform, data.id, data.name, data.giftName, data.giftValue, data.giftId, data.avatarUrl));
     },
 
     onFollow: function (data) {

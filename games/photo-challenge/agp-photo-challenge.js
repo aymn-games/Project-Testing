@@ -42,6 +42,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         team2Name: 'الفريق الثاني',
         team2Keyword: '',
         followersOnly: false,
+        lockTeams: false, // «التنقل بين الفرق»: true = اللاعب يثبت بأول فريق دخله
         maxPlayers: null, // فاضي = بدون حد أقصى
         answerDurationSeconds: 90,
         winPoints: 20
@@ -205,6 +206,14 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             return '<button type="button" class="pc-pill-btn' + active + '" data-key="followersOnly" data-value="' + opt.value + '">' + opt.label + '</button>';
         }).join('');
 
+        var lockPills = [
+            { value: false, label: 'مسموح' },
+            { value: true, label: 'ممنوع' }
+        ].map(function (opt) {
+            var active = (_settings.lockTeams === opt.value) ? ' pc-pill-active' : '';
+            return '<button type="button" class="pc-pill-btn' + active + '" data-key="lockTeams" data-value="' + opt.value + '">' + opt.label + '</button>';
+        }).join('');
+
         var durationPills = DURATION_OPTIONS.map(function (opt) {
             var active = (_settings.answerDurationSeconds === opt.value) ? ' pc-pill-active' : '';
             return '<button type="button" class="pc-pill-btn' + active + '" data-key="answerDurationSeconds" data-value="' + opt.value + '">' + opt.label + '</button>';
@@ -241,6 +250,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '<div class="pc-row" id="pc-row-followersOnly">' +
                 '<div class="pc-pill-group">' + joinPills + '</div>' +
                 '<span class="pc-row-label">🔑 مين يقدر يدخل؟</span>' +
+            '</div>' +
+
+            '<div class="pc-row" id="pc-row-lockTeams">' +
+                '<div class="pc-pill-group">' + lockPills + '</div>' +
+                '<span class="pc-row-label">🔒 التنقل بين الفرق</span>' +
             '</div>' +
 
             '<div class="pc-max-players-field">' +
@@ -282,6 +296,11 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         el('pc-row-followersOnly').addEventListener('click', function (e) {
             var btn = e.target.closest('.pc-pill-btn'); if (!btn) return;
             _settings.followersOnly = (btn.getAttribute('data-value') === 'true');
+            renderSettingsScreen();
+        });
+        el('pc-row-lockTeams').addEventListener('click', function (e) {
+            var btn = e.target.closest('.pc-pill-btn'); if (!btn) return;
+            _settings.lockTeams = (btn.getAttribute('data-value') === 'true');
             renderSettingsScreen();
         });
         el('pc-row-duration').addEventListener('click', function (e) {
@@ -467,7 +486,33 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         wireLobbyRemoveButtons(grid2);
 
         el('pc-start-round-btn').disabled = !(players1.length && players2.length);
+        syncTeamLobby();
     }
+
+    // ---- لوبي الفريقين وفوز الفريق الموحّدين (js/agp-screens.js) فوق شاشات اللعبة؛ المنطق كله على أزرارها القديمة ----
+    var TEAM_HEX = { team1: '#80d4ff', team2: '#ff4dff' };   // نفس --pc-team1/--pc-team2 بـstyle.css
+    var _TL = null, _TW = null, _TWPTS = null, _tlKey = '';
+    function syncTeamLobby() {
+        var SC = window.AGPScreens; if (!SC) return;
+        var on = _screen === 'lobby' && _lobbyEl && _lobbyEl.style.display !== 'none';
+        var teams = [{ name: _settings.team1Name, keyword: _settings.team1Keyword, color: TEAM_HEX.team1, max: '∞' },
+                     { name: _settings.team2Name, keyword: _settings.team2Keyword, color: TEAM_HEX.team2, max: '∞' }];
+        if (!_TL) {
+            if (!on) return;
+            _TL = SC.mountTeamLobby({ teams: teams, startLabel: 'الدخول للمباراة',
+                onStart: function () { var b = el('pc-start-round-btn'); if (b && !b.disabled) b.click(); },
+                onKick: function (id) { AGP.player.removePlayer(id); renderLobbyPlayerGrids(); },
+                onExit: function () { SC.askExit('ترجع لمكتبة الألعاب؟', function () { el('pc-lobby-back-library-btn').click(); }); } });
+            _TL.root.style.zIndex = '9000';
+        }
+        _TL.show(!!on); if (!on) { _tlKey = ''; return; }
+        teams.forEach(function (t, k) { _TL.setTeam(k, t); });
+        var rosters = [TEAM1, TEAM2].map(function (t) { return getTeamPlayers(t).map(function (p) { return { id: p.id, name: p.name || p.id, avatar: p.avatarUrl || null, frame: p.frame && p.frame.imageFilename ? p.frame : null }; }); });
+        var key = JSON.stringify(rosters) + JSON.stringify(teams);
+        if (key !== _tlKey) { _tlKey = key; _TL.render(rosters); }
+        _TL.setStart(!el('pc-start-round-btn').disabled);
+    }
+    if (window.AGPScreens) AGPScreens.watchPoints(function (v) { _TWPTS = v; if (_TW && _TW.isOpen()) _TW.setPoints(v); });
 
     function wireCommentListenerForJoining() {
         if (_commentUnsub) return;
@@ -489,6 +534,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
 
             var existing = findPlayerById(payload.id);
             if (existing && existing.team === team) return; // منضم بنفس الفريق أصلاً
+            if (existing && _settings.lockTeams) return; // «التنقل بين الفرق: ممنوع» -- يثبت بأول فريق دخله
 
             // لو منضم بفريق ثاني، يتحوّل بحرية للفريق الجديد (قبل بدء الجولة فقط)
             if (existing) AGP.player.removePlayer(payload.id);
@@ -946,6 +992,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
     function renderMatchScreen() {
         _screen = 'match';
         if (_lobbyEl) _lobbyEl.style.display = 'none';
+        syncTeamLobby();
         if (AGP.lobby && typeof AGP.lobby.close === 'function') AGP.lobby.close();
 
         var root = ensureMatchEl();
@@ -1066,6 +1113,7 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
             '</div>';
 
         _winnerDim.style.display = 'flex';
+        showTeamWin(winningTeam, winningTeamName, winScore, loseScore, winningPlayers);
 
         el('pc-winner-replay-btn').addEventListener('click', function () {
             AGP.scoreManager.reset(SCORE_KEY_TEAM1);
@@ -1080,6 +1128,24 @@ window.AymanGamesPlatform = window.AymanGamesPlatform || {};
         });
         el('pc-winner-newmatch-btn').addEventListener('click', function () { window.location.reload(); });
         el('pc-winner-home-btn').addEventListener('click', function () { window.location.href = '../../games.html'; });
+    }
+
+    // فوز الفريق الموحّد فوق نافذة الفوز القديمة (تبقى مخفية وأزرارها هي اللي تنضغط)، والـMVP صاحب أعلى نقاط بالفريق
+    function showTeamWin(team, name, winScore, loseScore, players) {
+        var SC = window.AGPScreens; if (!SC) return;
+        if (!_TW) {
+            _TW = SC.mountTeamWin({ game: 'تحدي الصور',
+                onAgain: function () { _TW.hide(); _winnerDim.style.visibility = ''; el('pc-winner-replay-btn').click(); },
+                onNew: function () { el('pc-winner-newmatch-btn').click(); },
+                onExit: function () { el('pc-winner-home-btn').click(); } });
+            _TW.root.style.zIndex = '9000';
+        }
+        _winnerDim.style.visibility = 'hidden';
+        var mem = players.slice().sort(function (a, b) { return AGP.scoreManager.getScore(b.id) - AGP.scoreManager.getScore(a.id); });
+        _TW.show({ team: { name: name, color: TEAM_HEX[team] },
+            players: mem.map(function (p) { return { id: p.id, name: p.name || p.id, avatar: p.avatarUrl || null, winCard: p.winCard || null }; }),
+            mvpId: mem.length && AGP.scoreManager.getScore(mem[0].id) > 0 ? mem[0].id : null,
+            points: _TWPTS, sub: winScore + ' نقطة مقابل ' + loseScore });
     }
 
     function checkForWinner() {

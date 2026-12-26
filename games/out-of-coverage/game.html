@@ -23,6 +23,12 @@
 <script src="../../auth/game-access-guard.js"></script>
 <script src="../../js/agp-stream-overlay.js"></script>
 <script src="../../js/agp-live-presence.js" data-game="out-of-coverage"></script>
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="../../js/agp-settings-theme.js"></script>
+<script>try { if (!localStorage.getItem('agp-theme')) throw 0; } catch (e) { document.documentElement.setAttribute('data-agps-theme', 'dark'); }</script>
+<script src="../../js/agp-screens.js"></script>
 <script src="oc-net.js"></script>
 <script src="oc-gfx.js"></script>
 <script src="../mafia/mafia-looks.js"></script>
@@ -798,6 +804,25 @@ body.inlobby .vignette { opacity: .6; }
         $('startTxt').textContent = ok ? (R.matches ? 'ابدأ جولة جديدة' : 'ابدأ المباراة') : 'تحتاج ' + need + ' لاعبين (' + list.length + '/' + need + ')';
     }
     addEventListener('resize', function () { if (S.room && !S.room.started) renderLobby(); });
+    // ---- لوبي الباركود الموحّد (js/agp-screens.js) فوق #lobby القديم؛ المنطق كله على عناصره (البدء، الطرد، الإعدادات) ----
+    // يختفي لما #lobby يتسكّر (closing/shut) عشان نافذة «إعدادات المباراة» تطلع، ويرجع مع lobbyBack.
+    var ULOB = null, ulobKey = '';
+    function syncULob() {
+        var SC = window.AGPScreens, R = S.room; if (!SC) return;
+        var l = $('lobby'), on = !!R && !R.started && !l.classList.contains('hide') && !l.classList.contains('closing') && !l.classList.contains('shut');
+        if (!ULOB) { if (!on) return;
+            ULOB = SC.mountLobby({ title: 'برا السالفة', max: String(R.settings.maxPlayers), startLabel: 'ابدأ المباراة',
+                join: { code: S.code, url: location.origin + '/', link: function () { return joinUrl(); } },
+                onStart: function () { $('startBtn').click(); },
+                onKick: function (id) { net.send({ t: 'kick', id: id }); },
+                onExit: function () { SC.askExit('ترجع للإعدادات؟', function () { $('setBtn').click(); }); } }); }
+        ULOB.show(on); if (!on) return;
+        var key = S.code + '|' + R.settings.maxPlayers + '|' + R.players.map(function (p) { return p.id + p.name + (p.avatar || p.look || JSON.stringify(p.cl || '')) + (hasFrame(p) ? p.frame.imageFilename : ''); }).join(',');
+        if (key !== ulobKey) { ulobKey = key; ULOB.setJoin(S.code, location.origin + '/'); ULOB.setMax(String(R.settings.maxPlayers));
+            ULOB.render(R.players.map(function (p) { return { id: p.id, name: p.name, avatar: picUrl(p), frame: hasFrame(p) ? p.frame : null }; })); }
+        ULOB.setStart(R.players.length >= R.minPlayers);
+    }
+    new MutationObserver(syncULob).observe($('lobby'), { attributes: true, attributeFilter: ['class'] });
     $('roster').addEventListener('click', function (e) {
         var b = e.target.closest('[data-kick]'); if (b) net.send({ t: 'kick', id: b.getAttribute('data-kick') });
     });
@@ -979,6 +1004,7 @@ body.inlobby .vignette { opacity: .6; }
         $('setBtn').classList.toggle('hide', !R || (!inLobby && (!G || G.stage.k === 'over')));
         document.body.classList.toggle('inlobby', inLobby);
         if (inLobby) renderLobby();
+        syncULob();
         if (!R || !G || inLobby) { $('skipBtn').classList.add('hide'); hideMatch(); return; }
         renderMatch();
     }

@@ -21,7 +21,12 @@
 <script src="../../auth/game-access-guard.js"></script>
 <script src="../../js/agp-live-watch.js"></script>
 <script src="../../js/agp-player-card.js"></script>
+<script src="../../js/agp-elim-card.js"></script>
 <script src="../../js/agp-win-card.js"></script>
+<link rel="stylesheet" href="../../css/agp-settings-screen.css">
+<link rel="stylesheet" href="../../css/agp-screens.css">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="../../js/agp-screens.js"></script>
 <script src="bm-platform.js"></script>
 <script src="./support.js"></script>
     <script src="../../js/agp-apple-emoji.js"></script>
@@ -179,6 +184,8 @@ input:focus{outline:none}
 
   <sc-if value="{{ isBoom }}" hint-placeholder-val="{{ false }}">
     <div style="position:fixed;inset:0;z-index:81;display:grid;place-items:center;background:rgba(5,4,8,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);animation:{{ boomOv }}">
+      <sc-if value="{{ ecOn }}" hint-placeholder-val="{{ false }}"><div style="width:min(860px, calc(100vw - 32px));animation:{{ boomAn }};filter:drop-shadow(0 30px 70px rgba(0,0,0,.6))">{{ ecEl }}</div></sc-if>
+      <sc-if value="{{ ecStd }}" hint-placeholder-val="{{ true }}">
       <div style="width:min(420px, calc(100vw - 24px));box-sizing:border-box;padding:30px 28px 24px;border-radius:28px;background:#110f17;border:1px solid rgba(255,255,255,.09);box-shadow:0 30px 80px rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;animation:{{ boomAn }}">
         <span style="font:700 15px 'Zain';color:#8a8596;letter-spacing:.02em">⏰ انتهى الوقت</span>
         <div style="position:relative;width:140px;height:140px;display:grid;place-items:center">
@@ -205,10 +212,11 @@ input:focus{outline:none}
         </sc-if>
         <div style="width:100%;height:4px;margin-top:4px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden"><span style="display:block;height:100%;background:#ef4444;opacity:.7;animation:drain 3s linear forwards"></span></div>
       </div>
+      </sc-if>
     </div>
   </sc-if>
 
-  <sc-if value="{{ isOver }}" hint-placeholder-val="{{ false }}">
+  <sc-if value="{{ false }}" hint-placeholder-val="{{ false }}">
     <div style="position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;overflow:hidden;box-sizing:border-box;background:rgba(8,4,16,.38);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-family:'Zain',sans-serif;font-size:18px;animation:fade .3s ease">
       <div style="text-align:center;max-width:100%;display:flex;flex-direction:column;align-items:center">
         <div style="position:relative;width:160px;height:160px;overflow:hidden;margin-bottom:18px;border-radius:24px;display:grid;place-items:center;box-sizing:border-box;border:1px dashed rgba(167,139,250,.4);background:rgba(255,255,255,.03);animation:agpPop .45s cubic-bezier(.2,1,.3,1) both">
@@ -360,7 +368,16 @@ class Component extends DCLogic {
     return {players:players.map(p=>({...p,id:map[p.id]})).sort((a,b)=>a.id-b.id), map}; }
   fresh(){ const pl=this.roster().map((n,i)=>({id:i+1,ci:i,name:n,img:this.reg.avatar(n),out:false}));
     return { players:this.cfg().shuffle?this.renumber(pl).players:pl, phase:'idle', round:1, holder:null, holderKey:0, endAt:0, total:1, now:0, log:[], victim:null, killer:null, winner:null, lastSec:-1 }; }
-  componentDidMount(){ this.setState(s=>({ever:s.players.map(p=>p.name)}));
+  // شاشة الفوز الموحّدة (js/agp-screens.js) — بدل شاشة القالب القديمة
+  mountWinScr(){ const V=()=>this.renderVals(); this.WIN=AGPScreens.mountWin({ game:'القنبلة', onAgain:()=>V().restart(), onNew:()=>V().toSetup(), onExit:()=>V().confirmExit() }); }
+  componentDidUpdate(){ this.syncWin(); }
+  syncWin(){ const W=this.WIN; if(!W) return; const s=this.state, open=s.phase==='over', name=open?((s.players.find(p=>p.id===s.winner)||{}).name||''):'';
+    if(!open||!name){ if(W.isOpen()) W.hide(); this._wk=null; return; }
+    const key=name;
+    if(this._wk!==key){ this._wk=key; this._wp=s.pts; const p=this.reg.player(name), vid=(this.reg.winVideo&&this.reg.winVideo(name))||null;
+      W.show({ player:{id:p.id,name:name,avatar:p.avatarUrl||null,winCard:p.winCard||null,winVideo:vid}, total:s.players.length, points:s.pts, line2:null }); }
+    else if(this._wp!==s.pts){ this._wp=s.pts; W.setPoints(s.pts); } }
+  componentDidMount(){ this.mountWinScr(); this.setState(s=>({ever:s.players.map(p=>p.name)}));
     this.fit=()=>{ let sc=(innerHeight-80)/1000, dw=innerWidth/sc; if(dw<1920){ sc=Math.min(innerWidth/1920,sc); dw=1920; } dw=Math.min(dw,2600); this.setState({narrow:innerWidth<820,scale:sc,dW:Math.round(dw)}); }; this.fit(); addEventListener('resize',this.fit);
     // الشات من البث المتصل بمكتبة الألعاب (adapters/agp-tiktok-adapter.js)
     BM.connect(); this.unsub=BM.onComment(p=>this.onChat(this.reg.nameFor(p),p.text,!!p.isFollower));
@@ -453,6 +470,11 @@ class Component extends DCLogic {
     this.boomSound();
     clearTimeout(this.bt); this.bt=setTimeout(()=>{ this.setState({boomOut:true}); this.bt=setTimeout(()=>{ this.setState({boomOut:false}); this.afterBoom(); },300); },3000);
   }
+  // بطاقة الإقصاء (js/agp-elim-card.js) — تحل محل نافذة الانفجار لو اللي رمى القنبلة يملك بطاقة مفعّلة («X أقصى Y»)،
+  // ولو انفجرت بيده من بداية الجولة (ما أحد رماها عليه) تطلع بطاقته هو بسبب انتهاء الوقت (نفس روليت روسي)
+  elimView(S,vp){ if(S.phase!=='boom'||!vp) return {ecOn:false,ecStd:true,ecEl:null};
+    const actor=S.killer?this.reg.player(S.killer.name):this.reg.player(vp.name), el=BM.elimCard(actor,this.reg.player(vp.name),'ec'+S.round+vp.name,S.killer?null:'timeout');
+    return {ecOn:!!el,ecStd:!el,ecEl:el}; }
   afterBoom(){ const A=this.alive(); if(A.length<=1){ this.setState({phase:'over',winner:A[0]?A[0].id:null}); this.reportPoints(A[0]); [[523.25,0,.22],[659.25,160,.22],[783.99,320,.5]].forEach(([f,t,d])=>setTimeout(()=>this.tone(f,d,'sine',.15),t)); }
     else this.setState(s=>{ const nx={phase:'idle',holder:null,round:s.round+1}; if(!this.cfg().shuffle) return nx;
       const r=this.renumber(s.players), m=id=>r.map[id]??id; return {...nx,players:r.players,joiners:s.joiners.map(m),victim:s.victim==null?null:m(s.victim)}; }); }
@@ -524,7 +546,7 @@ class Component extends DCLogic {
       startLbl:S.round===1?'💣 ابدأ اللعب':'💣 الجولة التالية', startRound:()=>this.startRound(),
       log:S.log.map((g,i)=>({...g,c:i===0?'#f4f2f8':'#8a8596'})),
       victim:vp?{name:vp.name,id:vp.id,ini:ini(vp.name),av:avOf(vp),img:vp.img||null}:{},
-      hasKiller:!!S.killer, noKiller:S.phase==='boom'&&!S.killer, killer:S.killer?{...S.killer,ini:ini(S.killer.name),av:avOf(S.killer)}:{}, afterBoom:()=>this.afterBoom(), afterLbl:A.length<=1?'🏆 عرض الفائز':'متابعة',
+      ...this.elimView(S,vp), hasKiller:!!S.killer, noKiller:S.phase==='boom'&&!S.killer, killer:S.killer?{...S.killer,ini:ini(S.killer.name),av:avOf(S.killer)}:{}, afterBoom:()=>this.afterBoom(), afterLbl:A.length<=1?'🏆 عرض الفائز':'متابعة',
       shakeAn:'none',
       winVideoEl,
       winner:wp?{name:wp.name,ini2:[...wp.name].filter(c=>/[^\s_\d]/.test(c)).slice(0,2).join(''),img:wp.img||'',imgOp:wp.img?1:0,wcOn:!!wc,wcStd:!wc,wcEl:wc,

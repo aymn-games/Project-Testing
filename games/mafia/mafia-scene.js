@@ -208,7 +208,10 @@ export function createStage(container, getFrame, opts) {
     const onCue = opts.onCue || (() => {}), onAmbience = opts.onAmbience || (() => {});
     // خفة: بدون antialias (الصورة تمر على composer فما كان له أثر أصلاً)، دقة أقل شوي، وظلال PCF عادية بدل الناعمة
     const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.25));
+    // الرسومات (إعداد gfx): تلقائي = متوازنة وتنزل لحالها لو طاحت الإطارات، ضعيفة = وضع الأداء من البداية،
+    // ضعيفة جداً = وضع الأداء بدقة 0.6، متوازنة/قوية = ثابتة (قوية بدقة أعلى)
+    const gfx = ['min', 'low', 'mid', 'high'].indexOf(opts.gfx) >= 0 ? opts.gfx : 'auto';
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, gfx === 'high' ? 2 : 1.25));
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -638,46 +641,73 @@ export function createStage(container, getFrame, opts) {
 
     // ---------------------------------------------------------------- اللاعبين
     const chars = new Map();   // id -> {c, stool, tag, bubble, badge, seat, angle, lookKey}
-    // أول 25 بأسمائهم على قوس ورا النار، ووجيههم للنار والكاميرا (الكاميرا ثابتة قدّام، فكل الوجيه تبان):
-    // صف قدّام لين 12، والباقي صف ورا أعلى شوي على درجة حجر (مثل المدرّج). والباقي (لين 200) حلقات أبعد بشخصيات أصغر وبدون أسماء
-    const INNER = 25, FRONT_MAX = 12, RINGS = [[9.6, 28], [11.2, 33], [12.8, 38], [14.4, 43], [16, 48]];   // الحلقات البعيدة أقواس بعد (ورا)
-    const ROW1_R = 4.6, ROW2_R = 6.9, ROW2_Y = 0.9;
-    function rowCounts(n) { const m = Math.min(n, INNER); if (m <= FRONT_MAX) return [m, 0]; const f = Math.ceil(m * 0.44); return [f, m - f]; }
-    function arcSpan(cnt, step) { return Math.min(Math.PI * 1.12, Math.max(0, cnt - 1) * step); }   // القوس يكبر مع العدد لين ~200° (أطرافه ما توصل قدّام الكاميرا)
-    function seatPos(i, n) {
-        if (i < INNER) {
-            const [f, b] = rowCounts(n), back = i >= f, j = back ? i - f : i, cnt = back ? b : f;
-            const r = back ? ROW2_R : Math.max(3.4, Math.min(ROW1_R, 2.4 + cnt * 0.22)), span = arcSpan(cnt, back ? 0.3 : 0.36);
-            const a = -Math.PI / 2 + (cnt > 1 ? (j / (cnt - 1) - 0.5) * span : 0);   // وسط القوس ورا النار (z سالب)
-            return { x: Math.cos(a) * r, y: back ? ROW2_Y : 0, z: Math.sin(a) * r, a, r, inner: true };
-        }
-        let j = i - INNER, left = n - INNER;
-        for (let k = 0; k < RINGS.length; k++) {
-            const [r, cap] = RINGS[k], cnt = Math.min(cap, left);
-            if (j < cnt) { const a = -Math.PI / 2 + (cnt > 1 ? (j / (cnt - 1) - 0.5) * Math.PI * 1.15 : 0); return { x: Math.cos(a) * r, z: Math.sin(a) * r, a, r, inner: false }; }
-            j -= cnt; left -= cnt;
-        }
-        const a = -Math.PI / 2 + ((j * 0.37) % (Math.PI * 1.15)) - Math.PI * 0.575; return { x: Math.cos(a) * 17.6, z: Math.sin(a) * 17.6, a, r: 17.6, inner: false };
+    // الجلسة: مدرّج خشب بدورين على شكل نصف دائرة ورا النار، ووجيه الكل للنار والكاميرا.
+    // الدور الأول على الأرض، والثاني مرفوع فوق منصّة خشب. كل اللاعبين (لين 200) يجلسون على الدورين:
+    // المسافة بين اللاعبين 2.6م للأعداد الصغيرة، وتضيق شوي مع الكثرة، والقوس يلف أكثر، ولو ما كفى يكبر نصف القطر.
+    // أول 25 بأسمائهم وشخصيات كاملة، والباقي شخصيات أخف بدون أسماء
+    const INNER = 25, FRONT_MAX = 12;
+    const ROW1_R = 5.8, ROW2_R = 8.6, ROW2_Y = 0.9, SEAT_H = 0.3;
+    const SEAT_GAP = 2.6, MIN_GAP = 0.9, ROW_GAP = 2.6, R1_CAP = 9, R2_CAP = 12.5;
+    function rowCounts(n) { if (n <= FRONT_MAX) return [n, 0]; const f = Math.ceil(n * 0.44); return [f, n - f]; }
+    // قوس صف واحد: {r, span} — يبدأ بمسافة SEAT_GAP، ولو تعدّى rCap تضيق المسافة لين MIN_GAP، بعدها يلف القوس لين 1.5π، وآخر شي يكبر نصف القطر
+    function rowArc(cnt, rMin, rCap, step) {
+        if (cnt <= 1) return { r: rMin, span: 0 };
+        const L = (cnt - 1) * SEAT_GAP, span0 = Math.min(Math.PI * 1.02, (cnt - 1) * step);
+        if (L / span0 <= rCap) return { r: Math.max(rMin, L / span0), span: span0 };
+        const span = Math.PI * 1.02, Lmin = (cnt - 1) * MIN_GAP;
+        if (Lmin / span <= rCap) return { r: Math.max(rMin, rCap), span: Math.min(span, (cnt - 1) * SEAT_GAP / Math.max(rMin, rCap)) };
+        const wide = Math.min(Math.PI * 1.5, Lmin / rCap);
+        return { r: Math.max(rMin, rCap, Lmin / wide), span: wide };
     }
-    let outerR = 0;   // نصف قطر أبعد حلقة (الكاميرات العامة ترجع لورا وتطلع فوق لما تكبر الحلقات)
-    // درجة الصف الورّاني: قوس حجر مرفوع تحت كراسيه (تنبني من جديد لما يتغيّر عدد الصف)
-    const stepM = new THREE.MeshStandardMaterial({ color: '#b89a78', roughness: 0.95 });
-    let step = null, stepKey = '';
-    function buildStep(b) {
-        const key = String(b); if (key === stepKey) return; stepKey = key;
-        if (step) { scene.remove(step); step.geometry.dispose(); step = null; }
-        if (!b) return;
-        const span = arcSpan(b, 0.3) + 0.5, r0 = ROW2_R - 0.9, r1 = ROW2_R + 0.9, sh = new THREE.Shape();
-        const t0 = Math.PI / 2 - span / 2, t1 = Math.PI / 2 + span / 2;   // بعد rotateX: الزاوية θ تصير z = -sin θ (ورا النار)
+    function rowLayout(n) {
+        const [f, b] = rowCounts(n), A = rowArc(f, 4.4, R1_CAP, 0.46);
+        const B = b ? rowArc(b, A.r + ROW_GAP, Math.max(R2_CAP, A.r + ROW_GAP), 0.34) : null;
+        return { f, b, A, B };
+    }
+    function seatPos(i, n) {
+        const { f, A, B } = rowLayout(n), back = i >= f, j = back ? i - f : i, cnt = back ? n - f : f, R = back ? B : A;
+        const a = -Math.PI / 2 + (cnt > 1 ? (j / (cnt - 1) - 0.5) * R.span : 0);   // وسط القوس ورا النار (z سالب)
+        return { x: Math.cos(a) * R.r, y: back ? ROW2_Y : 0, z: Math.sin(a) * R.r, a, r: R.r, inner: i < INNER };
+    }
+    let outerR = 0;   // نصف قطر الصف الورّاني (الكاميرات العامة ترجع لورا وتطلع فوق لما يكبر المدرّج)
+    // المدرّج الخشب: دكّة قوس لكل دور + منصّة مرفوعة للدور الثاني (تنبني من جديد لما يتغيّر العدد)
+    const woodM = new THREE.MeshStandardMaterial({ color: '#8a5a32', roughness: 0.85 });
+    const woodDarkM = new THREE.MeshStandardMaterial({ color: '#5a3a20', roughness: 0.9 });
+    const deckM = new THREE.MeshStandardMaterial({ color: '#a8743f', roughness: 0.88 });
+    let stands = null, standsKey = '';
+    // قطعة قوس مرفوعة: من نصف قطر r0 لين r1، من ارتفاع y0 بسماكة h
+    function arcPiece(r0, r1, span, y0, h, m) {
+        const sh = new THREE.Shape(), t0 = Math.PI / 2 - span / 2, t1 = Math.PI / 2 + span / 2;   // بعد rotateX: الزاوية θ تصير z = -sin θ (ورا النار)
         sh.absarc(0, 0, r1, t0, t1, false); sh.absarc(0, 0, r0, t1, t0, true);
-        const g = new THREE.ExtrudeGeometry(sh, { depth: ROW2_Y, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.05, bevelSegments: 2, curveSegments: 48 });
-        g.rotateX(-Math.PI / 2);
-        step = new THREE.Mesh(g, stepM); step.receiveShadow = true; step.castShadow = true; scene.add(step);
+        const g = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 1, curveSegments: 64 });
+        g.rotateX(-Math.PI / 2); g.translate(0, y0, 0);
+        const me = new THREE.Mesh(g, m); me.receiveShadow = true; me.castShadow = true; return me;
+    }
+    // دكّة: لوح جلوس فوق جدار داعم أغمق (وجهها للنار)
+    function bench(grp, r, span, y) {
+        grp.add(arcPiece(r - 0.45, r + 0.45, span, y + SEAT_H - 0.1, 0.1, woodM));
+        grp.add(arcPiece(r - 0.32, r + 0.3, span, y, SEAT_H - 0.12, woodDarkM));
+    }
+    function buildStands(n) {
+        const { A, B } = rowLayout(n), key = n ? A.r + ':' + A.span + ':' + (B ? B.r + ':' + B.span : '') : '';
+        if (key === standsKey) return; standsKey = key;
+        if (stands) { scene.remove(stands); stands.traverse((o) => o.geometry && o.geometry.dispose()); stands = null; }
+        if (!n) return;
+        stands = new THREE.Group();
+        const pad = (r) => 1.1 / r;   // الدكّة أطول من القوس بمتر من كل طرف
+        bench(stands, A.r, A.span + pad(A.r) * 2, 0);
+        if (B) {
+            const sp = B.span + pad(B.r) * 2;
+            stands.add(arcPiece(B.r - 1.05, B.r + 1.1, sp, 0, ROW2_Y - 0.06, woodDarkM));   // المنصّة
+            stands.add(arcPiece(B.r - 1.1, B.r + 1.15, sp, ROW2_Y - 0.06, 0.06, deckM));    // أرضية الخشب فوقها
+            bench(stands, B.r, sp, ROW2_Y);
+        }
+        scene.add(stands);
     }
     // لبس الدور (المحقق/الطبيب) يطلع على شخصية اللاعب بالشاشة لين ينكشف دوره بس (مات أو خلصت المباراة) — قبلها سرّي
     function shownLook(p, G) { return G && p.role && (p.alive === false || G.phase === 'over') && L.roleLook ? L.roleLook(p.look, p.role) : p.look; }
     function syncPlayers(list, G) {
-        outerR = 0; buildStep(rowCounts(list.length)[1]);
+        outerR = 0; buildStands(list.length);
         const ids = new Set(list.map((p) => p.id));
         chars.forEach((v, id) => { if (!ids.has(id)) { scene.remove(v.group); chars.delete(id); } });
         list.forEach((p, i) => {
@@ -687,8 +717,8 @@ export function createStage(container, getFrame, opts) {
             if (!v) {
                 const lite = i >= INNER, group = new THREE.Group(), c = buildChar(look, { lite });
                 if (lite) bakeChar(c);
-                const stool = mesh(GEO.stool, mat('#4a3020'), 0, 0.15, 0); if (lite) stool.castShadow = false;
-                group.add(stool); group.add(c.root);
+                const stool = null;   // يجلسون على دكّة المدرّج (buildStands)
+                group.add(c.root);
                 const tag = makeSprite(0.62), bubble = makeBubble(), badge = makeBadge();
                 group.add(tag); group.add(bubble); group.add(badge);
                 scene.add(group);
@@ -737,9 +767,12 @@ export function createStage(container, getFrame, opts) {
     function pull(r, h) { const extra = Math.max(0, outerR - 7.2); return [Math.max(r, outerR + 7) * 1.6, (h + extra * 1.1) * 1.65]; }   // الكاميرا أبعد وأعلى عشان كل اللاعبين يبانون بالبث
     // الكاميرا الأساسية ثابتة قدّام الساحة (ما تلف): تشوف القوس كامل ووجيه اللاعبين والنار بالنص.
     // lookUp = ترفع النظر (الألعاب النارية). بالرومات الكبيرة ترجع لورا وتطلع فوق
+    // camFar: نسخة ألعاب أيمن الكاميرا أبعد شوي (كل اللاعبين واضحين بالبث) — نظام القرية على حاله
+    let camFar = 1;
     function frontCam(lookUp) {
         const R = Math.max(outerR, ROW1_R), big = Math.max(0, outerR - ROW2_R);
-        return [0, 5.2 + R * 0.62 + big * 0.9, 6 + R * 1.25 + big * 1.1, 0, 1.2 + (lookUp || 0), -R * 0.45];
+        const ly = 1.2 + (lookUp || 0), lz = -R * 0.45, y = 5.2 + R * 0.62 + big * 0.5, z = 6 + R * 1.25 + big * 0.35;
+        return [0, ly + (y - ly) * camFar, lz + (z - lz) * camFar, 0, ly, lz];
     }
     function front(lookUp) { setCam.apply(null, frontCam(lookUp)); }
     let verdictLook = null;
@@ -799,9 +832,12 @@ export function createStage(container, getFrame, opts) {
         const plist = G ? G.players.slice().sort((a, b) => a.seat - b.seat) : lobbyPlayers;
         syncPlayers(plist, G);
         const phase = G ? G.phase : 'lobby';
+        const classic = !!G && G.system !== 'village';
+        camFar = classic ? 1.05 : 1;   // الحلقة نفسها صارت أوسع (SEAT_GAP)، فالكاميرا تبعد معها تلقائياً
         const sh = currentShot(G, now);
         // لقطات السوق بعدسة أعرض (الشخصيات أصغر بالشاشة) بدل ما نرجّع الكاميرا لورا وتدخل بالبسطات
-        const wantFov = sh && (sh.s.k === 'attack' || sh.s.k === 'save') ? 56 : 42;
+        // نسخة ألعاب أيمن: عدسة أوسع بالسوق عشان يبان الكل (الضحية والمافيا والطبيب) بكل لقطة
+        const wantFov = sh && (sh.s.k === 'attack' || sh.s.k === 'save') ? (classic ? 60 : 56) : 42;
         if (camera.fov !== wantFov) { camera.fov = wantFov; camera.updateProjectionMatrix(); }
         // السوق وغرفة التحقيق ما ينرسمون إلا بلقطاتهم، واللاعبين بالساحة يختفون وقتها (أداء)
         market.visible = !!(sh && (sh.s.k === 'attack' || sh.s.k === 'save'));
@@ -828,7 +864,7 @@ export function createStage(container, getFrame, opts) {
             scene.fog.near = 3; scene.fog.far = 30; scene.fog.color.set('#0a0d1e'); scene.background.set('#090b1a');
             for (let i = 0; i < MOTES; i++) { const m = moteSeed[i]; motePos[i * 3] = m.x + Math.sin(T * m.s + m.o) * 0.6; motePos[i * 3 + 1] = m.y + Math.sin(T * m.s * 1.3 + m.o) * 0.3; motePos[i * 3 + 2] = m.z + Math.cos(T * m.s + m.o) * 0.4; }
             moteGeo.attributes.position.needsUpdate = true;
-        } else { scene.fog.near = 26; scene.fog.far = 70; }
+        } else { const fx = Math.max(0, outerR - 10) * 2.2; scene.fog.near = 26 + fx; scene.fog.far = 70 + fx * 1.6; }   // المدرّج الكبير: الضباب يبعد مع الكاميرا
 
         // ----- الشخصيات
         const speakers = {};
@@ -872,7 +908,7 @@ export function createStage(container, getFrame, opts) {
             setGrey(c, !alive ? 0.85 : fallK * 0.3);
             // اللافتات
             let revealDead = !alive;
-            const hideRoleNow = phase === 'verdict' && G.verdict && G.verdict.id === id && now - G.phaseAt < (G.system === 'village' ? VILLAGE_REVEAL : 4200);
+            const hideRoleNow = phase === 'verdict' && G.verdict && G.verdict.id === id && now - G.phaseAt < (G.system === 'village' ? VILLAGE_REVEAL : 4200 + (G.verdict.showMs || 0));
             const shown = (revealDead || phase === 'over') && !hideRoleNow, isVerdict = phase === 'verdict' && G.verdict && G.verdict.id === id;
             v.tag.visible = !v.lite || isVerdict;   // الحلقات البعيدة بدون أسماء (إلا المطرود وقت مشهده)
             if (v.tag.visible) drawTag(v.tag, { photo: opts.photoOf ? opts.photoOf(id) : null, name: p.name, num: v.num, dead: revealDead && !isVerdict, role: shown ? p.role : null, team: shown ? p.team : null, ring: speakers[id] ? '#ffd34d' : null });
@@ -883,7 +919,9 @@ export function createStage(container, getFrame, opts) {
             v.bubble.visible = !!(sp && alive && !v.lite && (phase === 'day' || phase === 'vote' || phase === 'lobby'));
             if (v.bubble.visible) { drawBubble(v.bubble, sp.text); v.bubble.position.set(0, 3.9, 0); }
             const n = tally[id] || 0;
-            v.badge.visible = (phase === 'vote' || phase === 'verdict') && n > 0 && alive;
+            // عدد الأصوات فوق الرؤوس يختفي أول ما يبدأ مشهد الطرد (بعد لوحة النتيجة) — المشهد واضح بدون شي يغطيه
+            const exileOn = phase === 'verdict' && G.verdict && G.verdict.id && G.verdict.showMs && now - G.phaseAt >= G.verdict.showMs;
+            v.badge.visible = (phase === 'vote' || (phase === 'verdict' && !exileOn)) && n > 0 && alive;
             if (v.badge.visible) { drawBadge(v.badge, String(n), '#e2483d'); v.badge.position.set(0, v.bubble.visible ? 5.1 : 3.2, 0); }
             // دخول لاعب جديد باللوبي: يطلع من الأرض
             v.group.visible = !away;
@@ -1067,6 +1105,16 @@ export function createStage(container, getFrame, opts) {
                         cam = shotCam([6.6 + k * 0.6, 2.9 + k * 0.3, 2.6], [-2.4, 0.4, -1.6], 0.02);
                     }
                     if (pair) cam = fit(cam, -PAIR_DZ / 2, 1.35);
+                    if (classic) {
+                        // نسخة ألعاب أيمن: كرين عالي داخل الشارع (فوق المظلات وقبل الدكاكين القريبة z=5) يتبع الهدف —
+                        // الضحية (أو الاثنين) والمافيا وزقاقهم بنفس الإطار طول المشهد
+                        const lx = Math.max(-5, Math.min(0, vx)), zm = pair ? Z - PAIR_DZ / 2 : Z;
+                        const push = ease(span(u, ATK.close, ATK.strike)) * (1 - ease(span(u, ATK.flee, ATK.gone)));   // يقرب شوي وقت الطعنة
+                        const after = ease(span(u, ATK.flee, s.dur));   // بعد الهروب: الإطار ينزل على الطايح والمافيا يختفي بالزقاق
+                        const c0 = [lx + lerp(4.6, 3.6, push), lerp(6.6, 5.4, push), 2.8], l0 = [lx - 1.2, 0.6, zm - lerp(2.6, 1.6, push)];
+                        const c1 = [5.4, 7.2, 2.6], l1 = [-0.6, 0.3, zm + 0.1];   // الطايح بالنص والزقاق فوق يسار
+                        cam = shotCam(c0.map((v, i) => lerp(v, c1[i], after)), l0.map((v, i) => lerp(v, l1[i], after)), 0.015);
+                    }
                 } else {
                     // الإنقاذ: الطبيب يركض بالسوق ← يتزحلق على ركبه جنبه ← هالة خضرا ونبض يرجع ← يقوم
                     // لو هدفين: اللي انحمى يجيه طبيب (ولو الاثنين انحموا يجون طبيبين مع بعض)، واللي ما انحمى يبقى طايح
@@ -1113,6 +1161,10 @@ export function createStage(container, getFrame, opts) {
                         const k = ease(span(u, 4600, s.dur)), zm = Z - PAIR_DZ / 2;
                         cam = shotCam([lerp(4.9, 4.2, k), lerp(2.6, 2.2, k), zm + lerp(1.4, 1.0, k)], [0.3, 0.75, zm], 0.02);   // من آخر الشارع: الأطباء على الجنبين والناجين بالنص
                     } else if (pair) { const zc = saved.length === 1 ? saved[0].z - Z : -PAIR_DZ / 2; cam = fit(cam, zc, saved.length === 1 ? 1.12 : 1.35); }
+                    if (classic) {   // نسخة ألعاب أيمن: كرين عالي من الجهة الثانية — الأطباء جايين ركض من بعيد والمصابين كلهم بالإطار
+                        const zm = pair ? Z - PAIR_DZ / 2 : Z, k = ease(span(u, 0, 2400));
+                        cam = shotCam([lerp(-5, -4.2, k), lerp(6.8, 6, k), 2.8], [lerp(3, 1.6, k), 0.5, zm - 0.8], 0.012);
+                    }
                 }
             } else if (s.k === 'heal') {
                 // العيادة: الطبيب يدخل ← يوقف جنب السرير ← هالة خضرا والنبض يقوى ← المريض يقعد (مجهول بدون اسم)
@@ -1269,9 +1321,13 @@ export function createStage(container, getFrame, opts) {
                 const close = [1.6, 2.0, FZ + 6.2, 0.15, 0.72, FZ];
                 const k1 = ease(span(u, W0, W0 + 1600)), k2 = ease(span(u, W1 - 700, W1 + 600)), k3 = ease(span(u, FADE1, FADE1 + 1300));
                 cam = wide.map((w, i) => lerp(lerp(lerp(w, follow[i], k1), close[i], k2), w, k3));
+            } else if (V && V.id && chars.get(V.id) && now - G.phaseAt < (V.showMs || 0)) {
+                // لوحة نتيجة التصويت على الشاشة (showMs): الساحة ثابتة، والمشهد يبدأ بعد ما تختفي
+                const v = chars.get(V.id); v.c.root.visible = true; v.c.root.rotation.z = 0; v.c.root.position.set(0, 0, 0); setGrey(v.c, 0);
+                front();
             } else if (V && V.id && chars.get(V.id)) {
-                // الطرد (12ث): كشاف ← القفص ينزل من السما ← ارتطام وغبار ← كشف الفريق ← القفص يرتفع بالسلسلة ← لقطة واسعة
-                const v = chars.get(V.id), u = now - G.phaseAt, p = seatWorld(v, tmp), dir = tmp2.copy(p).normalize(), side = new THREE.Vector3(-dir.z, 0, dir.x);
+                // الطرد (12ث، بعد لوحة النتيجة showMs): كشاف ← القفص ينزل من السما ← ارتطام وغبار ← كشف الفريق ← القفص يرتفع بالسلسلة ← لقطة واسعة
+                const v = chars.get(V.id), u = now - G.phaseAt - (V.showMs || 0), p = seatWorld(v, tmp), dir = tmp2.copy(p).normalize(), side = new THREE.Vector3(-dir.z, 0, dir.x);
                 const hh2 = (amp) => [Math.sin(u / 310) * amp, Math.sin(u / 260) * amp * 0.7, Math.cos(u / 230) * amp * 0.5];
                 const at = (c, l, amp) => { const h = hh2(amp == null ? 0.02 : amp); return [c.x + h[0], c.y + h[1], c.z + h[2], l.x, l.y, l.z]; };
                 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -1298,7 +1354,11 @@ export function createStage(container, getFrame, opts) {
                 const base = p.clone().addScaledVector(dir, -Math.min(4.2, v.seat.r - 0.8)).addScaledVector(side, 2.4);
                 const push = ease(span(u, 2700, 5400)) * 0.6;
                 const settle = ease(span(u, 8400, 11000));   // بعد ما يختفي القفص ترجع الكاميرا للساحة
-                cam = at(base.clone().addScaledVector(dir, push).add(V3(0, 3.4 + lift * 4 * (1 - settle), 0)), V3(p.x, (u < 2700 ? 2.2 : 1.4) + lift * 11 * (1 - settle), p.z), 0);
+                if (classic) {
+                    // نسخة ألعاب أيمن: لقطة واسعة من قدّام الساحة (مثل الكاميرا الأساسية) مايلة على المطرود — القفص والساحة واللاعبين كلهم واضحين
+                    const F = frontCam(), k = 0.3 + push * 0.25 * (1 - settle);
+                    cam = at(V3(lerp(F[0], p.x, k), lerp(F[1], 3.2, k) + lift * 2 * (1 - settle), lerp(F[2], p.z, k)), V3(lerp(F[3], p.x, 0.75), lerp(1.3, 1.6 + lift * 3, 1 - settle), lerp(F[5], p.z, 0.75)), 0.01);
+                } else cam = at(base.clone().addScaledVector(dir, push).add(V3(0, 3.4 + lift * 4 * (1 - settle), 0)), V3(p.x, (u < 2700 ? 2.2 : 1.4) + lift * 11 * (1 - settle), p.z), 0);
             } else if (V) {
                 // تعادل/ما أحد طلع: دوران هادي حول النار
                 runCues('verdict' + G.phaseAt, now - G.phaseAt, [{ t: 300, k: 'tie' }]);
@@ -1366,8 +1426,8 @@ export function createStage(container, getFrame, opts) {
     // opts.lite (جوال اللاعب): يبدأ خفيف على طول — بدون ظلال وتوهّج وبدقة 1، عشان البطارية والحرارة
     let lite = false, pfT = 0, pfN = 0, pfS = 0;
     function perf(dt) {
-        if (lite) return;
-        if (!opts.lite) {
+        if (lite || gfx === 'mid' || gfx === 'high') return;
+        if (!opts.lite && gfx === 'auto') {
             pfT += dt; if (pfT < 3) return;
             pfN++; pfS += dt;
             if (pfS < 2) return;
@@ -1375,7 +1435,7 @@ export function createStage(container, getFrame, opts) {
             if (fps >= 45) return;
         }
         lite = true;
-        renderer.shadowMap.enabled = false; bloom.enabled = false; renderer.setPixelRatio(1);
+        renderer.shadowMap.enabled = false; bloom.enabled = false; renderer.setPixelRatio(gfx === 'min' ? 0.6 : 1);
         scene.traverse((o) => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.needsUpdate = true; }); });
         resize();
     }

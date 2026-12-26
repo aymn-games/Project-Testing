@@ -77,8 +77,43 @@
     var FRAME_CARD_HEIGHT = 100; // نفس LOBBY_CARD_HEIGHT_PX في js/agp-player-card.js
     var FRAME_CARD_WIDTH_RATIO = 4.96; // عرض البطاقة ≈ 4.95 × حجم الصورة (basicCardTotalWidth)
     var X_SIZE = 24; // مساحة زر × داخل لوح الاسم
+    var X_GAP = 0; // زر الحذف برا الإطار ملتصق بنهايته
+    var TAB_W = 26, TAB_H = 46; // لسان الحذف (برا الإطار): عرضه وطوله
+    // ارتفاع صف البطاقة باللوبي الكبير (يتبع العرض) — لوح الاسم بنصه دائماً
+    function rowH(w) { return Math.max(64, Math.round(w * 0.29)); }
+    /**
+     * صفوف اللوبي الكبير: كل بطاقة تعلن كم تطلع فوق خط الاسم (data-er-a) وتحته (data-er-b)،
+     * وهنا ياخذ كل صف ارتفاعه من أطول بطاقة فيه — فالإطار الطويل (لهب، تاج...) ما يركب على
+     * الصف اللي فوقه أو تحته، وخط الأسماء يبقى واحد بالصف. القيم تنحط كمتغيرات CSS على
+     * الخانة (--ra فوق الخط، --rowh ارتفاع الصف) والبطاقات تقراها.
+     */
+    function alignLobbyRows(grid) {
+        if (!grid) return;
+        var cells = Array.prototype.filter.call(grid.children, function (c) { return c.querySelector('[data-er-a]'); });
+        var n = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length);
+        for (var i = 0; i < cells.length; i += n) {
+            var row = cells.slice(i, i + n), A = 0, B = 0;
+            row.forEach(function (c) { var m = c.querySelector('[data-er-a]'); A = Math.max(A, +m.dataset.erA || 0); B = Math.max(B, +m.dataset.erB || 0); });
+            row.forEach(function (c) {
+                if (c.style.getPropertyValue('--ra') !== A + 'px') c.style.setProperty('--ra', A + 'px');
+                if (c.style.getPropertyValue('--rowh') !== (A + B) + 'px') c.style.setProperty('--rowh', (A + B) + 'px');
+            });
+        }
+    }
+    // يراقب شبكات اللوبي ([data-er-lobby-grid]) ويعيد ترتيب صفوفها مع أي إضافة/حذف/قياس/تغيير مقاس
+    var _alignQueued = false;
+    function queueAlign() {
+        if (_alignQueued) return; _alignQueued = true;
+        requestAnimationFrame(function () { _alignQueued = false; document.querySelectorAll('[data-er-lobby-grid]').forEach(alignLobbyRows); });
+    }
+    function watchLobbyRows() {
+        if (watchLobbyRows.on || !window.MutationObserver) return; watchLobbyRows.on = true;
+        new MutationObserver(queueAlign).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-er-a', 'data-er-b'] });
+        addEventListener('resize', queueAlign); queueAlign();
+    }
     var _FrameCard = null;
-    function frameCard(player, onKick) {
+    // opts.autoHeight: ارتفاع البطاقة يتبع عرضها (اللوبي الكبير) بدل الارتفاع الثابت.
+    function frameCard(player, onKick, opts) {
         var React = window.React;
         if (!React || !AGP.playerCard) return null;
         if (!_FrameCard) {
@@ -86,6 +121,10 @@
                 var ref = React.useRef(null), boxRef = React.useRef(null);
                 var st = React.useState(0), w = st[0], setW = st[1];
                 var xs = React.useState(null), xPos = xs[0], setXPos = xs[1];
+                // اللوبي الكبير: كل البطاقات بنفس الارتفاع، ولوح الاسم بكل إطار ينحط بنص هالارتفاع بالضبط —
+                // فما فيه إطار ينزل تحت أو يرتفع فوق؛ الزخارف بس تطلع برا الحدود.
+                var ms = React.useState(null), mTop = ms[0], setMTop = ms[1]; // mTop هنا: بُعد خط الاسم عن أعلى البطاقة
+                var es = React.useState(null), ext = es[0], setExt = es[1]; // كم تطلع البطاقة فوق خط الاسم وتحته
                 React.useLayoutEffect(function () {
                     var node = ref.current;
                     if (!node) return;
@@ -100,45 +139,72 @@
                 React.useEffect(function () {
                     if (!w || !ref.current) return;
                     var plates = ref.current.querySelectorAll('[data-agp-pcard-name="1"]');
+                    // إطار يحدد مكان × بنفسه (kickPos بقالب الإطار): اللوح ياخذ عرضه كامل.
+                    var mark = ref.current.querySelector('[data-agp-pcard-kick="1"]');
+                    // outside: زر الحذف برا الإطار ملاصق لنهايته (اللوبي الكبير)، فاللوح ياخذ عرضه كامل.
+                    var outside = !!props.autoHeight;
                     for (var i = 0; i < plates.length; i++) {
                         var ph = plates[i].clientHeight;
-                        if (ph) { plates[i].style.fontSize = Math.max(9, Math.min(14, Math.round(ph * 0.65))) + 'px'; plates[i].style.lineHeight = '1.2'; }
+                        if (ph) { plates[i].style.fontSize = Math.max(9, Math.min(22, Math.round(ph * 0.65))) + 'px'; plates[i].style.lineHeight = '1.2'; }
                         // مساحة × تُقتطع من عرض اللوح نفسه حتى الاسم وحركته ما يدخلون تحت ×
-                        if (props.onKick) { var pl = plates[i]; if (!pl.dataset.w) pl.dataset.w = pl.style.width; pl.style.width = 'calc(' + pl.dataset.w + ' - ' + X_SIZE + 'px)'; }
+                        if (props.onKick && !mark && !outside) { var pl = plates[i]; if (!pl.dataset.w) pl.dataset.w = pl.style.width; pl.style.width = 'calc(' + pl.dataset.w + ' - ' + X_SIZE + 'px)'; }
                     }
                     AGP.playerCard.fitAllNames(ref.current);
+                    if (outside && plates[0] && boxRef.current) {
+                        var bb = boxRef.current.getBoundingClientRect(), rr = plates[0].getBoundingClientRect();
+                        var cy = Math.round(rr.top - bb.top + rr.height / 2), cr = boxRef.current.firstChild.getBoundingClientRect();
+                        if (cy !== mTop) setMTop(cy);
+                        var half = rowH(w) / 2, ea = Math.round(Math.max(half, cy - (cr.top - bb.top))), eb = Math.round(Math.max(half, cr.bottom - bb.top - cy));
+                        if (!ext || ext.a !== ea || ext.b !== eb) setExt({ a: ea, b: eb });
+                    }
                     if (props.onKick && plates[0] && boxRef.current) {
                         var b = boxRef.current.getBoundingClientRect(), r = plates[0].getBoundingClientRect();
                         var next = { left: Math.round(r.right - b.left), top: Math.round(r.top - b.top + r.height / 2 - X_SIZE / 2) };
+                        if (outside) { var c = boxRef.current.firstChild.getBoundingClientRect(); next = { left: Math.round(c.right - b.left + X_GAP), top: Math.round(r.top - b.top + r.height / 2 - TAB_H / 2) }; }
+                        else if (mark) { var m = mark.getBoundingClientRect(); next = { left: Math.round(m.left - b.left - X_SIZE / 2), top: Math.round(m.top - b.top - X_SIZE / 2) }; }
                         if (!xPos || xPos.left !== next.left || xPos.top !== next.top) setXPos(next);
                     }
                 });
                 var p = props.player;
-                var H = FRAME_CARD_HEIGHT;
+                var H = props.autoHeight ? rowH(w) : FRAME_CARD_HEIGHT;
                 var html = w ? AGP.playerCard.renderHtml(
                     { id: p.id, name: p.name, avatarUrl: p.avatar || null, frame: p.frame },
-                    { showFrame: true, basePath: '../../', size: Math.max(20, Math.floor(w / FRAME_CARD_WIDTH_RATIO)) }
+                    { showFrame: true, fullFrame: !!props.autoHeight, basePath: '../../', size: Math.max(20, Math.floor((props.autoHeight && props.onKick ? w - TAB_W - X_GAP : w) / FRAME_CARD_WIDTH_RATIO)) }
                 ) : '';
                 var h = React.createElement;
                 var hov = React.useState(false), hover = hov[0], setHover = hov[1];
+                var tab = !!props.autoHeight;
+                var svgX = h('svg', { width: 12, height: 12, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.6, strokeLinecap: 'round', 'aria-hidden': true },
+                    h('line', { x1: 6, y1: 6, x2: 18, y2: 18 }), h('line', { x1: 18, y1: 6, x2: 6, y2: 18 }));
+                // لسان الإقصاء: قطعة ملتصقة بنهاية الإطار من برا، فيها أيقونة «شخص −»، تتلوّن أحمر وتطلع لبرا شوي عند التمرير
+                var svgOut = h('svg', { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
+                    h('circle', { cx: 9, cy: 8, r: 3.6 }), h('path', { d: 'M2.5 20c.6-3.6 3.3-5.6 6.5-5.6s5.9 2 6.5 5.6' }), h('line', { x1: 16.5, y1: 11, x2: 22, y2: 11 }));
                 var kick = props.onKick && xPos ? h('button', {
-                    key: 'x', type: 'button', 'aria-label': 'إقصاء ' + p.name, onClick: props.onKick,
+                    key: 'x', type: 'button', 'aria-label': 'إقصاء ' + p.name, title: 'إقصاء', onClick: props.onKick,
                     onMouseEnter: function () { setHover(true); }, onMouseLeave: function () { setHover(false); },
-                    style: { position: 'absolute', top: xPos.top, left: xPos.left, zIndex: 10, width: X_SIZE, height: X_SIZE, border: 'none', background: 'transparent', padding: 0,
-                        color: '#fca5a5', cursor: 'pointer', display: 'grid', placeItems: 'center', opacity: hover ? 1 : 0.75,
-                        transform: hover ? 'scale(1.15)' : 'none', transition: 'opacity .2s, transform .2s', filter: 'drop-shadow(0 1px 2px rgba(0,0,0,.9))' }
-                }, h('svg', { width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 3, strokeLinecap: 'round', 'aria-hidden': true },
-                    h('line', { x1: 6, y1: 6, x2: 18, y2: 18 }), h('line', { x1: 18, y1: 6, x2: 6, y2: 18 }))) : null;
+                    style: tab ? { position: 'absolute', top: xPos.top, left: xPos.left, zIndex: 10, width: TAB_W, height: TAB_H, boxSizing: 'border-box', padding: '0 2px 0 0',
+                        borderRadius: '4px 14px 14px 4px', border: '1px solid rgba(248,113,113,' + (hover ? '.7' : '.32') + ')', borderLeft: 'none',
+                        background: hover ? 'linear-gradient(90deg, #991b1b, #ef4444)' : 'linear-gradient(90deg, rgba(10,9,15,.92), rgba(40,16,24,.9))',
+                        boxShadow: 'inset -1px 0 0 rgba(255,255,255,.08), 4px 6px 14px rgba(0,0,0,.5)' + (hover ? ', 6px 0 18px rgba(239,68,68,.45)' : ''),
+                        color: hover ? '#fff' : '#fca5a5', cursor: 'pointer', display: 'grid', placeItems: 'center',
+                        transform: hover ? 'translateX(3px)' : 'none', transition: 'background .2s, box-shadow .2s, color .2s, transform .2s, border-color .2s' }
+                    : { position: 'absolute', top: xPos.top, left: xPos.left, zIndex: 10, width: X_SIZE, height: X_SIZE, boxSizing: 'border-box', padding: 0,
+                        borderRadius: 8, border: '1px solid rgba(248,113,113,' + (hover ? '.6' : '.35') + ')',
+                        background: hover ? 'rgba(127,29,29,.82)' : 'rgba(12,10,18,.78)',
+                        boxShadow: 'inset 0 1px 0 rgba(255,255,255,.12), 0 4px 12px rgba(0,0,0,.45)',
+                        color: hover ? '#fff' : '#fca5a5', cursor: 'pointer', display: 'grid', placeItems: 'center',
+                        transition: 'background .2s, border-color .2s, color .2s' }
+                }, tab ? svgOut : svgX) : null;
                 return h('div', {
-                    ref: ref,
-                    style: { width: '100%', minWidth: 0, height: H, display: 'flex', justifyContent: 'center', alignItems: 'center', direction: 'ltr', overflow: 'visible' }
-                }, h('div', { ref: boxRef, style: { position: 'relative', lineHeight: 0 } }, [
+                    ref: ref, 'data-er-a': props.autoHeight && ext ? ext.a : undefined, 'data-er-b': props.autoHeight && ext ? ext.b : undefined,
+                    style: { width: '100%', minWidth: 0, height: props.autoHeight ? 'var(--rowh, ' + H + 'px)' : H, display: 'flex', justifyContent: 'center', alignItems: props.autoHeight ? 'flex-start' : 'center', direction: 'ltr', overflow: 'visible' }
+                }, h('div', { ref: boxRef, style: { position: 'relative', lineHeight: 0, marginTop: props.autoHeight ? (mTop == null ? 0 : 'calc(var(--ra, ' + (H / 2) + 'px) - ' + mTop + 'px)') : 0, visibility: props.autoHeight && mTop == null ? 'hidden' : 'visible', paddingRight: props.autoHeight && props.onKick ? TAB_W + X_GAP : 0 } }, [
                     h('div', { key: 'card', dangerouslySetInnerHTML: { __html: html } }),
                     kick
                 ]));
             };
         }
-        return React.createElement(_FrameCard, { key: 'fc-' + player.name, player: player, onKick: onKick });
+        return React.createElement(_FrameCard, { key: 'fc-' + player.name, player: player, onKick: onKick, autoHeight: !!(opts && opts.autoHeight) });
     }
 
     /**
@@ -186,6 +252,15 @@
         if (!AGP.events || typeof AGP.events.on !== 'function') return function () {};
         return AGP.events.on('stream:commentReceived', function (payload) {
             if (!payload || typeof payload.text !== 'string' || !payload.id) return;
+            cb(payload);
+        });
+    }
+
+    /** أول ضغطة من هدية متسلسلة (قبل ما يخلص التسلسل) — نفس شكل onGift، للرد الفوري. */
+    function onGiftStart(cb) {
+        if (!AGP.events || typeof AGP.events.on !== 'function') return function () {};
+        return AGP.events.on('stream:giftStart', function (payload) {
+            if (!payload || !payload.id) return;
             cb(payload);
         });
     }
@@ -265,6 +340,12 @@
         out.sort(function (a, b) { return a.coins - b.coins; });
         return (_gifts = out);
     }
+    // قائمة هدايا السيرفر الكاملة وصلت (assets/tiktok-gifts): نحدّث نفس المصفوفة بمكانها، فأي شاشة ماسكتها تشوف الجديد
+    window.addEventListener('agp:tiktok-gifts-updated', function () {
+        if (!_gifts) return;
+        var keep = _gifts; _gifts = null; var fresh = gifts();
+        keep.length = 0; Array.prototype.push.apply(keep, fresh); _gifts = keep;
+    });
     function giftById(id) {
         var all = gifts();
         for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
@@ -339,6 +420,7 @@
         norm: norm,
         chatNumber: chatNumber,
         frameCard: frameCard,
+        watchLobbyRows: watchLobbyRows,
         elimCard: elimCard,
         hasElimCard: hasElimCard,
         winCard: winCard,
@@ -346,6 +428,7 @@
         connect: connect,
         onComment: onComment,
         onGift: onGift,
+        onGiftStart: onGiftStart,
         gifts: gifts,
         giftById: giftById,
         giftMatches: giftMatches,
