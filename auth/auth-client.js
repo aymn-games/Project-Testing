@@ -659,7 +659,7 @@ function showHourlyFrameCodesNotice(codes) {
         code.textContent = c.code;
         var name = document.createElement('span');
         name.style.cssText = 'font-size:11.5px;color:#a99fd0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
-        name.textContent = (c.frame && c.frame.displayNameAr) || (c.kind === 'choice' ? 'تختار إطارك من كل الإطارات' : '');
+        name.textContent = (c.frame && c.frame.displayNameAr) || (c.kind === 'choice' ? 'تختار إطارك' : '');
         t.appendChild(code); if (name.textContent) t.appendChild(name);
         var copy = document.createElement('button');
         copy.type = 'button'; copy.textContent = 'نسخ';

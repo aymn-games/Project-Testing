@@ -6,9 +6,10 @@
  * - الساعة = وقت المباريات المكتملة (نفس ساعات البث الرسمية، streamer-hours.js
  *   recordMatchTime). كل ما يتجمّع للستريمر 90 دقيقة (INTERVAL_MS) ينطلع له كود إطار.
  * - المشترك = اشتراك حقيقي فعّال (أو مفتوح/معلّق) — يوم التجربة المجاني ما ينحسب.
- * - الكود كود اختيار (choice_codes) لشخص واحد، فيه كل الإطارات (ناقص المستثناة
- *   دائماً من أكواد الاختيار): اللي يسترده يختار إطاره. القائمة تنحفظ وقت إنشاء
- *   الكود. الأدمن يشغّل/يوقف من لوحة الإدارة ← الأكواد ← «كود كل ساعة ونص بث».
+ * - الكود كود اختيار (choice_codes) لشخص واحد، فيه الإطارات اللي يختارها الأدمن
+ *   (ناقص المستثناة دائماً من أكواد الاختيار): اللي يسترده يختار إطاره. القائمة
+ *   تنحفظ وقت إنشاء الكود. الأدمن يشغّل/يوقف ويختار الإطارات من لوحة الإدارة
+ *   ← الأكواد ← «كود اختيار إطار كل ساعة ونص بث».
  * - بدون حد: كود لكل 90 دقيقة مهما كثرت. الدقايق الباقية تنتقل لليوم الجاي
  *   (صف hourly_frame_progress لكل يوم بتوقيت السعودية، للعرض بالبروفايل بس).
  * - الستريمر يسترده لحسابه، أو ينسخه ويعطيه أي أحد يسترده من خانة الأكواد، أو
@@ -39,23 +40,36 @@ function _setClock(fn) { _now = fn || function () { return Date.now(); }; }
 
 function ksaDay(t) { return new Date(t + KSA_OFFSET_MS).toISOString().slice(0, 10); }
 
+/** كل الإطارات بصيغة "catalog:<slug>" / "custom:<id>". */
+function allFrameKeys() {
+    return collectibles.listAllFramesForChoice().map(function (f) { return f.frameType + ':' + f.frameRef; });
+}
+
+/**
+ * الإعدادات: تشغيل/إيقاف + الإطارات اللي تطلع بالكود (يختارها الأدمن).
+ * إعدادات محفوظة قبل اختيار الإطارات (بدون frames) = كل الإطارات، مثل ما كانت.
+ */
 function getConfig() {
     var row = db.prepare('SELECT value FROM app_settings WHERE key = ?').get(SETTINGS_KEY);
     var cfg = {};
     try { cfg = row ? JSON.parse(row.value) || {} : {}; } catch (e) { cfg = {}; }
-    return { enabled: Boolean(cfg.enabled) };
+    var known = {};
+    allFrameKeys().forEach(function (k) { known[k] = true; });
+    var frames = Array.isArray(cfg.frames) ? cfg.frames.map(String).filter(function (k) { return known[k]; }) : Object.keys(known);
+    return { enabled: Boolean(cfg.enabled), frames: frames };
 }
 
-/** @returns {{success: boolean, config?: Object}} */
+/** @returns {{success: boolean, config?: Object, error?: string}} */
 function setConfig(input) {
-    var cfg = { enabled: Boolean(input && input.enabled) };
+    input = input || {};
+    var known = {};
+    allFrameKeys().forEach(function (k) { known[k] = true; });
+    var frames = (Array.isArray(input.frames) ? input.frames : []).map(String).filter(function (k, i, arr) { return known[k] && arr.indexOf(k) === i; });
+    var enabled = Boolean(input.enabled);
+    if (enabled && !frames.length) return { success: false, error: 'no_frames' };
+    var cfg = { enabled: enabled, frames: frames };
     db.prepare('INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(SETTINGS_KEY, JSON.stringify(cfg));
     return { success: true, config: cfg };
-}
-
-/** كل الإطارات — الكود الجديد ياخذ نسخة منها (والمستثناة دائماً تنشال بـgenerateChoiceCode). */
-function allFrameKeys() {
-    return collectibles.listAllFramesForChoice().map(function (f) { return f.frameType + ':' + f.frameRef; });
 }
 
 /** مشترك فعلي: اشتراك فعّال أو مفتوح أو معلّق، ومو يوم التجربة. */
@@ -74,7 +88,7 @@ function onMatchTime(userId, recordedMs) {
     var ms = Math.max(0, Math.floor(Number(recordedMs) || 0));
     if (!userId || !ms) return [];
     var cfg = getConfig();
-    if (!cfg.enabled || !isSubscriber(userId)) return [];
+    if (!cfg.enabled || !cfg.frames.length || !isSubscriber(userId)) return [];
     var t = _now(), day = ksaDay(t), codes = [];
     db.transaction(function () {
         // يوم جديد: الدقايق الباقية من آخر يوم تنتقل له
@@ -83,8 +97,8 @@ function onMatchTime(userId, recordedMs) {
         var p = db.prepare('SELECT carry_ms, issued FROM hourly_frame_progress WHERE user_id = ? AND day = ?').get(userId, day);
         var carry = p.carry_ms + ms, issued = p.issued;
         while (carry >= INTERVAL_MS) {
-            // كود اختيار لشخص واحد، فيه كل الإطارات: اللي يسترده يختار إطاره
-            var r = collectibles.generateChoiceCode(1, allFrameKeys(), 'كود ساعة ونص بث — ستريمر #' + userId);
+            // كود اختيار لشخص واحد، فيه الإطارات اللي اختارها الأدمن: اللي يسترده يختار إطاره
+            var r = collectibles.generateChoiceCode(1, cfg.frames, 'كود ساعة ونص بث — ستريمر #' + userId);
             if (!r.success) { logger.error('Hourly frame reward: code generation failed: ' + r.error); break; }
             db.prepare('INSERT INTO hourly_frame_codes (code, user_id, day, created_at) VALUES (?, ?, ?, ?)').run(r.code, userId, day, t);
             codes.push(r.code);
