@@ -17,6 +17,7 @@
     AGP.remoteGames = [
         { id: 'box-war', name: 'استحواذ', icon: '📦', url: 'games/box-war/index.html', ready: true },
         { id: 'arena', name: 'الحلبة', icon: '🥊', url: 'games/arena/index.html', ready: true }, // مرحلة اختبار: الصفحة تفتح للأدمن بس
+        { id: 'taq-taqiyah', name: 'طاق طاق طاقية', icon: '🧢', url: 'games/taq-taqiyah/index.html', ready: true },
         { id: 'sheep-duel', name: 'نطحة', icon: '🐏', url: 'games/sheep-duel/index.html', ready: true },
         { id: 'cowboy-duel', name: 'بلدة الكاوبوي', icon: '🤠', url: 'games/cowboy-duel/index.html', ready: true },
         { id: 'pyramid', name: 'الهرم', icon: '🔺', url: 'games/pyramid/index.html', ready: true },
@@ -58,6 +59,9 @@
         { id: 'intruder', name: 'محطة سهيل', icon: '🛰️', url: 'games/intruder/index.html', ready: true },
         { id: 'out-of-coverage', name: 'برا السالفة', icon: '📵', url: 'games/out-of-coverage/index.html', ready: true },
         { id: 'birthday-party', name: 'حفلة الميلاد', icon: '🎂', url: 'games/birthday-party/index.html', ready: true },
+        { id: 'robo-cleaner', name: 'ريبوت التنظيف', icon: '🤖', url: 'games/robo-cleaner/index.html', ready: true },
+        { id: 'wolf', name: 'أنا الذيب باكلكم', icon: '🐺', url: 'games/wolf/index.html', ready: true },
+        { id: 'color-match', name: 'طابق اللون', icon: '🎨', url: 'games/color-match/index.html', ready: true },
         { id: 'impostor', name: 'من الأمبوستر؟', icon: '🎭', url: 'discord-games/impostor/index.html', ready: true }
     ];
 

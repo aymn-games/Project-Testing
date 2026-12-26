@@ -848,6 +848,8 @@ ensureColumn('user_characters', 'look', 'TEXT');
 ensureColumn('user_frames', 'name_font', 'TEXT');
 ensureColumn('user_frames', 'name_color', 'TEXT');
 ensureColumn('user_frames', 'name_size', 'INTEGER');
+// شكل الاسم (حدود/توهج/بارز/مائل) — للإطارات اللي بـNAME_SHAPE_FRAME_FILES. NULL = عادي.
+ensureColumn('user_frames', 'name_shape', 'TEXT');
 ensureColumn('users', 'tiktok_username', 'TEXT');
 ensureColumn('users', 'tiktok_verified', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('users', 'tiktok_verification_code', 'TEXT');
@@ -943,6 +945,9 @@ ensureColumn('users', 'username_changed_at', 'INTEGER');
 // إعدادات الألعاب المشتركة للستريمر (كلمة الدخول + أسماء/كلمات الفريقين) —
 // JSON، راجع game-prefs/game-prefs-service.js. NULL = ما كتب شي بعد.
 ensureColumn('users', 'game_prefs', 'TEXT');
+// إعدادات كل لعبة بحساب المذيع (شاشة إعدادات الجولة) — JSON { <game>: { s, at } }،
+// راجع game-settings/game-settings-service.js. NULL = ما حفظ شي.
+ensureColumn('users', 'game_settings', 'TEXT');
 // الألعاب المفضّلة (قلب بطاقة اللعبة بمكتبة الألعاب) — JSON مصفوفة معرّفات،
 // راجع favorites/favorites-service.js. NULL = ما فضّل شي.
 ensureColumn('users', 'favorite_games', 'TEXT');
@@ -1067,6 +1072,8 @@ migrateSingleCardTable('user_win_cards');
     { image_filename: 'frame-cerberus.webp', display_name_ar: 'ذئاب الجحيم (منح محدود)' },
     // إطار متحرك (WebP) — منح محدود، ضمن باكج «كوين هارت».
     { image_filename: 'frame-andromeda.webp', display_name_ar: 'كوين هارت (منح محدود)' },
+    // منح محدود، ضمن «باكج عزوز الثاني» (غير باكج «عزوز» القديم، المفتاح azooz).
+    { image_filename: 'frame-azooz-boss.png', display_name_ar: 'عزوز الثاني (منح محدود)' },
     // إطار ثابت — منح محدود، ضمن باكج «سيلفر».
     { image_filename: 'frame-silver.png', display_name_ar: 'سيلفر (منح محدود)' },
     // التصميم الأصلي لإطار حتحت (قبل تصميم تحت البحر) — إطار مستقل.
@@ -1102,10 +1109,15 @@ migrateSingleCardTable('user_win_cards');
     { name: 'ذئاب الجحيم (منح محدود)', frameImage: 'frame-cerberus.webp', cardKey: 'cerberus' },
     // الثلاث قطع متحركة: إطار + بطاقة إقصاء (فيديو بصوت) + بطاقة فوز.
     { name: 'كوين هارت', frameImage: 'frame-andromeda.webp', cardKey: 'andromeda' },
+    // إطار + بطاقة إقصاء (فيديو بصوت) + بطاقة فوز.
+    { name: 'باكج عزوز الثاني', frameImage: 'frame-azooz-boss.png', cardKey: 'azooz-boss' },
     // قطعتين: إطار الاسم + بطاقة إقصاء متحركة بصوت.
     { name: 'سيلفر (منح محدود)', frameImage: 'frame-silver.png', cardKey: 'silver', noWinCard: true },
     // حتحت1 = تصاميم حتحت الأصلية: إطار + بطاقة فوز (ما كان لها بطاقة إقصاء).
-    { name: 'حتحت1 (منح محدود)', frameImage: 'frame-hathat1.png', cardKey: 'hathat1', noElimCard: true }
+    { name: 'حتحت1 (منح محدود)', frameImage: 'frame-hathat1.png', cardKey: 'hathat1', noElimCard: true },
+    // إطار AKA مرفوع من صفحة التصاميم (رابطه = image_filename بصفه، موجود بقاعدة الإنتاج بس)
+    // + بطاقة إقصاء متحركة بصوت + بطاقة فوز (الاسم بس). بقاعدة ما فيها الإطار ما ينضاف الباكج.
+    { name: 'بكج AKA', frameImage: 'https://res.cloudinary.com/qh7ovk7y/image/upload/v1797457729/agp-designs/136ef2b82c9811d0d4a3d11f.webp', cardKey: 'aka' }
 ].forEach(function (bundle) {
     if (db.prepare('SELECT id FROM bundles WHERE name = ?').get(bundle.name)) return;
     var frame = db.prepare('SELECT id FROM custom_frames WHERE image_filename = ?').get(bundle.frameImage);

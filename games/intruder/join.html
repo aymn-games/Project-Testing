@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>محطة سهيل — دخول اللاعبين</title>
 <script src="../../js/agp-dc-raw-guard.js"></script>
+<script src="../../auth/auth-client.js"></script>
 <script src="station-net.js"></script>
 <script src="./support.js"></script>
 </head>
@@ -154,7 +155,7 @@ class Component extends DCLogic {
     if(pl.some(p=>p.name===name)) return this.setState({err:'الاسم مستخدم، اختر اسم ثاني'});
     if(pl.some(p=>p.c===S.c)) return this.setState({err:'اللون انأخذ، اختر لون ثاني',taken:pl.map(p=>p.c)});
     if(this.joining) return; this.joining=true; this.pendingLobby=true; this.setState({err:'',name});
-    this.net.send({t:'join',code:S.room,name,c:S.c,skin:S.skin||{}}); }
+    this.net.send({t:'join',code:S.room,name,c:S.c,skin:S.skin||{},auth:window.StationNet.authToken()}); } /* الحساب اختياري: للنقاط بس */
   leave(){ this.net.send({t:'leave'}); window.StationNet.me(null); this.setState({step:'code',meId:null,code:'',err:'',room:''}); }
   setSkin(v){ this.setState({skin:v}); const S=this.state; if(S.step!=='wait') return; this.net.send({t:'skin',skin:v}); }
   renderVals(){ const S=this.state, myC=S.c||'#a855f7', SK=window.StationSkins, sk=S.skin||{}, th=(c,k,w)=>SK?SK.thumb(c,k,w):'';
