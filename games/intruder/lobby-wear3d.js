@@ -11,6 +11,8 @@
 (function () {
     'use strict';
     var PANT_C = { jeans: '#2f5fb3', black: '#262b36', khaki: '#b08a4e', shorts: '#c2410c', camo: '#55663a', white: '#eceef2', track: '#5b3fc4', baggy: '#7aa7d9', cargo: '#5f6b4a' };
+    // لون الأكمام لكل لبس فوق (نفس ARM_C بـskins.js). null = لون الجسم
+    var ARM_C = { tee: '#f3f4f6', hoodie: '#4b5563', suit: '#1f2a3d', thobe: '#f5f6f8', jersey: '#15803d', lab: '#f8fafc', vest: '#f97316', armor: '#a3aab5', tux: '#11151f', sweater: '#b91c1c', abaya: '#17171f', oversize: '#a78bfa', kimono: '#b91c1c' };
     var HAIR = '#4a2c1a', GOLD = '#f5c542', Y0 = 0.62; // كل شي بالنسبة لمركز الجسم (tilt بـlobby-park3d.js)
     var FX_I = { hearts: '❤️', sparkles: '✨', petals: '🌸', bubbles: '○', butterflies: '🦋', stars: '⭐', fire: '🔥', snow: '❄️', music: '🎵', money: '💵' };
     var mats = {}, texs = {};
@@ -176,7 +178,7 @@
         }
 
         return {
-            g: g, legs: coverLegs ? null : legC, hideLegs: coverLegs,
+            g: g, legs: coverLegs ? null : legC, hideLegs: coverLegs, arms: ARM_C[top] || null, holdR: { purse: 1, teddy: 1, parasol: 1, balloon: 1 }[back] === 1,
             tick: function (t) { for (var i = 0; i < anim.length; i++) anim[i](t); },
             dispose: function () { geos.forEach(function (q) { q.dispose(); }); }
         };

@@ -19,17 +19,23 @@
 (function () {
     'use strict';
 
-    var WW = 1800, WH = 1000, TOP = 190;               // نفس station-lobby.js
+    var WW = 2800, WH = 1600, TOP = 190;               // نفس station-lobby.js (الحديقة ~28×14 متر)
     var BALL_SPEED = 950, BALL_LIFE = 750;
     var SPEED = 430, G = 1700, JUMP = 560, TRAMP = 760, TRAMP_HI = 1020, CS = 1.15;
-    var LADDER = { x: 250, y: 540 }, SLIDE_Z = 240, SLIDE_END = { x: 720, y: 610 };
-    var TRAMPS = [{ x: 1260, y: 430, rx: 115, ry: 115 }, { x: 1520, y: 770, rx: 108, ry: 108 }]; // دوائر حقيقية بالثري دي
-    var PIT = { x: 760, y: 740, w: 380, h: 190 };
-    var PAD = { x: 930, y: 560 };
+    var LADDER = { x: 300, y: 600 }, SLIDE_Z = 240, SLIDE_END = { x: 770, y: 670 };
+    var TRAMPS = [{ x: 1900, y: 470, rx: 115, ry: 115 }, { x: 2200, y: 760, rx: 108, ry: 108 }, { x: 2520, y: 480, rx: 100, ry: 100 }]; // دوائر حقيقية بالثري دي
+    var PIT = { x: 920, y: 1180, w: 420, h: 210 };
+    var PAD = { x: 1400, y: 880 };
     // المرجيحة: عارضة على عرض x، والكراسي تتأرجح لقدّام/ورا (y). L طول الحبل وH ارتفاع العارضة
-    var SWING = { y: 335, x0: 1470, x1: 1750, seats: [1560, 1660], L: 160, H: 205 };
+    var SWING = { y: 380, x0: 1050, x1: 1330, seats: [1140, 1240], L: 160, H: 205 };
     // النطاطية: جدرانها يمين/يسار/ورا، ومدخلها من اليمين (جهة منصة الدخول)
-    var CASTLE = { x: 110, y: 700, w: 450, h: 190 }, CASTLE_V = 610, CASTLE_HI = 900;
+    var CASTLE = { x: 110, y: 1050, w: 520, h: 230 }, CASTLE_V = 610, CASTLE_HI = 900;
+    // الدوّارة: تلف اللي واقف عليها (السرعة بالراديان/ثانية، والزاوية من ساعة الجهاز فتطلع متقاربة عند الكل)
+    var MERRY = { x: 2250, y: 1180, r: 170, w: 1.1, h: 20 };
+    // الميزان: لوح يتأرجح حول نصه، وكل طرف فيه كرسي. half نص الطول وH ارتفاع النص
+    var SEESAW = { x: 1750, y: 1390, half: 140, H: 45, amp: .28, w: 2.1 };
+    var FOUNTAIN = { x: 520, y: 1440, r: 115 };          // رشاش ماء يرشّ اللي يمشي فيه
+    var SANDBOX = { x: 2480, y: 1400, w: 260, h: 150 };  // حوض رمل
     var EMOTES = [{ id: 'wave', i: '👋', n: 'هلا' }, { id: 'dance', i: '💃', n: 'رقص' }, { id: 'laugh', i: '😂', n: 'ضحك' }, { id: 'party', i: '🎉', n: 'احتفال' },
         { id: 'love', i: '😍', n: 'حب' }, { id: 'angry', i: '😡', n: 'زعلان' }, { id: 'clap', i: '👏', n: 'تصفيق' }, { id: 'sleep', i: '😴', n: 'نوم' }];
     var EMOJI_F = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; // الإيموجي بالكانفس يحتاج خطه صريح
@@ -39,12 +45,17 @@
     function rnd(seed) { var x = Math.sin(seed * 127.1) * 43758.5453; return x - Math.floor(x); }
     function inTramp(x, y) { for (var i = 0; i < TRAMPS.length; i++) { var T = TRAMPS[i], a = (x - T.x) / T.rx, b = (y - T.y) / T.ry; if (a * a + b * b < .8) return T; } return null; }
     function inCastle(x, y) { return x > CASTLE.x && x < CASTLE.x + CASTLE.w && y > CASTLE.y && y < CASTLE.y + CASTLE.h; }
+    function onMerry(x, y) { return Math.hypot(x - MERRY.x, y - MERRY.y) < MERRY.r * .95; }
+    function inFountain(x, y) { return Math.hypot(x - FOUNTAIN.x, y - FOUNTAIN.y) < FOUNTAIN.r; }
+    function seesawAng(ms) { return SEESAW.amp * Math.sin((ms || Date.now()) / 1000 * SEESAW.w); }
+    // ارتفاع كرسي طرف الميزان (side = -1 يسار، 1 يمين)
+    function seesawZ(side, ms) { return SEESAW.H + side * SEESAW.half * Math.sin(seesawAng(ms)) + 8; }
     function inPit(x, y) { return x > PIT.x && x < PIT.x + PIT.w && y > PIT.y && y < PIT.y + PIT.h; }
     function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
     function ease(k) { return k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; }
     // مسار الزحليقة (أرض) + ارتفاعها
     function slideAt(k) {
-        var sx = LADDER.x + 122, sy = LADDER.y, cx = 560, cy = 470; // تبدأ من حافة البرج
+        var sx = LADDER.x + 122, sy = LADDER.y, cx = LADDER.x + 310, cy = LADDER.y - 70; // تبدأ من حافة البرج
         var x = (1 - k) * (1 - k) * sx + 2 * (1 - k) * k * cx + k * k * SLIDE_END.x;
         var y = (1 - k) * (1 - k) * sy + 2 * (1 - k) * k * cy + k * k * SLIDE_END.y;
         return { x: x, y: y, z: SLIDE_Z * (1 - ease(k)) + 18 * Math.sin(k * Math.PI) * (1 - k) };
@@ -100,12 +111,15 @@
                     who.hitAt = now;
                     for (var k = 0; k < 14; k++) { var a = Math.random() * Math.PI * 2, sp = 120 + Math.random() * 260; fx.push({ x: who.x, y: who.y, z: (who.z || 0) + 60, vx: Math.cos(a) * sp + m.dx * 150, vy: Math.sin(a) * sp * .5 + m.dy * 150, vz: 200 + Math.random() * 300, t0: now, c: '#7dd3fc' }); }
                 }
-                if (m.id === meId && me && !me.ride && !me.sw) { me.kx = m.dx * 620; me.ky = m.dy * 620; me.stun = .45; if (me.z < 1) me.vz = 330; }
+                if (m.id === meId && me && !me.ride && !me.sw && !me.ss) { me.kx = m.dx * 620; me.ky = m.dy * 620; me.stun = .45; if (me.z < 1) me.vz = 330; }
                 return true;
             }
             return false;
         }
 
+        function wet(o, now) { // رشّة ماء على اللي يمشي بالرشاش
+            for (var k = 0; k < 3; k++) { var a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 120; fx.push({ x: o.x, y: o.y, z: (o.z || 0) + 110, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * .5, vz: 120 + Math.random() * 160, t0: now, c: '#7dd3fc' }); }
+        }
         function jump() { wantJump = true; }
         function emote(e) { if (meId && EMO_I[e]) send({ t: 'lemo', e: e }); }
         function toss() {
@@ -131,7 +145,12 @@
             var l = Math.hypot(vx, vy); if (l > 1) { vx /= l; vy /= l; }
             if (l < .12) { vx = 0; vy = 0; }
             var ox = me.x, oy = me.y;
-            if (me.sw) { // المرجيحة: تزيد قوتها شوي شوي، ونط = تنقذف لقدّام
+            if (me.ss) { // الميزان: جالس على طرف، يطلع وينزل مع اللوح
+                var sst = (now - me.ss.t0) / 1000, sd = me.ss.side;
+                me.x = SEESAW.x + sd * SEESAW.half * Math.cos(seesawAng()); me.y = SEESAW.y; me.z = Math.max(0, seesawZ(sd)); me.f = -sd;
+                if (wantJump || sst > 10 || (l > .5 && sst > .8)) { me.ss = null; me.vz = 480; me.kx = sd * 120; me.cool = now + 1100; }
+                wantJump = false;
+            } else if (me.sw) { // المرجيحة: تزيد قوتها شوي شوي، ونط = تنقذف لقدّام
                 var st = (now - me.sw.t0) / 1000, amp = Math.min(.85, .25 + st * .3), w = 2.7, a = amp * Math.sin(st * w);
                 me.x = SWING.seats[me.sw.i]; me.y = SWING.y + SWING.L * Math.sin(a); me.z = SWING.H - SWING.L * Math.cos(a) - 2; me.f = 1;
                 if (wantJump || st > 9 || (l > .5 && st > .8)) {
@@ -167,12 +186,21 @@
                 me.vz -= G * dt; me.z = Math.max(0, me.z + me.vz * dt); if (me.z === 0 && me.vz < 0) me.vz = 0;
                 // يطلع الزحليقة لما يوصل لسلّمها وهو على الأرض
                 if (me.z === 0 && !(me.cool > now) && me.x > LADDER.x - 60 && me.x < LADDER.x + 115 && Math.abs(me.y - LADDER.y) < 75) me.ride = now; // السلّم أو تحت البرج
+                // الدوّارة تلفّه وهو واقف عليها
+                if (me.z < 6 && onMerry(me.x, me.y)) { var ma = MERRY.w * dt, rx = me.x - MERRY.x, ry = me.y - MERRY.y; me.x = MERRY.x + rx * Math.cos(ma) - ry * Math.sin(ma); me.y = MERRY.y + rx * Math.sin(ma) + ry * Math.cos(ma); }
+                // يجلس على طرف الميزان
+                if (me.z === 0 && !(me.cool > now) && Math.abs(me.y - SEESAW.y) < 40) [-1, 1].forEach(function (sd) {
+                    if (me.ss || Math.abs(me.x - (SEESAW.x + sd * SEESAW.half)) > 40) return;
+                    var busy = Object.keys(disp).some(function (id) { var o = disp[id]; return Math.abs(o.x - (SEESAW.x + sd * SEESAW.half * Math.cos(seesawAng()))) < 22 && Math.abs(o.y - SEESAW.y) < 10 && o.z > 0; });
+                    if (!busy) { me.ss = { side: sd, t0: now }; me.kx = me.ky = 0; }
+                });
                 // يركب المرجيحة لما يوصل لكرسي فاضي
                 if (me.z === 0 && !(me.cool > now) && Math.abs(me.y - SWING.y) < 45) SWING.seats.forEach(function (sx, i) {
                     if (me.sw || Math.abs(me.x - sx) > 38) return;
                     var busy = Object.keys(disp).some(function (id) { var o = disp[id]; return Math.abs(o.x - sx) < 30 && o.z > 20; });
                     if (!busy) { me.sw = { i: i, t0: now }; me.kx = me.ky = 0; }
                 });
+                if (inFountain(me.x, me.y) && me.z < 30 && Math.random() < dt * 7) wet(me, now);
                 if (inPit(me.x, me.y) && me.z < 40) PIT_BALLS.forEach(function (b) { if (Math.hypot(b.x - me.x, b.y - me.y) < 60) b.j = now; });
             }
             me.mv = Math.hypot(me.x - ox, me.y - oy) > 1;
@@ -186,6 +214,7 @@
                 var k = Math.min(1, dt * 12), ox = d.x, oy = d.y;
                 d.x += (q.x - d.x) * k; d.y += (q.y - d.y) * k; d.z += (q.z - d.z) * Math.min(1, dt * 18); d.f = q.f;
                 d.mv = Math.hypot(d.x - ox, d.y - oy) > .6;
+                if (inFountain(d.x, d.y) && d.z < 30 && Math.random() < dt * 7) wet(d, now);
                 if (inPit(d.x, d.y) && d.z < 40) PIT_BALLS.forEach(function (b) { if (Math.hypot(b.x - d.x, b.y - d.y) < 60) b.j = now; });
                 var T = inTramp(d.x, d.y); if (d.z < 8 && (d.lastZ || 0) >= 8) { if (T) T.dip = now; else if (inCastle(d.x, d.y)) CASTLE.dip = now; } d.lastZ = d.z;
             });
@@ -226,6 +255,17 @@
             ctx.beginPath(); ctx.moveTo(S.x0, S.y + 20); ctx.lineTo(S.x0, S.y - S.H); ctx.lineTo(S.x1, S.y - S.H); ctx.lineTo(S.x1, S.y + 20); ctx.stroke();
             ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3; ctx.fillStyle = '#facc15';
             S.seats.forEach(function (sx) { ctx.beginPath(); ctx.moveTo(sx - 25, S.y - S.H); ctx.lineTo(sx - 25, S.y - 45); ctx.moveTo(sx + 25, S.y - S.H); ctx.lineTo(sx + 25, S.y - 45); ctx.stroke(); ctx.fillRect(sx - 32, S.y - 48, 64, 10); });
+            // الدوّارة
+            var M = MERRY, ma = Date.now() / 1000 * M.w;
+            ctx.beginPath(); ctx.arc(M.x, M.y, M.r, 0, 7); ctx.fillStyle = '#f97316'; ctx.fill(); ctx.strokeStyle = '#06080d'; ctx.lineWidth = 6; ctx.stroke();
+            for (var i = 0; i < 4; i++) { var a = ma + i * Math.PI / 2; ctx.fillStyle = i % 2 ? '#facc15' : '#ef4444'; ctx.beginPath(); ctx.moveTo(M.x, M.y); ctx.arc(M.x, M.y, M.r - 6, a, a + Math.PI / 4); ctx.fill(); }
+            // الميزان
+            var E = SEESAW, ea = seesawAng(), ex = Math.cos(ea) * E.half, ez = Math.sin(ea) * E.half;
+            ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(E.x - ex, E.y - E.H + ez); ctx.lineTo(E.x + ex, E.y - E.H - ez); ctx.stroke();
+            ctx.fillStyle = '#7c3aed'; ctx.fillRect(E.x - 12, E.y - E.H, 24, E.H);
+            // رشاش الماء وحوض الرمل
+            var F = FOUNTAIN; ctx.beginPath(); ctx.arc(F.x, F.y, F.r, 0, 7); ctx.fillStyle = 'rgba(56,189,248,.45)'; ctx.fill(); ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 5; ctx.stroke();
+            var B = SANDBOX; ctx.fillStyle = '#e9c46a'; ctx.fillRect(B.x, B.y, B.w, B.h); ctx.strokeStyle = '#92400e'; ctx.lineWidth = 12; ctx.strokeRect(B.x, B.y, B.w, B.h);
             ctx.restore();
         }
         function drawPit(ctx, now) {
@@ -299,7 +339,7 @@
             });
             return out;
         }
-        function cfg3() { return { host: !meId, SWING: SWING, CASTLE: CASTLE, TOP: TOP, H: WH, MAT_CY: (TOP + WH) / 2, PIT: PIT, TRAMPS: TRAMPS, LADDER: LADDER, SLIDE_Z: SLIDE_Z, slideAt: slideAt, PAD: PAD, PIT_BALLS: PIT_BALLS }; }
+        function cfg3() { return { host: !meId, WW: WW, SWING: SWING, CASTLE: CASTLE, MERRY: MERRY, SEESAW: SEESAW, seesawAng: seesawAng, FOUNTAIN: FOUNTAIN, SANDBOX: SANDBOX, TOP: TOP, H: WH, MAT_CY: (TOP + WH) / 2, PIT: PIT, TRAMPS: TRAMPS, LADDER: LADDER, SLIDE_Z: SLIDE_Z, slideAt: slideAt, PAD: PAD, PIT_BALLS: PIT_BALLS }; }
         function use3d(gl) {
             if (!gl || g3fail || !window.StationPark3D) return null;
             if (!g3p) g3p = window.StationPark3D.mount(gl, cfg3()).then(function (v) { g3 = v; }, function (e) {
@@ -315,7 +355,7 @@
                 var id = String(p.id), self = id === meId, d = self ? me : disp[id];
                 if (!d) { if (self) return; d = disp[id] = { x: PAD.x + (rnd(id.length + id.charCodeAt(1)) - .5) * 240, y: PAD.y + 30, z: 0, f: 1, mv: false }; }
                 var age = now - born[id];
-                pl.push({ id: id, name: p.name, c: p.c || '#f4f2f8', self: self, sk: p, emo: d.emo && now - d.emo.t0 < (d.emo.e === 'sleep' ? 4000 : 2600) ? d.emo : null, x: d.x, y: d.y, z: d.z || 0, f: d.f || 1, mv: !!d.mv, hitAt: d.hitAt, flip: d.flip, sc: age < 500 ? .5 + .5 * age / 500 : 1, al: Math.min(1, age / 500) });
+                pl.push({ id: id, name: p.name, c: p.c || '#f4f2f8', self: self, sk: p, throwAt: d.throwAt, seat: self && me ? !!(me.ss || me.sw) : undefined, emo: d.emo && now - d.emo.t0 < (d.emo.e === 'sleep' ? 4000 : 2600) ? d.emo : null, x: d.x, y: d.y, z: d.z || 0, f: d.f || 1, mv: !!d.mv, hitAt: d.hitAt, flip: d.flip, sc: age < 500 ? .5 + .5 * age / 500 : 1, al: Math.min(1, age / 500) });
             });
             try { g3.render({ now: now, players: pl, balls: ballList(now), fx: fxList(now), follow: meId ? me : null }); }
             catch (e) { g3fail = true; g3 = null; o.gl.style.display = 'none'; try { console.warn('[station park] 3D render:', e && e.message); } catch (er) { } return; }

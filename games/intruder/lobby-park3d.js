@@ -12,7 +12,7 @@
 (function () {
     'use strict';
     var THREE_URL = 'https://unpkg.com/three@0.160.0/build/three.module.js'; // نفس نسخة باقي ألعاب المنصة
-    var S = 0.01, CX = 900, CY = 595;
+    var S = 0.01, CX = 1400, CY = 895; // مركز الحديقة — يتحدد من مقاساتها ببداية build
 
     function rnd(seed) { var x = Math.sin(seed * 127.1) * 43758.5453; return x - Math.floor(x); }
     function shade(hex, k) { var n = parseInt(String(hex || '#888').slice(1), 16) || 0x888888, r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; var f = function (v) { return Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); }; return '#' + ((1 << 24) + (f(r) << 16) + (f(g) << 8) + f(b)).toString(16).slice(1); }
@@ -23,6 +23,8 @@
 
     function build(T, canvas, W) {
         var host = !!W.host;
+        CX = W.WW / 2; CY = W.MAT_CY;
+        var HW = W.WW / 2 * S, HD = (W.H - W.TOP) / 2 * S; // نص العرض ونص العمق بالمتر
         var r = new T.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
         r.setPixelRatio(Math.min(window.devicePixelRatio || 1, host ? 1.5 : 1.25));
         r.outputColorSpace = T.SRGBColorSpace;
@@ -39,12 +41,12 @@
         gr.addColorStop(0, '#3d8fe0'); gr.addColorStop(.55, '#8fd0ff'); gr.addColorStop(1, '#dff3ff');
         sg.fillStyle = gr; sg.fillRect(0, 0, 4, 256);
         var skyTex = new T.CanvasTexture(sky); skyTex.colorSpace = T.SRGBColorSpace; scene.background = skyTex;
-        scene.fog = new T.Fog('#cfeaff', 26, 70);
+        scene.fog = new T.Fog('#cfeaff', 30, host ? 110 : 75);
         scene.add(new T.HemisphereLight('#d6ecff', '#4f7a34', 1.15));
         var sun = new T.DirectionalLight('#fff1d6', 2.3);
         sun.position.set(-7, 13, 7); sun.castShadow = true;
         sun.shadow.mapSize.set(host ? 2048 : 1024, host ? 2048 : 1024);
-        var sc = sun.shadow.camera; sc.left = -12; sc.right = 12; sc.top = 9; sc.bottom = -9; sc.near = 1; sc.far = 40;
+        var sc = sun.shadow.camera; var SB = host ? Math.max(HW, HD) + 2 : 10; sc.left = -SB; sc.right = SB; sc.top = SB; sc.bottom = -SB; sc.near = 1; sc.far = 60; // الجوال: ظل حول اللاعب بس (أوضح وأخف)
         sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02;
         scene.add(sun); scene.add(sun.target);
 
@@ -68,7 +70,7 @@
             for (var j = 0; j < 9000; j++) { g.fillStyle = 'rgba(0,0,0,' + (rnd(j) * .06) + ')'; g.fillRect(rnd(j + 1) * w, rnd(j + 2) * h, 2, 2); }
             g.lineWidth = 10; g.strokeStyle = 'rgba(255,255,255,.65)'; g.strokeRect(6, 6, w - 12, h - 12);
         });
-        var shp = new T.Shape(), mw = 17.9, md = 8.2, rr = 0.9;
+        var shp = new T.Shape(), mw = HW * 2 - .1, md = HD * 2 + .2, rr = 1.1;
         shp.moveTo(-mw / 2 + rr, -md / 2); shp.lineTo(mw / 2 - rr, -md / 2); shp.quadraticCurveTo(mw / 2, -md / 2, mw / 2, -md / 2 + rr);
         shp.lineTo(mw / 2, md / 2 - rr); shp.quadraticCurveTo(mw / 2, md / 2, mw / 2 - rr, md / 2); shp.lineTo(-mw / 2 + rr, md / 2);
         shp.quadraticCurveTo(-mw / 2, md / 2, -mw / 2, md / 2 - rr); shp.lineTo(-mw / 2, -md / 2 + rr); shp.quadraticCurveTo(-mw / 2, -md / 2, -mw / 2 + rr, -md / 2);
@@ -92,7 +94,7 @@
         // ---------- السور الأبيض ----------
         var fenceM = mat('#f8fafc', { roughness: .55 });
         var picket = new T.BoxGeometry(.09, .62, .05), rail = new T.BoxGeometry(1, .07, .04);
-        var fz = (W.TOP - 25 - CY) * S, fx0 = -9.35, fx1 = 9.35, fzb = (W.H + 25 - CY) * S;
+        var fz = (W.TOP - 25 - CY) * S, fx0 = -HW - .35, fx1 = HW + .35, fzb = (W.H + 25 - CY) * S;
         var pickets = [];
         for (var px = fx0; px <= fx1 + .01; px += .3) pickets.push([px, fz, 0]);
         for (var pz = fz + .3; pz <= fzb; pz += .3) { pickets.push([fx0, pz, 1]); pickets.push([fx1, pz, 1]); }
@@ -120,8 +122,8 @@
 
         // ---------- أشجار وشجيرات وتلال وغيوم ----------
         var trees = [];
-        for (var ti = 0; ti < 15; ti++) trees.push([-12 + ti * 1.75 + (rnd(ti + 4) - .5) * .8, fz - 1.4 - rnd(ti + 8) * 3.2]);
-        for (var tj = 0; tj < 6; tj++) { trees.push([fx0 - 1.3 - rnd(tj + 20) * 2, fz + tj * 1.6]); trees.push([fx1 + 1.3 + rnd(tj + 40) * 2, fz + tj * 1.6]); }
+        for (var tx0 = -HW - 3, ti = 0; tx0 <= HW + 3; tx0 += 1.75, ti++) trees.push([tx0 + (rnd(ti + 4) - .5) * .8, fz - 1.4 - rnd(ti + 8) * 3.2]);
+        for (var tj = 0; tj * 1.6 < HD * 2 + .5; tj++) { trees.push([fx0 - 1.3 - rnd(tj + 20) * 2, fz + tj * 1.6]); trees.push([fx1 + 1.3 + rnd(tj + 40) * 2, fz + tj * 1.6]); }
         trees.push([fx0 - 1, fzb + 1.4]); trees.push([fx1 + 1.2, fzb + 1.2]);
         var trunkG = new T.CylinderGeometry(.12, .18, 1.3, 8), leafG = new T.IcosahedronGeometry(1, 1);
         var trunks = new T.InstancedMesh(trunkG, mat('#8b5a2b', { roughness: .9 }), trees.length);
@@ -137,12 +139,12 @@
             }
         });
         [trunks, leaves].forEach(function (m) { m.castShadow = true; m.receiveShadow = true; scene.add(m); });
-        var bushPos = [[-6.5, fz + .45], [-3.6, fz + .4], [3.6, fz + .4], [7.2, fz + .45], [fx0 + .45, fzb - .4], [fx1 - .45, fzb - .4]];
+        var bushPos = [[-HW * .7, fz + .45], [-HW * .4, fz + .4], [HW * .4, fz + .4], [HW * .78, fz + .45], [fx0 + .45, fzb - .4], [fx1 - .45, fzb - .4]];
         var bushes = new T.InstancedMesh(new T.IcosahedronGeometry(.42, 1), mat('#3f9b3a', { roughness: .9, flatShading: true }), bushPos.length * 2);
         bushPos.forEach(function (q, i) { for (var k = 0; k < 2; k++) { dm.rotation.set(0, i, 0); dm.scale.set(1.1 - k * .3, .8, 1); dm.position.set(q[0] + k * .45, .3, q[1] + k * .05); dm.updateMatrix(); bushes.setMatrixAt(i * 2 + k, dm.matrix); } });
         bushes.castShadow = true; scene.add(bushes);
         var hillM = mat('#6fb556', { roughness: 1 });
-        [[-24, -34, 14], [4, -40, 18], [30, -32, 13]].forEach(function (h) { var m = mesh(new T.SphereGeometry(h[2], 24, 12), hillM, false); m.scale.y = .32; m.position.set(h[0], -1, h[1]); scene.add(m); });
+        [[-34, -42, 18], [0, -50, 22], [36, -40, 17]].forEach(function (h) { var m = mesh(new T.SphereGeometry(h[2], 24, 12), hillM, false); m.scale.y = .32; m.position.set(h[0], -1, h[1]); scene.add(m); });
         var cloudM = mat('#ffffff', { roughness: 1, emissive: '#ffffff', emissiveIntensity: .25 }), clouds = [];
         for (var ci = 0; ci < 6; ci++) {
             var cg = new T.Group();
@@ -245,6 +247,97 @@
         scene.add(castle);
         function inCastle(x, y) { return x > CA.x && x < CA.x + CA.w && y > CA.y && y < CA.y + CA.h; }
 
+        // ---------- الدوّارة ----------
+        var MR = W.MERRY, merry = new T.Group(), mR = MR.r * S;
+        merry.position.copy(P(MR.x, MR.y));
+        var mBase = mesh(new T.CylinderGeometry(mR * .5, mR * .6, .1, 24), mat('#475569'), false); mBase.position.y = .05; merry.add(mBase);
+        var mSpin = new T.Group(); merry.add(mSpin);
+        var wedgeC = ['#ef4444', '#facc15', '#3b82f6', '#22c55e'];
+        for (var wi = 0; wi < 8; wi++) { var wg = mesh(new T.CylinderGeometry(mR, mR, .1, 8, 1, false, wi / 8 * Math.PI * 2, Math.PI / 4), mat(wedgeC[wi % 4], { roughness: .5 }), true); wg.position.y = .15; mSpin.add(wg); }
+        var mRim = mesh(new T.TorusGeometry(mR, .05, 8, 40), steel, false); mRim.rotation.x = Math.PI / 2; mRim.position.y = .2; mSpin.add(mRim);
+        var mPole = mesh(new T.CylinderGeometry(.07, .07, 1.2, 10), steel, true); mPole.position.y = .8; mSpin.add(mPole);
+        var mTop = mesh(new T.ConeGeometry(.35, .3, 16), mat('#ef4444', { roughness: .4 }), true); mTop.position.y = 1.5; mSpin.add(mTop);
+        for (var hi = 0; hi < 4; hi++) { var ha = hi / 4 * Math.PI * 2, hx = Math.cos(ha) * mR * .78, hz = Math.sin(ha) * mR * .78;
+            var hb = mesh(new T.TorusGeometry(.28, .03, 6, 16, Math.PI), mat('#facc15', { roughness: .4 }), true); hb.position.set(hx, .2, hz); hb.rotation.y = -ha + Math.PI / 2; mSpin.add(hb);
+            var hr = mesh(new T.CylinderGeometry(.025, .025, mR * .78, 6), steel, false); hr.rotation.z = Math.PI / 2; hr.rotation.y = -ha; hr.position.set(hx / 2, 1.05, hz / 2); mSpin.add(hr); }
+        scene.add(merry);
+        function onMerry(x, y) { return Math.hypot(x - MR.x, y - MR.y) < MR.r * .95; }
+
+        // ---------- الميزان ----------
+        var SE = W.SEESAW, seesaw = new T.Group(); seesaw.position.copy(P(SE.x, SE.y));
+        var sBase = mesh(new T.CylinderGeometry(.08, .32, SE.H * S, 4), mat('#7c3aed', { roughness: .45 }), true); sBase.position.y = SE.H * S / 2; sBase.rotation.y = Math.PI / 4; seesaw.add(sBase);
+        var board = new T.Group(); board.position.y = SE.H * S; seesaw.add(board);
+        var bl = SE.half * S * 2 + .3;
+        board.add(mesh(new T.BoxGeometry(bl, .06, .32), mat('#2563eb', { roughness: .45 }), true));
+        [-1, 1].forEach(function (sd) {
+            var seat = mesh(new T.BoxGeometry(.32, .05, .36), mat('#facc15'), true); seat.position.set(sd * SE.half * S, .05, 0); board.add(seat);
+            var hp = mesh(new T.CylinderGeometry(.025, .025, .32, 6), steel, true); hp.position.set(sd * (SE.half * S - .28), .2, 0); board.add(hp);
+            var hh = mesh(new T.CylinderGeometry(.025, .025, .3, 6), steel, true); hh.rotation.x = Math.PI / 2; hh.position.set(sd * (SE.half * S - .28), .36, 0); board.add(hh);
+        });
+        scene.add(seesaw);
+
+        // ---------- رشاش الماء ----------
+        var FO = W.FOUNTAIN, fount = new T.Group(); fount.position.copy(P(FO.x, FO.y));
+        var fPad = mesh(new T.CylinderGeometry(FO.r * S, FO.r * S + .08, .04, 32), mat('#38bdf8', { roughness: .15, metalness: .1 }), false); fPad.position.y = .02; fount.add(fPad);
+        var fRing = mesh(new T.TorusGeometry(FO.r * S, .06, 8, 40), mat('#e2e8f0'), false); fRing.rotation.x = Math.PI / 2; fRing.position.y = .04; fount.add(fRing);
+        var waterM = mat('#bae6fd', { transparent: true, opacity: .55, roughness: .05, emissive: '#38bdf8', emissiveIntensity: .25 });
+        var jets = [];
+        for (var ji = 0; ji < 7; ji++) {
+            var jr = ji ? FO.r * S * .6 : 0, ja = ji / 6 * Math.PI * 2;
+            var nz = mesh(new T.CylinderGeometry(.05, .06, .06, 10), steel, false); nz.position.set(Math.cos(ja) * jr, .05, Math.sin(ja) * jr); fount.add(nz);
+            var jt = mesh(new T.CylinderGeometry(.03, .06, 1, 8, 1, true), waterM, false, false); jt.position.set(nz.position.x, .5, nz.position.z); fount.add(jt);
+            jets.push({ m: jt, ph: ji * 1.3, hi: ji ? 1.0 : 1.6 });
+        }
+        var drops = new T.InstancedMesh(new T.SphereGeometry(.035, 6, 5), waterM, 60), dropD = [];
+        for (var di = 0; di < 60; di++) dropD.push({ a: rnd(di) * Math.PI * 2, s: .6 + rnd(di + 9) * .9, ph: rnd(di + 3) });
+        fount.add(drops); scene.add(fount);
+
+        // ---------- حوض الرمل ----------
+        var SA = W.SANDBOX, sand = new T.Group(); sand.position.copy(P(SA.x + SA.w / 2, SA.y + SA.h / 2));
+        var sw2 = SA.w * S, sd2 = SA.h * S, wood = mat('#a16207', { roughness: .85 });
+        var sPlane = mesh(new T.BoxGeometry(sw2, .08, sd2), mat('#e9c46a', { roughness: 1 }), false); sPlane.position.y = .04; sand.add(sPlane);
+        [[0, -sd2 / 2, sw2 + .2, .12], [0, sd2 / 2, sw2 + .2, .12], [-sw2 / 2, 0, .12, sd2], [sw2 / 2, 0, .12, sd2]].forEach(function (e) { var b = mesh(new T.BoxGeometry(e[2], .2, e[3]), wood, true); b.position.set(e[0], .1, e[1]); sand.add(b); });
+        var sc2 = mat('#d4a24c', { roughness: 1 });
+        [[-.4, .1, .22, .3], [-.12, .05, .14, .22], [-.62, .02, .12, .2]].forEach(function (q) { var t2 = mesh(new T.CylinderGeometry(q[2], q[2] * 1.1, q[3], 10), sc2, true); t2.position.set(q[0], .08 + q[3] / 2, q[1]); sand.add(t2); var cn = mesh(new T.ConeGeometry(q[2] * 1.1, .14, 10), sc2, true); cn.position.set(q[0], .08 + q[3] + .07, q[1]); sand.add(cn); });
+        var bucket = mesh(new T.CylinderGeometry(.11, .08, .16, 14), mat('#ef4444', { roughness: .4 }), true); bucket.position.set(.5, .16, -.1); sand.add(bucket);
+        var shovel = mesh(new T.BoxGeometry(.04, .02, .3), mat('#3b82f6'), true); shovel.position.set(.7, .1, .15); shovel.rotation.y = .6; sand.add(shovel);
+        scene.add(sand);
+
+        // ---------- زينة حول السور ----------
+        var benchM = mat('#b45309', { roughness: .8 }), ironM = mat('#1f2937', { roughness: .5 });
+        function bench(x, z, ry) {
+            var g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry;
+            var st2 = mesh(new T.BoxGeometry(1.3, .06, .4), benchM, true); st2.position.y = .42; g.add(st2);
+            var bk = mesh(new T.BoxGeometry(1.3, .3, .05), benchM, true); bk.position.set(0, .65, -.18); g.add(bk);
+            [-.55, .55].forEach(function (lx) { var lg = mesh(new T.BoxGeometry(.06, .42, .36), ironM, true); lg.position.set(lx, .21, 0); g.add(lg); });
+            scene.add(g);
+        }
+        for (var bi = 0; bi < 4; bi++) bench(-HW * .75 + bi * HW * .5, fzb + 1.0, Math.PI);
+        var lampM = mat('#fef9c3', { emissive: '#fde047', emissiveIntensity: .7 });
+        [[fx0, fz], [fx1, fz], [fx0, fzb], [fx1, fzb], [-HW * .5, fzb], [HW * .5, fzb], [fx0, 0], [fx1, 0]].forEach(function (q) {
+            var pl2 = mesh(new T.CylinderGeometry(.05, .07, 2.6, 8), ironM, true); pl2.position.set(q[0], 1.3, q[1] + (q[1] === fzb ? .35 : 0)); scene.add(pl2);
+            var lb = mesh(new T.SphereGeometry(.18, 12, 10), lampM, false); lb.position.set(q[0], 2.7, pl2.position.z); scene.add(lb);
+        });
+        var flowerC = ['#f472b6', '#facc15', '#fb7185', '#c084fc', '#f8fafc', '#f97316'], fls = [];
+        for (var fi = -HW; fi <= HW; fi += .55) { fls.push([fi + (rnd(fi * 9) - .5) * .3, fzb + .45 + rnd(fi * 3) * .2]); }
+        var flowers = new T.InstancedMesh(new T.IcosahedronGeometry(.09, 0), mat('#ffffff', { roughness: .6 }), fls.length);
+        fls.forEach(function (q, i) { dm.rotation.set(0, 0, 0); dm.scale.set(1, 1, 1); dm.position.set(q[0], .12, q[1]); dm.updateMatrix(); flowers.setMatrixAt(i, dm.matrix); flowers.setColorAt(i, lc.set(flowerC[i % flowerC.length])); });
+        scene.add(flowers);
+        var hedge = mesh(new T.BoxGeometry(HW * 2, .22, .25), mat('#3f9b3a', { roughness: .9 }), true); hedge.position.set(0, .11, fzb + .75); scene.add(hedge);
+        // عربة آيس كريم + بالونات عند البوابة + بركة فيها بط
+        var cart = new T.Group(); cart.position.set(HW * .72, 0, fzb + 2.0);
+        var cb = mesh(new T.BoxGeometry(1.2, .7, .6), mat('#f9a8d4', { roughness: .5 }), true); cb.position.y = .65; cart.add(cb);
+        [-.45, .45].forEach(function (wx) { var wh = mesh(new T.TorusGeometry(.18, .05, 8, 16), ironM, true); wh.position.set(wx, .2, .31); cart.add(wh); });
+        var um = mesh(new T.ConeGeometry(.9, .4, 10, 1, true), mat('#ffffff', { map: tex(64, 8, function (g2, w2) { for (var i = 0; i < 8; i++) { g2.fillStyle = i % 2 ? '#ec4899' : '#fdf2f8'; g2.fillRect(i * w2 / 8, 0, w2 / 8 + 1, 8); } }), side: T.DoubleSide }), true); um.position.y = 2.1; cart.add(um);
+        var up2 = mesh(new T.CylinderGeometry(.03, .03, 1.2, 6), steel, false); up2.position.y = 1.5; cart.add(up2);
+        [['#fef3c7', -.3], ['#fbcfe8', 0], ['#bbf7d0', .3]].forEach(function (q) { var sc3 = mesh(new T.SphereGeometry(.1, 10, 8), mat(q[0]), true); sc3.position.set(q[1], 1.07, 0); cart.add(sc3); });
+        scene.add(cart);
+        var balloonC = ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#ec4899', '#a855f7'], balloons = [];
+        [-2.35, 2.35].forEach(function (bx, side) { for (var k = 0; k < 4; k++) { var bm = mesh(new T.SphereGeometry(.2, 12, 10), mat(balloonC[(k + side * 3) % 6], { roughness: .25 }), true); bm.scale.y = 1.15; bm.position.set(bx + (k - 1.5) * .22, 3.35 + (k % 2) * .25, fz - .25); scene.add(bm); balloons.push(bm); } });
+        var pond = mesh(new T.CircleGeometry(2.2, 28), mat('#38bdf8', { roughness: .1, metalness: .2 }), false); pond.rotation.x = -Math.PI / 2; pond.position.set(-HW * .72, .02, fzb + 3.2); pond.scale.y = .55; scene.add(pond);
+        var ducks = [];
+        for (var dk = 0; dk < 3; dk++) { var dg = new T.Group(); var dbd = mesh(new T.SphereGeometry(.14, 10, 8), mat('#fde047'), true); dbd.scale.set(1.3, .8, 1); dg.add(dbd); var dh = mesh(new T.SphereGeometry(.08, 10, 8), mat('#fde047'), true); dh.position.set(.14, .12, 0); dg.add(dh); var bk2 = mesh(new T.ConeGeometry(.03, .08, 6), mat('#f97316'), false); bk2.rotation.z = -Math.PI / 2; bk2.position.set(.24, .11, 0); dg.add(bk2); scene.add(dg); ducks.push(dg); }
+
         // ---------- الفاصوليا (شخصيات المحطة) ----------
         var G = {
             body: new T.CapsuleGeometry(.3, .4, 6, 16),
@@ -253,9 +346,12 @@
             shine: new T.SphereGeometry(.06, 10, 8),
             pack: new T.BoxGeometry(.38, .44, .2),
             shadow: new T.CircleGeometry(.42, 24),
+            arm: new T.CapsuleGeometry(.068, .16, 4, 10),
+            hand: new T.SphereGeometry(.088, 12, 10),
             ring: new T.RingGeometry(.5, .6, 36)
         };
         var visorM = mat('#1e3a5f', { roughness: .12, metalness: .4 }), shineM = mat('#e0f2fe', { emissive: '#e0f2fe', emissiveIntensity: .6 });
+        var gloveM = mat('#f8fafc', { roughness: .55 });
         var shadowM = new T.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: .28, depthWrite: false });
         var meRingM = new T.MeshBasicMaterial({ color: '#2dd4bf', transparent: true, opacity: .85, depthWrite: false, side: T.DoubleSide });
         var mcache = {};
@@ -266,11 +362,13 @@
             var visor = mesh(G.visor, visorM, true); visor.scale.set(1.15, .75, .7); visor.position.set(0, .93 - .62, .22); tilt.add(visor);
             var shine = mesh(G.shine, shineM, false); shine.scale.set(1.4, .6, .5); shine.position.set(.08, .99 - .62, .345); tilt.add(shine);
             var pack = mesh(G.pack, m.dark, true); pack.position.set(0, .7 - .62, -.3); tilt.add(pack);
+            // اليدين: كتف → ذراع → كف (قفاز أبيض). arms[0] يسار الشاشة لما يقابلك (+x)، arms[1] اليمين
+            var armM = [], arms = [.33, -.33].map(function (x) { var piv = new T.Group(); piv.position.set(x, .84 - .62, 0); var ar = mesh(G.arm, m.body, true); ar.position.y = -.13; piv.add(ar); armM.push(ar); var hd = mesh(G.hand, gloveM, true); hd.position.y = -.29; piv.add(hd); tilt.add(piv); piv.rotation.z = x > 0 ? .15 : -.15; return piv; });
             var legM = [], legs = [-.14, .14].map(function (x) { var piv = new T.Group(); piv.position.set(x, .28 - .62, 0); var lg = mesh(G.leg, m.dark, true); lg.position.y = -.12; piv.add(lg); tilt.add(piv); legM.push(lg); return piv; });
             var sh = new T.Mesh(G.shadow, shadowM); sh.rotation.x = -Math.PI / 2; sh.renderOrder = 1;
             var ring = null; if (self) { ring = new T.Mesh(G.ring, meRingM); ring.rotation.x = -Math.PI / 2; ring.renderOrder = 2; scene.add(ring); }
             scene.add(root); scene.add(sh);
-            return { root: root, tilt: tilt, legs: legs, legM: legM, dark: m.dark, sh: sh, ring: ring, c: c, yaw: 0, base: 0, px: null, pz: null, wear: null, wk: null };
+            return { root: root, tilt: tilt, legs: legs, legM: legM, arms: arms, armM: armM, bodyM: m.body, dark: m.dark, sh: sh, ring: ring, c: c, yaw: 0, base: 0, px: null, pz: null, wear: null, wk: null };
         }
         function dropBean(b) { if (b.wear) b.wear.dispose(); scene.remove(b.root); scene.remove(b.sh); if (b.ring) scene.remove(b.ring); }
         var beans = {};
@@ -294,11 +392,11 @@
                 var narrow = cam.aspect < 1.2 ? 1.35 : 1;
                 tl.set(f.x, f.y + .5, f.z - .3);
                 tp.set(f.x, f.y + 5.6 * narrow, f.z + 6.6 * narrow);
-                tp.x = Math.max(-7, Math.min(7, tp.x)); tl.x += (tp.x - f.x);
+                tp.x = Math.max(-HW + 2.5, Math.min(HW - 2.5, tp.x)); tl.x += (tp.x - f.x);
             } else {
                 // المذيع: الحديقة كاملة من فوق بزاوية
                 var vf = cam.fov * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * cam.aspect);
-                var d = Math.max(10.4 / Math.tan(hf / 2), 6.4 / Math.tan(vf / 2)) * 1.02, el = .9;
+                var d = Math.max((HW + 1.4) / Math.tan(hf / 2), (HD + 2.4) / Math.tan(vf / 2)) * 1.02, el = .9;
                 tl.set(0, 0, .35); tp.set(0, Math.sin(el) * d, .35 + Math.cos(el) * d);
             }
             var k = camInit ? 1 - Math.exp(-dt * 5) : 1; camInit = true;
@@ -326,13 +424,18 @@
                     try { b.wear = window.StationWear3D.build(T, sk); b.tilt.add(b.wear.g); } catch (e) { b.wear = null; }
                     var lc2 = b.wear && b.wear.legs ? colMats(b.wear.legs).body : b.dark;
                     b.legM.forEach(function (m) { m.material = lc2; m.visible = !(b.wear && b.wear.hideLegs); });
+                    var ac = b.wear && b.wear.arms ? colMats(b.wear.arms).body : b.bodyM; b.armM.forEach(function (m) { m.material = ac; });
+                    b.holdR = !!(b.wear && b.wear.holdR);
                     b.wk = wk;
                 }
                 var w = P(p.x, p.y, 0), tr = inTramp(p.x, p.y), pitIn = inPit(p.x, p.y), cIn = !tr && inCastle(p.x, p.y);
                 // على المرجيحة؟ (من موقعه: عند كرسي ومرتفع)
                 var swI = -1, swA = 0;
                 SW.seats.forEach(function (sx, i) { if (Math.abs(p.x - sx) < 30 && (p.z || 0) > 15 && Math.abs(p.y - SW.y) < 190) { swI = i; swA = Math.asin(Math.max(-1, Math.min(1, (p.y - SW.y) / SW.L))); } });
-                var base = swI >= 0 ? 0 : tr ? .45 : (pitIn ? -.24 : (cIn ? .32 : 0));
+                var ssI = 0, ssA = W.seesawAng();
+                [-1, 1].forEach(function (sd) { if (Math.abs(p.y - SE.y) < 14 && Math.abs(p.x - (SE.x + sd * SE.half * Math.cos(ssA))) < 26 && (p.z || 0) > 0) ssI = sd; });
+                var mIn = !tr && onMerry(p.x, p.y) && (p.z || 0) < 30;
+                var base = swI >= 0 || ssI ? 0 : tr ? .45 : (pitIn ? -.24 : (cIn ? .32 : (mIn ? .2 : 0)));
                 b.base += (base - b.base) * Math.min(1, dt * 14);
                 var y = b.base + (p.z || 0) * S;
                 // اتجاه الوجه من الحركة
@@ -341,6 +444,7 @@
                 b.px = w.x; b.pz = w.z;
                 if ((p.z || 0) > 5 && Math.abs(p.x - L.x) < 40 && Math.abs(p.y - L.y) < 40) b.yaw = Math.PI / 2; // يطلع السلّم ووجهه للبرج
                 if (swI >= 0 || p.emo) { var d0 = Math.atan2(Math.sin(-b.yaw), Math.cos(-b.yaw)); b.yaw += d0 * Math.min(1, dt * (swI >= 0 ? 14 : 8)); } // وجهه للكاميرا
+                if (ssI) b.yaw = ssI < 0 ? Math.PI / 2 : -Math.PI / 2; // على الميزان ووجهه للنص
                 b.root.position.set(w.x, y, w.z); b.root.rotation.y = b.yaw;
                 var sc = p.sc * 1.05; b.root.scale.setScalar(sc);
                 var walk = p.mv && (p.z || 0) < 2, ph = t * 13;
@@ -355,6 +459,34 @@
                     seats[swI].a = swA; seats[swI].used = true;
                     b.tilt.rotation.x = -swA; b.legs[0].rotation.x = b.legs[1].rotation.x = -1.25;
                 }
+                if (ssI) b.legs[0].rotation.x = b.legs[1].rotation.x = -1.3;
+                // ---------- حركة اليدين ----------
+                var A0 = { x: 0, z: .15 }, A1 = { x: 0, z: -.15 }, air = (p.z || 0) > 15 && swI < 0 && !ssI;
+                var onSl = (p.z || 0) > 5 && p.x > L.x + 60 && p.x < W.LADDER.x + 480 && !tr;
+                if (walk) { A0.x = Math.sin(ph) * .65; A1.x = -Math.sin(ph) * .65; A0.z = .12; A1.z = -.12; }
+                else { A0.x = Math.sin(t * 2 + id.length) * .05; A1.x = -A0.x; }
+                if (b.holdR && !walk) { A0.x = -.7; A0.z = .2; } // ماسك غرض بيده (شنطة/دبدوب/شمسية/بالون)
+                if (air) { A0 = { x: -.3, z: 2.3 }; A1 = { x: -.3, z: -2.3 }; }
+                if (onSl) { A0 = { x: -.6, z: 2.6 }; A1 = { x: -.6, z: -2.6 }; }
+                if (swI >= 0) { A0 = { x: -2.85, z: .32 }; A1 = { x: -2.85, z: -.32 }; }
+                if (ssI) { A0 = { x: -1.25, z: -.25 }; A1 = { x: -1.25, z: .25 }; }
+                if (p.hitAt && now - p.hitAt < 500) { var fl = Math.sin((now - p.hitAt) / 40); A0 = { x: fl * .8, z: 1.4 + fl * .6 }; A1 = { x: -fl * .8, z: -1.4 + fl * .6 }; }
+                var thr = p.throwAt && now - p.throwAt < 420 ? (now - p.throwAt) / 420 : -1;
+                if (thr >= 0) A1 = { x: 2.9 - thr * 4.2, z: -.25 };
+                if (p.emo) {
+                    var ea2 = (now - p.emo.t0) / 1000, e2 = p.emo.e, w2 = Math.sin(ea2 * 12);
+                    if (e2 === 'wave') A1 = { x: -.2, z: -2.55 + w2 * .4 };
+                    else if (e2 === 'clap') { var cl = .45 + Math.sin(ea2 * 16) * .3; A0 = { x: -1.45, z: -cl }; A1 = { x: -1.45, z: cl }; }
+                    else if (e2 === 'dance') { A0 = { x: -.3, z: 2.2 + Math.sin(ea2 * 10) * .5 }; A1 = { x: -.3, z: -2.2 + Math.sin(ea2 * 10) * .5 }; }
+                    else if (e2 === 'party') { A0 = { x: -.2, z: 2.75 + w2 * .15 }; A1 = { x: -.2, z: -2.75 + w2 * .15 }; }
+                    else if (e2 === 'laugh') { A0 = { x: -.8, z: -.45 }; A1 = { x: -.8, z: .45 }; }
+                    else if (e2 === 'love') { A0 = { x: -2.1, z: -.55 }; A1 = { x: -2.1, z: .55 }; }
+                    else if (e2 === 'angry') { A0 = { x: .25 + w2 * .08, z: .4 }; A1 = { x: .25 - w2 * .08, z: -.4 }; }
+                    else if (e2 === 'sleep') { A0 = { x: 0, z: .05 }; A1 = { x: 0, z: -.05 }; }
+                }
+                var ak = 1 - Math.exp(-dt * (thr >= 0 ? 40 : 16));
+                b.arms[0].rotation.x += (A0.x - b.arms[0].rotation.x) * ak; b.arms[0].rotation.z += (A0.z - b.arms[0].rotation.z) * ak;
+                b.arms[1].rotation.x += (A1.x - b.arms[1].rotation.x) * ak; b.arms[1].rotation.z += (A1.z - b.arms[1].rotation.z) * ak;
                 if (p.emo) { // الحركات التعبيرية
                     var ea = (now - p.emo.t0) / 1000, e = p.emo.e;
                     if (e === 'wave') b.tilt.rotation.z = Math.sin(ea * 9) * .3;
@@ -373,6 +505,14 @@
             });
             Object.keys(beans).forEach(function (id) { if (!seen[id]) { dropBean(beans[id]); delete beans[id]; } });
             seats.forEach(function (o) { if (!o.used) o.a *= Math.pow(.15, dt); o.pv.rotation.x = -o.a; });
+            var wall = Date.now() / 1000;
+            mSpin.rotation.y = -wall * MR.w;
+            board.rotation.z = W.seesawAng();
+            jets.forEach(function (j) { var h2 = j.hi * (.55 + .45 * Math.abs(Math.sin(wall * 1.6 + j.ph))); j.m.scale.y = h2; j.m.position.y = h2 / 2 + .05; });
+            dropD.forEach(function (d, i) { var k = (wall * .9 + d.ph) % 1, r2 = k * d.s * .6 * FO.r * S; dm.position.set(Math.cos(d.a) * r2, .1 + Math.sin(k * Math.PI) * 1.1 * d.s, Math.sin(d.a) * r2); dm.rotation.set(0, 0, 0); dm.scale.setScalar(1 - k * .5); dm.updateMatrix(); drops.setMatrixAt(i, dm.matrix); });
+            drops.instanceMatrix.needsUpdate = true;
+            balloons.forEach(function (bm, i) { bm.position.x += Math.sin(wall * 1.5 + i) * .0015; bm.rotation.z = Math.sin(wall * 1.2 + i) * .12; });
+            ducks.forEach(function (dg, i) { var da = wall * (.25 + i * .07) + i * 2.1; dg.position.set(pond.position.x + Math.cos(da) * 1.5, .06, pond.position.z + Math.sin(da) * .7); dg.rotation.y = -da - Math.PI / 2; });
             var cdip = CA.dip && now - CA.dip < 380 ? Math.sin((now - CA.dip) / 380 * Math.PI) : 0;
             cBed.position.y = .31 - cdip * .08; cBase.scale.y = 1 - cdip * .12; cBase.position.y = .15 * cBase.scale.y;
             backW.scale.z = 1 + cdip * .15;
@@ -394,11 +534,11 @@
             st.fx.forEach(function (f, i) { var m = splashMesh(i); m.visible = true; m.position.copy(P(f.x, f.y, f.z)); m.scale.setScalar(Math.max(.2, 1 - f.a)); });
             for (var k2 = st.fx.length; k2 < splash.length; k2++) splash[k2].visible = false;
 
-            clouds.forEach(function (c, i) { c.position.x += dt * (.25 + i * .04); if (c.position.x > 34) c.position.x = -34; });
+            clouds.forEach(function (c, i) { c.position.x += dt * (.25 + i * .04); if (c.position.x > 46) c.position.x = -46; });
             padRing.material.emissiveIntensity = .5 + .5 * Math.sin(t * 3);
 
             aimCam(st, dt);
-            sun.target.position.set(cam.position.x * .4, 0, 0); sun.position.set(sun.target.position.x - 7, 13, 7);
+            if (host) sun.target.position.set(0, 0, 0); else sun.target.position.set(camLook.x, 0, camLook.z); sun.position.set(sun.target.position.x - 7, 13, sun.target.position.z + 7);
             r.render(scene, cam);
         }
 
