@@ -240,6 +240,19 @@ function accessForUser(user) {
     return hasActiveSubscription(user.id);
 }
 
+/**
+ * مزايا المشتركين بس (مثل «التحكم عن بعد»): اشتراك باقة حقيقي — فعّال أو
+ * مفتوح أو معلّق. بعكس hasActiveSubscription: تنقفل أول ما ينتهي الاشتراك (بدون أيام
+ * سماح)، وما تتأثر بمفتاح القفل العام، ويوم التجربة والدقائق المجانية ما تفتحها.
+ */
+function hasPlanSubscription(userId) {
+    var row = settle(getRow(userId));
+    if (!row) return false;
+    if (row.open_ended) return true;
+    if (row.is_trial) return false;
+    return Boolean(row.paused_at) || _now() < row.ends_at;
+}
+
 /** حالة القفل للوحة الأدمن. */
 function enforcementInfo() {
     return {
@@ -649,6 +662,7 @@ module.exports = {
     grantFromStore: grantFromStore,
     canSubscribe: canSubscribe,
     hasActiveSubscription: hasActiveSubscription,
+    hasPlanSubscription: hasPlanSubscription,
     isEnforced: isEnforced,
     accessForUser: accessForUser,
     enforcementInfo: enforcementInfo,

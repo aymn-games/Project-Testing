@@ -1723,9 +1723,14 @@ function handleGetRemoteControl(req, res, body, user) {
  * POST /api/remote-control/config
  *   { action: 'enable', on } | { action: 'add', username } | { action: 'toggle', username, on } | { action: 'remove', username }
  * → { success, error?, ...config }   (error: invalid | self | exists | limit | not_found | bad_action)
+ * 403 subscription_required: الميزة للمشتركين بباقة بس (config.locked)
  */
 function handleSaveRemoteControl(req, res, body, user) {
   if (!isStreamerUser(user)) { sendJson(res, 403, { success: false, error: 'not_streamer' }); return; }
+  if (!remoteControlService.isUnlocked(user.id)) {
+    sendJson(res, 403, Object.assign({}, remoteControlService.getConfig(user.id), { success: false, error: 'subscription_required' }));
+    return;
+  }
   var a = body && body.action, r;
   if (a === 'enable') r = remoteControlService.setEnabled(user.id, !!body.on);
   else if (a === 'add') r = remoteControlService.addController(user, body.username);

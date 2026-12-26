@@ -9,17 +9,20 @@
  * الصلاحية تنفحص بالخادم بكل أمر (remote-control-service.canControl)، وأي
  * تغيير من الستريمر (إيقاف عام أو لشخص) يقفل جوال اللي انشالت صلاحيته فوراً.
  *
+ * والميزة للستريمر المشترك بباقة بس: كل SYNC_MS نراجع الصلاحيات، فلو انتهى اشتراكه
+ * والصفحة مفتوحة توقف الجوالات وأوامر الشات، ولو اشترك ترجع بدون تحديث الصفحة.
+ *
  * بروتوكول (JSON، كل رسالة فيها t):
  *   صفحة الستريمر → host {auth}            ← hosted {controllers:[يوزرات فعّالة]}
  *                                          (وبعدها controllers {list} مع أي تغيير)
  *   صفحة الستريمر → state {s}              ← state {s} لكل جوالات هالستريمر
  *   صفحة الستريمر → res {c, id, ok, msg}   ← res {id, ok, msg} لجوال c بس
  *   الجوال → ctl {auth, s: رقم الستريمر}    ← welcome {streamer, me, online, state}
- *                                          أو err {err: login|no_access} وينقفل
+ *                                          أو err {err: login|no_access|locked} وينقفل
  *   الجوال → cmd {id, cmd, arg}            ← تنرسل للصفحة: cmd {c, id, from, cmd, arg}
  *   الجوال → open {id, game}               ← تنرسل للصفحة: open {c, id, from, game}
  *   خادم → online {on} للجوالات لما صفحة الستريمر تنفتح/تنقفل
- *   خادم → err {err: revoked} للجوال لما تنشال صلاحيته، وينقفل
+ *   خادم → err {err: revoked} للجوال لما تنشال صلاحيته (أو locked لو انتهى اشتراك الستريمر)، وينقفل
  *   أي طرف → ping ← pong
  *
  * صفحة الستريمر تنتقل بين الشاشات (إعدادات ← لوبي ← لعب) فاتصالها ينقطع
@@ -35,6 +38,7 @@ var MAX_MSG = 64 * 1024;          // وصف الشاشة ممكن يكون كب�
 var MAX_BACKLOG = 512 * 1024;
 var IDLE_MS = 60 * 1000;          // الطرفين يرسلون ping كل 20ث
 var PENDING_MS = 8000;
+var SYNC_MS = 30 * 1000;
 var MSG_RATE = 15, MSG_BURST = 40;
 
 var _service = null;
@@ -129,9 +133,27 @@ function forward(conn, msg) {
 
 function onServiceChange(streamerId) {
     var list = service().activeUsernames(streamerId);
-    hostsOf(streamerId).forEach(function (h) { send(h, { t: 'controllers', list: list }); });
+    hostsOf(streamerId).forEach(function (h) { h.sentList = list.join(); send(h, { t: 'controllers', list: list }); });
     ctlsOf(streamerId).forEach(function (c) {
-        if (!service().canControl(c.user, streamerId)) { send(c, { t: 'err', err: 'revoked' }); drop(c); }
+        if (!service().canControl(c.user, streamerId)) revoke(c);
+    });
+}
+
+function revoke(c) {
+    send(c, { t: 'err', err: service().isUnlocked(c.streamerId) ? 'revoked' : 'locked' });
+    drop(c);
+}
+
+/** الاشتراك ينتهي أو يتجدد بدون onChange — نقارن ونبلّغ اللي تغيّرت حالته بس. */
+function syncAccess() {
+    var ids = {};
+    Object.keys(_conns).forEach(function (k) { if (_conns[k].role) ids[_conns[k].streamerId] = true; });
+    Object.keys(ids).forEach(function (sid) {
+        sid = +sid;
+        var now = service().activeUsernames(sid).join();
+        var changed = hostsOf(sid).some(function (h) { return h.sentList !== now; }) ||
+            ctlsOf(sid).some(function (c) { return !service().canControl(c.user, sid); });
+        if (changed) onServiceChange(sid);
     });
 }
 
@@ -159,13 +181,15 @@ function handleMessage(conn, msg) {
             if (!isStreamerUser(user)) { send(conn, { t: 'err', err: 'not_streamer' }); drop(conn); return; }
             var wasOnline = hostsOf(user.id).length > 0;
             conn.role = 'host'; conn.streamerId = user.id; conn.user = user;
-            send(conn, { t: 'hosted', controllers: service().activeUsernames(user.id) });
+            var active = service().activeUsernames(user.id);
+            conn.sentList = active.join();
+            send(conn, { t: 'hosted', controllers: active });
             if (!wasOnline) ctlsOf(user.id).forEach(function (c) { send(c, { t: 'online', on: true }); });
             flushPending(user.id);
             return;
         }
         var sid = parseInt(msg.s, 10);
-        if (!sid || !service().canControl(user, sid)) { send(conn, { t: 'err', err: 'no_access' }); drop(conn); return; }
+        if (!sid || !service().canControl(user, sid)) { send(conn, { t: 'err', err: service().isGranted(user, sid) ? 'locked' : 'no_access' }); drop(conn); return; }
         conn.role = 'ctl'; conn.streamerId = sid; conn.user = user;
         conn.username = String(user.tiktok_username || '').replace(/^@+/, '').toLowerCase();
         send(conn, {
@@ -196,7 +220,7 @@ function handleMessage(conn, msg) {
 
     // الجوال: كل أمر يعيد فحص الصلاحية من القاعدة
     if (t !== 'cmd' && t !== 'open') return;
-    if (!service().canControl(conn.user, conn.streamerId)) { send(conn, { t: 'err', err: 'revoked' }); drop(conn); return; }
+    if (!service().canControl(conn.user, conn.streamerId)) { revoke(conn); return; }
     var id = typeof msg.id === 'number' || typeof msg.id === 'string' ? msg.id : null;
     if (t === 'cmd') {
         // اسم الأمر = عنوان الإعداد كامل («🔀 تغيير أرقام اللاعبين كل جولة بشكل عشوائي») — 40 حرف كان يقصّه فيطلع «أمر غير معروف»
@@ -258,11 +282,13 @@ function handleUpgrade(req, socket) {
     attach(socket);
 }
 
+var _lastSync = Date.now();
 var _timer = setInterval(function () {
     try {
         var t = Date.now();
         Object.keys(_conns).forEach(function (k) { var c = _conns[k]; if (c && t - c.seen > IDLE_MS) drop(c); });
         expirePending();
+        if (t - _lastSync >= SYNC_MS) { _lastSync = t; syncAccess(); }
         // وصف شاشة ستريمر ما عنده أي صفحة مفتوحة ولا جوال → ينشال من الذاكرة
         Object.keys(_lastState).forEach(function (sid) {
             sid = +sid;
@@ -275,5 +301,6 @@ if (_timer.unref) _timer.unref();
 module.exports = {
     handleUpgrade: handleUpgrade,
     _setDeps: function (svc, au) { _service = svc; _auth = au; _hooked = false; },
+    _syncAccess: syncAccess,
     _setTimings: function (o) { if (o.pendingMs) PENDING_MS = o.pendingMs; }
 };

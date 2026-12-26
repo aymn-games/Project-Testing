@@ -83,6 +83,9 @@
 
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
+  /* شريط التمرير مخفي بالصفحة وبكل النوافذ — التمرير نفسه شغّال */
+  *{scrollbar-width:none!important}
+  *::-webkit-scrollbar{display:none!important}
   body{margin:0;min-height:100vh;background:var(--night);color:var(--ink);font-family:var(--font);font-size:calc(15px * var(--pf-fs));font-weight:600;line-height:1.65;overflow-x:hidden;
     -webkit-font-smoothing:antialiased}
   a{color:inherit;text-decoration:none}
@@ -353,14 +356,15 @@
   .pf-item-art{display:flex;align-items:center;justify-content:center;border-radius:12px;overflow:hidden;
     background:radial-gradient(circle at 50% 40%,rgba(var(--accent-rgb),.16),rgba(8,6,14,.85) 72%)}
   .pf-item-art img{max-width:94%;max-height:94%;object-fit:contain}
+  /* الإطارات وبطاقات الإقصاء والفوز: الصورة حرة بدون صندوق ولا قص */
+  .pf-items-frames .pf-item-art,.pf-items-cards .pf-item-art{background:none;border-radius:0;overflow:visible}
   .pf-item-glyph{font-family:var(--font-head);font-size:calc(58px * var(--pf-fs));font-weight:800;color:rgba(var(--accent-rgb),.7)}
   .pf-item-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:26px;padding:0 2px}
   .pf-item-name{font-size:calc(14.5px * var(--pf-fs));font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .pf-item .pf-btn{align-self:flex-start}
 
   .pf-frame-show{display:flex;flex-direction:column;gap:12px}
-  .pf-frame-show img{display:block;width:100%;height:auto;max-height:190px;object-fit:contain;padding:10px;border-radius:var(--r-md);
-    background:radial-gradient(circle at 50% 50%,rgba(232,216,166,.14),rgba(8,6,14,.8) 72%);border:1px solid rgba(232,216,166,.22)}
+  .pf-frame-show img{display:block;width:100%;height:auto;max-height:190px;object-fit:contain}
   .pf-frame-name{font-family:var(--font-head);font-size:calc(15px * var(--pf-fs));font-weight:800;color:var(--gold)}
 
   /* حقول */
@@ -576,8 +580,7 @@
 
   /* ---------------------------------------------------------- تخصيص الاسم على الإطار */
   .agp-ed-sheet.pf-fn-sheet{max-width:560px}
-  .pf-fn-stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:170px;padding:26px 10px 14px;border-radius:var(--r-lg);overflow:hidden;
-    background:radial-gradient(120% 90% at 50% 0%,rgba(var(--accent-rgb),.22),transparent 60%),linear-gradient(180deg,#0d0b14,#07060b);border:1px solid var(--edge-hi);box-shadow:0 1px 0 rgba(255,255,255,.06) inset}
+  .pf-fn-stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:170px;padding:26px 0 14px}
   .pf-fn-stage-tag{position:absolute;top:10px;inset-inline-start:12px;font-size:calc(11px * var(--pf-fs));font-weight:700;color:var(--ink-4);letter-spacing:.02em}
   .pf-fn-rows{display:flex;flex-direction:column;gap:8px;margin-top:14px}
   .pf-fn-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border-radius:var(--r-md);background:var(--glass-2);border:1px solid var(--edge)}
@@ -702,12 +705,15 @@
   .pf-items-chars .pf-item:nth-child(2) .pf-item-art img{animation-delay:-1.6s}
   @keyframes pf-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
   .pf-item:hover .pf-item-art img{transform:scale(1.04);transition:transform .3s var(--ease)}
-  .pf-preview{border-radius:var(--r-md);overflow:hidden;background:#0a0810;border:1px solid var(--edge)}
+  /* العرض يضبطه fitPreview (js/agp-profile-page.js) عشان القطعة تبان كاملة بأي شاشة */
+  .pf-preview{margin:18px auto 0;max-width:100%}
   .pf-preview-img{display:block;width:100%;height:auto}
   .pf-preview.pf-pop{animation:pf-pop .55s cubic-bezier(.2,1.3,.4,1) both}
   @keyframes pf-pop{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:none}}
   .pf-actions-center{justify-content:center;margin-top:12px}
-  .agp-ed-sheet:has(.pf-preview){max-width:560px}
+  /* نافذة المعاينة بدون إطار ولا خلفية: القطعة تطفو لحالها فوق الصفحة */
+  .agp-ed-overlay:has(.pf-preview){background:rgba(38,31,58,.92);overflow:auto}
+  .agp-ed-sheet:has(.pf-preview){max-width:460px;max-height:none;margin:auto;overflow:visible;background:none;border:0;border-radius:0;box-shadow:none;padding:8px}
 
   /* محفظة عملات أيمن */
   .pf-wallet{display:flex;align-items:center;gap:16px;overflow:hidden;

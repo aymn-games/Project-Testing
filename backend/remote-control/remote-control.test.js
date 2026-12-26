@@ -16,15 +16,17 @@ var server = require('./remote-control-server');
 function makeDb() {
     var d = new Database(':memory:');
     d.exec(
-        'CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT, custom_id TEXT, tiktok_username TEXT, tiktok_verified INTEGER, tiktok_display_name TEXT, tiktok_avatar_url TEXT);' +
+        'CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT, custom_id TEXT, tiktok_username TEXT, tiktok_verified INTEGER, tiktok_display_name TEXT, tiktok_avatar_url TEXT, role TEXT);' +
         'CREATE TABLE remote_control_settings (streamer_id INTEGER PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL);' +
         'CREATE TABLE remote_controllers (streamer_id INTEGER NOT NULL, tiktok_username TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, PRIMARY KEY (streamer_id, tiktok_username));'
     );
-    d.prepare('INSERT INTO users VALUES (1, ?, ?, ?, 1, ?, NULL)').run('ayman', 'A1', 'ayman_live', 'أيمن');
-    d.prepare('INSERT INTO users VALUES (2, ?, ?, ?, 1, ?, NULL)').run('sara', 'S2', 'sara.tt', 'سارة');
-    d.prepare('INSERT INTO users VALUES (3, ?, ?, ?, 1, ?, NULL)').run('omar', 'O3', 'omar_1', 'عمر');
+    d.prepare('INSERT INTO users VALUES (1, ?, ?, ?, 1, ?, NULL, NULL)').run('ayman', 'A1', 'ayman_live', 'أيمن');
+    d.prepare('INSERT INTO users VALUES (2, ?, ?, ?, 1, ?, NULL, NULL)').run('sara', 'S2', 'sara.tt', 'سارة');
+    d.prepare('INSERT INTO users VALUES (3, ?, ?, ?, 1, ?, NULL, NULL)').run('omar', 'O3', 'omar_1', 'عمر');
     return d;
 }
+var subscribed = { 1: true, 3: true };
+svc._setHasPlan(function (id) { return !!subscribed[id]; });
 var STREAMER = { id: 1, tiktok_username: 'ayman_live', tiktok_verified: true, role: 'user', is_streamer: true, permissions: {} };
 var SARA = { id: 2, tiktok_username: 'sara.tt', tiktok_verified: true, role: 'user', permissions: {} };
 var OMAR = { id: 3, tiktok_username: 'omar_1', tiktok_verified: true, role: 'user', permissions: {} };
@@ -72,6 +74,25 @@ test('service: add / limit / self / exists, and access needs master + own switch
     assert.equal(svc.canControl(OMAR, 1), false);
     svc.setEnabled(1, false);
     assert.deepEqual(svc.activeUsernames(1), []);
+});
+
+test('service: locked without a plan, list kept, admin exempt', function () {
+    var d = makeDb();
+    svc._setDb(d);
+    svc.addController(STREAMER, 'sara.tt');
+    subscribed[1] = false;
+    try {
+        assert.equal(svc.getConfig(1).locked, true);
+        assert.equal(svc.getConfig(1).controllers.length, 1);
+        assert.equal(svc.canControl(SARA, 1), false);
+        assert.deepEqual(svc.accessFor(SARA), []);
+        assert.deepEqual(svc.activeUsernames(1), []);
+        d.prepare("UPDATE users SET role = 'admin' WHERE id = 1").run();
+        assert.equal(svc.canControl(SARA, 1), true);
+        d.prepare('UPDATE users SET role = NULL WHERE id = 1').run();
+    } finally { subscribed[1] = true; }
+    assert.equal(svc.getConfig(1).locked, false);
+    assert.equal(svc.canControl(SARA, 1), true);
 });
 
 // ---------- عميل WebSocket بسيط ----------
@@ -189,6 +210,25 @@ test('server: controller ↔ host relay, permission checks and instant revoke', 
     var host2 = await client(port);
     host2.send({ t: 'host', auth: 's' });
     await host2.next('hosted');
+
+    // اشتراك الستريمر ينتهي والصفحة مفتوحة → الجوال ينقفل وأوامر الشات توقف، والتجديد يرجّعها
+    subscribed[1] = false;
+    server._syncAccess();
+    assert.equal((await sara.next('err')).err, 'locked');
+    assert.deepEqual((await host2.next('controllers')).list, []);
+    // يحاول يدخل من جديد وهو مقفل → locked، واللي ما عنده صلاحية أصلاً → no_access
+    var again = await client(port);
+    again.send({ t: 'ctl', auth: 'a', s: 1 });
+    assert.equal((await again.next('err')).err, 'locked');
+    var omar2 = await client(port);
+    omar2.send({ t: 'ctl', auth: 'o', s: 1 });
+    assert.equal((await omar2.next('err')).err, 'no_access');
+    subscribed[1] = true;
+    server._syncAccess();
+    assert.deepEqual((await host2.next('controllers')).list, ['sara.tt']);
+    sara = await client(port);
+    sara.send({ t: 'ctl', auth: 'a', s: 1 });
+    await sara.next('welcome');
 
     // الستريمر يوقف سارة → تنقفل فوراً، والصفحة تستلم القائمة الجديدة
     svc.setControllerEnabled(1, 'sara.tt', false);

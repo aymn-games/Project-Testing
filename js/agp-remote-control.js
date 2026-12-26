@@ -1051,13 +1051,14 @@
         limit: 'الحد ' + MAX_USERS + ' متحكمين',
         not_found: 'ما لقيت اليوزر',
         not_streamer: 'هذي الميزة لحسابات الستريمر',
-        unauthorized: 'سجّل دخولك أولاً'
+        unauthorized: 'سجّل دخولك أولاً',
+        subscription_required: 'التحكم عن بعد للمشتركين بالباقات الشهرية بس'
     };
 
     /** يحفظ آخر إعدادات من الخادم، ويحدّث القائمة الفعّالة لصفحات هالمتصفح. */
     function applyConfig(r) {
         if (!r || !Array.isArray(r.controllers)) return;
-        _cfg = { enabled: !!r.enabled, controllers: r.controllers, max: r.max || MAX_USERS };
+        _cfg = { locked: !!r.locked, enabled: !!r.enabled && !r.locked, controllers: r.controllers, max: r.max || MAX_USERS };
         writeActive(_cfg.enabled ? _cfg.controllers.filter(function (c) { return c.enabled; }).map(function (c) { return c.username; }) : []);
     }
     function api(method, body) {
@@ -1078,7 +1079,7 @@
     /** النظام القديم كان يحفظ اليوزرات بالمتصفح بس — ننقلها للخادم مرة وحدة. */
     function migrateLegacy() {
         var old = readLegacyUsers();
-        if (!old.length || !_cfg || _cfg.controllers.length) return Promise.resolve();
+        if (!old.length || !_cfg || _cfg.locked || _cfg.controllers.length) return Promise.resolve();
         return old.reduce(function (p, u) {
             return p.then(function () { return api('POST', { action: 'add', username: u }).then(function (r) { if (r && r.controllers) applyConfig(r); }); });
         }, Promise.resolve());
@@ -1118,6 +1119,10 @@
         var body;
         if (!c) {
             body = _cfgErr ? '<p class="agp-rc-err">' + esc(_cfgErr) + '</p>' : '<p class="agp-rc-empty">جارٍ التحميل…</p>';
+        } else if (c.locked) {
+            body = '<div class="agp-rc-row"><span class="agp-rc-label"><span>🔒 الميزة مقفلة</span><span class="agp-rc-desc">تنفتح للمشتركين بالباقات الشهرية. يوم التجربة والدقائق المجانية ما تفتحها.' +
+                (c.controllers.length ? ' المتحكمين اللي أضفتهم محفوظين ويرجعون أول ما تشترك.' : '') + '</span></span>' +
+                '<a class="agp-rc-btn" style="text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center" href="' + esc(SITE_ROOT) + 'pricing.html">شوف الباقات</a></div>';
         } else {
             var list = c.controllers.map(function (x) {
                 var acc = x.account
@@ -1148,7 +1153,7 @@
             'والمتحكم يكتب <b>!اوامر</b> ويطلع على الشاشة كل أوامر الشاشة الحالية، و<b>!لعبه</b> واسم اللعبة يفتحها.</div>' +
             '</div>';
         _ov.querySelector('[data-close]').onclick = closePanel;
-        if (!c) return;
+        if (!c || c.locked) return;
         _ov.querySelector('[data-master]').onclick = function () { act({ action: 'enable', on: !c.enabled }); };
         var inp = _ov.querySelector('.agp-rc-in');
         var add = function () { var v = cleanUser(inp.value); if (!v) { _cfgErr = ERRORS.invalid; renderPanel(); return; } act({ action: 'add', username: v }); };
@@ -1229,7 +1234,7 @@
         isEnabled: function () { return readConfig().enabled; },
         /** هل الصفحة الحالية (المكتبة) تحتاج نصوص التعليقات من اتصال الإحصائيات؟ */
         wantsLibraryChat: function () { return !!(_page && _page.overlayChat && readConfig().enabled); },
-        /** إعدادات الستريمر من الخادم (لزر البروفايل) — Promise بـ {enabled, controllers} أو null. */
+        /** إعدادات الستريمر من الخادم (لزر البروفايل) — Promise بـ {locked, enabled, controllers} أو null. */
         loadConfig: function () { return loadConfig().then(function () { return _cfg; }); },
         openPanel: openPanel,
         _parse: parse,

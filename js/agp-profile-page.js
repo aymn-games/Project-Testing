@@ -1173,6 +1173,26 @@
     }).catch(function () { return false; });
     return animCache[url];
   }
+  /**
+   * يضبط عرض المعاينة عشان القطعة تظهر كاملة: ما تتعدى عرض النافذة ولا الارتفاع
+   * الباقي من الشاشة بعد العنوان والأزرار، مهما كانت نسبة أبعادها.
+   */
+  function fitPreview(stage) {
+    var sheet = stage.closest('.agp-ed-sheet');
+    if (!sheet) return;
+    function fit() {
+      if (!stage.isConnected) { window.removeEventListener('resize', fit); return; }
+      stage.style.width = '100%';
+      var h0 = stage.offsetHeight, w0 = stage.offsetWidth;
+      if (!h0 || !w0) return;
+      var room = Math.max(180, window.innerHeight - 32 - (sheet.offsetHeight - h0));
+      var tall = Math.min(room, 460);
+      if (h0 > tall) stage.style.width = Math.floor(w0 * tall / h0) + 'px';
+    }
+    fit();
+    stage.addEventListener('load', fit, true); // الصور تعرف مقاسها بعد التحميل
+    window.addEventListener('resize', fit);
+  }
   function openFramePreview(f) {
     var sheet = openSheet(f.displayNameAr || f.frameRef, 'كذا يتحرك إطارك.');
     var stage = h('div', { class: 'pf-preview pf-preview-frame' });
@@ -1180,6 +1200,7 @@
     paint();
     sheet.body.appendChild(stage);
     sheet.body.appendChild(h('div', { class: 'pf-actions pf-actions-center' }, [h('button', { type: 'button', class: 'pf-btn pf-btn-ghost pf-btn-sm', onclick: paint }, [icon('play'), 'إعادة الحركة'])]));
+    fitPreview(stage);
   }
 
   // «بطاقة الإقصاء — عزوز (منح محدود)» ← «عزوز»
@@ -1218,6 +1239,7 @@
       actions.appendChild(h('button', { type: 'button', class: 'pf-btn pf-btn-primary pf-btn-sm', onclick: function () { paint(); api.playSound(me, 1); } }, [icon('sound'), 'تشغيل الصوت']));
     }
     sheet.body.appendChild(actions);
+    fitPreview(stage);
   }
 
   function renderWinCards(body, p) {
@@ -3089,8 +3111,18 @@
     var RC = window.AymanGamesPlatform && window.AymanGamesPlatform.remoteControl;
     if (isStreamerAccount(p) && RC) {
       var state = h('span', { class: 'pf-pill' });
-      var btn = h('button', { type: 'button', class: 'pf-btn pf-btn-primary pf-btn-sm', 'data-rc-btn': '1', onclick: function () { RC.openPanel(); } });
-      var paint = function () {
+      var btn = h('button', { type: 'button', class: 'pf-btn pf-btn-primary pf-btn-sm', 'data-rc-btn': '1', onclick: function () { if (locked) location.href = 'pricing.html'; else RC.openPanel(); } });
+      var note = h('div', { class: 'pf-lrow-s', text: 'تضيف يوزر تيك توك لأشخاص يشغّلون ألعابك من جوالهم أو بأوامر الشات.' });
+      var locked = false;
+      var paint = function (cfg) {
+        if (cfg && typeof cfg.locked === 'boolean') locked = cfg.locked;
+        if (locked) {
+          state.textContent = '🔒 للمشتركين';
+          state.className = 'pf-pill';
+          btn.textContent = 'شوف الباقات';
+          note.textContent = 'مقفل — ينفتح للمشتركين بالباقات الشهرية. تضيف أشخاص يشغّلون ألعابك من جوالهم أو بأوامر الشات.';
+          return;
+        }
         var on = RC.isEnabled();
         state.textContent = on ? 'مفعّل' : 'متوقف';
         state.className = 'pf-pill' + (on ? ' ok' : '');
@@ -3101,7 +3133,7 @@
       paintRemote = paint;
       body.appendChild(panel('بثّي', state, [
         h('div', { class: 'pf-lrow pf-lrow-plain' }, [
-          h('div', { class: 'pf-lrow-txt' }, [h('div', { class: 'pf-lrow-s', text: 'تضيف يوزر تيك توك لأشخاص يشغّلون ألعابك من جوالهم أو بأوامر الشات.' })]),
+          h('div', { class: 'pf-lrow-txt' }, [note]),
           btn
         ])
       ]));
