@@ -82,6 +82,8 @@ function start() {
         require('./subscriptions/free-minutes-service').start();
         // عملات أيمن: جوائز التصنيف الأسبوعي (تنصرف مرة وحدة بعد تصفير السبت) — coins/coins-service.js
         require('./coins/coins-service').start();
+        // شارات مكتبة الألعاب الآلية: جديدة ومحدّثة ورائجة — stats/game-tags-service.js
+        require('./stats/game-tags-service').start();
         logger.log('AGP Backend listening on port ' + config.port + ' (WebSocket implemented; TikTok connector: ' + connectorRouter.getActiveConnectorName('tiktok') + ').');
     });
 
