@@ -59,6 +59,9 @@
         { id: 'intruder', name: 'محطة سهيل', icon: '🛰️', url: 'games/intruder/index.html', ready: true },
         { id: 'out-of-coverage', name: 'برا السالفة', icon: '📵', url: 'games/out-of-coverage/index.html', ready: true },
         { id: 'birthday-party', name: 'حفلة الميلاد', icon: '🎂', url: 'games/birthday-party/index.html', ready: true },
+        { id: 'robo-cleaner', name: 'ريبوت التنظيف', icon: '🤖', url: 'games/robo-cleaner/index.html', ready: true },
+        { id: 'wolf', name: 'أنا الذيب باكلكم', icon: '🐺', url: 'games/wolf/index.html', ready: true },
+        { id: 'color-match', name: 'طابق اللون', icon: '🎨', url: 'games/color-match/index.html', ready: true },
         { id: 'impostor', name: 'من الأمبوستر؟', icon: '🎭', url: 'discord-games/impostor/index.html', ready: true }
     ];
 
