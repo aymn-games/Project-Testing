@@ -9,7 +9,7 @@
  *   - وصل «الأمان» قبل لا ينمسك: يفوز، والمطاردين كلهم يطلعون.
  *   - واحد مسكه: الماسك يبقى، والممسوك وباقي المطاردين يطلعون.
  * دائرة الزون تصغر مرتين بس بالمباراة: لما يبقى ثلثين اللاعبين، ولما يبقى الثلث.
- * الركض كله من التكبيس: كل لايك يوصل من صاحبه ('stream:likeReceived') يدخل رصيده، وكل ما كبّس أسرع ركض أسرع. بدون تكبيس يمشي مشي.
+ * الركض كله من التكبيس ('stream:likeReceived' ← Legs): كل ما كبّس أسرع ركض أسرع. بدون تكبيس يمشي مشي.
  * بعد كل إقصاء تطلع بطاقة بالمقصيين، والجولة الجاية تبدأ بزر «التالي»، أو لحالها لو «اللعب التلقائي» بالهيدر شغّال.
  * كل سباق يطلّع بعدد الأرقام المختارة. ولو الباقين أقل من كذا، يختار كل الجالسين (بقى اثنين: مطارد واحد). آخر واحد هو الفائز.
  */
@@ -19,7 +19,7 @@ import { gfxHint } from './taq-gfx.js';
 import { DEMO, S as SETS, norm, hints } from './taq-settings.js';
 
 const TAU = Math.PI * 2, $ = (id) => document.getElementById(id), wait = (ms) => new Promise(r => setTimeout(r, ms));
-export const RULES = { WALK: 3.7, SLOW: 1.7, FAST: 7.8, CATCH: 1.25, EDGE: .035, CROWD: .02, GRACE: 2.5, BEHIND: 4.4, WALK_IN: .8, MIN: 3 };
+export const RULES = { WALK: 3.7, SLOW: 1.7, FAST: 7.8, CATCH: 1.25, EDGE: .035, CROWD: .02, GRACE: 3.5, BEHIND: 4.4, WALK_IN: .8, MIN: 3 };
 const GIRLS = ['نورة', 'حصة', 'موضي', 'شيخة', 'لولوة', 'دانة', 'وضحى', 'منيرة', 'هيا', 'العنود', 'سارة', 'ريم', 'مريم', 'عائشة', 'فاطمة', 'لطيفة', 'أمل', 'جواهر', 'هند', 'مشاعل'];
 const NAMES = ['سعود', 'نورة', 'فهد', 'حصة', 'راشد', 'موضي', 'جاسم', 'شيخة', 'خالد', 'لولوة', 'ناصر', 'دانة', 'مبارك', 'وضحى', 'سلطان', 'منيرة', 'عبدالله', 'هيا', 'تركي', 'العنود', 'بدر', 'سارة', 'ماجد', 'ريم', 'حمد', 'مريم', 'يوسف', 'عائشة', 'علي', 'فاطمة', 'سالم', 'لطيفة', 'منصور', 'أمل', 'عمر', 'جواهر', 'صالح', 'هند', 'طلال', 'مشاعل'];
 const ARC = (a) => ((a % TAU) + TAU) % TAU;
@@ -27,14 +27,27 @@ const ARC = (a) => ((a % TAU) + TAU) % TAU;
 /** نفس الشخص بشكلين: 'tiktok:user' من البث و'user' من الإحصائيات */
 const idKey = (id) => String(id == null ? '' : id).trim().toLowerCase().replace(/^tiktok:/, '').replace(/^@/, '');
 
-/** أرجل اللاعب: التكبيس يوصل دفعات، فيدخل رصيد يتصرف خلال ثانية تقريباً ← e (0..1) = سرعة التكبيس الحالية.
- *  الآلي يحاكي مشاهد يكبّس من جواله (دفعة كل 0.3 ثانية، مثل الخادم) */
+/** أرجل اللاعب. تيك توك ما يرسل كل تكبيسة لحالها: يجمعها دفعات، والدفعة توصل كل 1 لين 5 ثواني. فالحساب على سرعة التكبيس مو على لحظة الوصول:
+ *   - السرعة (est، تكبيسة بالثانية) = الدفعة ÷ الوقت اللي غطّته، وتبقى لين الدفعة الجاية. ما تهدى إلا لو تأخرت أكثر من المعتاد لهذا اللاعب.
+ *   - لما توصل دفعة نحسب كم متر كان يستحق بوقتها ونقارنه باللي مشاه فعلاً: الفرق (debt) يلحقه بسرعة زيادة خلال ثانية تقريباً، أو ينخصم. فما يضيع تكبيس بسبب التأخير.
+ *  الآلي يحاكي مشاهد يكبّس من جواله (دفعة كل 0.3 ثانية) */
 export class Legs {
-    constructor(bot) { this.bot = bot; this.bank = 0; this.total = 0; this.e = 0; this.t = 0; this.rate = 4.5 + Math.random() * 4; }
-    like(n) { n = Math.max(1, Math.min(60, Number(n) || 1)); this.total += n; this.bank = Math.min(20, this.bank + n); }
+    constructor(bot) { this.bot = bot; this.total = 0; this.e = 0; this.t = 0; this.rate = 4.5 + Math.random() * 4; this.T = this.R = 0; this.last = null; this.from = 0; this.gap = 1; this.est = this.acc = this.moved = this.debt = 0; }
+    get power() { return 1 - Math.exp(-this.est / 7); }
+    like(n) {
+        n = Math.max(1, Math.min(60, Number(n) || 1)); this.total += n; this.acc += n; const first = this.last == null, T = this.T;
+        if (first) this.from = Math.max(0, T - 2.5); else this.gap += (T - this.last - this.gap) * .5; this.last = T;
+        const g = T - this.from; if (!first && g < .9) { this.est = Math.max(this.est, this.acc / .9); return; }   // دفعات قريبة من بعض تنجمع
+        const v = this.acc / Math.max(g, .8), due = (RULES.SLOW + (RULES.FAST - RULES.SLOW) * (1 - Math.exp(-v / 7))) * Math.min(g, this.R);   // اللي قبل الانطلاق ما ينحسب مسافة، بس يعطي سرعة البداية
+        this.debt = Math.max(-6, Math.min(16, this.debt + due - this.moved)); this.est = first ? v : v * .65 + this.est * .35; this.moved = this.acc = 0; this.from = T;
+    }
+    /** الوقت قبل الانطلاق (الاصطفاف والعد) */
+    wait(dt) { this.T += dt; if (this.bot) this.tap(dt); }
+    tap(dt) { if ((this.t -= dt) < 0) { this.t += .3; const n = Math.round(this.rate * .3 * (.4 + Math.random() * 1.2)); if (n) this.like(n); } }
     step(dt) {
-        if (this.bot && (this.t -= dt) < 0) { this.t += .3; const n = Math.round(this.rate * .3 * (.4 + Math.random() * 1.2)); if (n) this.like(n); }
-        this.e += (1 - Math.exp(-this.bank / 7) - this.e) * Math.min(1, dt * 5); this.bank *= Math.exp(-dt); return RULES.SLOW + (RULES.FAST - RULES.SLOW) * this.e;
+        this.T += dt; this.R += dt; if (this.bot) this.tap(dt); if (this.last != null && this.T - this.last > Math.max(1, Math.min(4.5, this.gap * 1.5 + .4))) this.est *= Math.exp(-dt * 2);   // وقّف تكبيس
+        this.e += (this.power - this.e) * Math.min(1, dt * 7); const base = RULES.SLOW + (RULES.FAST - RULES.SLOW) * this.e, v = Math.max(RULES.SLOW, Math.min(10.5, base + Math.max(-3, Math.min(4.5, this.debt * 2.5))));
+        this.moved += base * dt; this.debt -= (v - base) * dt; return v;
     }
 }
 
@@ -123,13 +136,13 @@ export function boot() {
     const AUTO = 'taq-taqiyah:auto'; let auto = false; try { auto = localStorage.getItem(AUTO) === '1'; } catch (e) { /* بدون تخزين */ }
     function setAuto(v) { auto = v; $('auto').setAttribute('aria-checked', v); try { localStorage.setItem(AUTO, v ? '1' : '0'); } catch (e) { /* بدون تخزين */ } }
 
-    /** لايكات من البث (أو من الشاشة بالنموذج): تنحسب بس للي بالسباق، من بداية العد */
-    function like(id, n = 1) { if (!legs || (phase !== 'count' && phase !== 'race')) return; const key = idKey(id); for (const [p, l] of legs) if (idKey(p.id) === key) l.like(n); }
+    /** لايكات من البث (أو من الشاشة بالنموذج): تنحسب بس للي بالسباق، من لحظة الاصطفاف قبل العد: دفعات تيك توك تتأخر، فكذا توصل أول دفعة قبل الانطلاق */
+    function like(id, n = 1) { if (!legs || !/lineup|count|race/.test(phase)) return; const key = idKey(id); for (const [p, l] of legs) if (idKey(p.id) === key) l.like(n); }
     /** بطاقات التكبيس: لكل واحد من المتسابقين صورته ورقمه وعدد تكبيساته، والشريط تحته سرعته الحين */
     let cards = [];
     function likesUI(build) {
         if (build) { const w = $('likes'); w.textContent = ''; $('cap').classList.toggle('many', legs.size > 3); cards = [...legs].map(([p, l]) => { const d = document.createElement('div'), n = document.createElement('span'), t = document.createElement('strong'), b = document.createElement('b'), h = document.createElement('i'), s = document.createElement('u'); d.className = 'lk ' + (p === carrier ? 'run' : 'ch'); n.className = 'nm'; n.textContent = p.name; h.textContent = '♥'; b.textContent = '0'; t.append(b, h); d.append(badge(p, p === carrier ? 'run' : 'ch'), n, t, s); w.append(d); return { l, b, h, s }; }); }
-        for (const c of cards) { c.s.style.transform = `scaleX(${phase === 'count' ? 1 - Math.exp(-c.l.bank / 7) : c.l.e})`; if (c.b.textContent !== String(c.l.total)) { c.b.textContent = c.l.total; if (c.h.animate) c.h.animate([{ transform: 'scale(1.5)' }, { transform: 'none' }], 200); } }
+        for (const c of cards) { c.s.style.transform = `scaleX(${phase === 'count' ? c.l.power : c.l.e})`; if (c.b.textContent !== String(c.l.total)) { c.b.textContent = c.l.total; if (c.h.animate) c.h.animate([{ transform: 'scale(1.5)' }, { transform: 'none' }], 200); } }
     }
 
     async function start() {
@@ -163,12 +176,12 @@ export function boot() {
         const inRace = me && (mine || order.includes(me)), L = S.laneR(), slot = (i) => [[0], [1.05, -1.05], [1.25, 0, -1.25], [1.65, .55, -.55, -1.65]][order.length - 1][i];
         order.forEach(p => { const k = kid(p); k.tag.userData.draw('chaser'); k.sitTo = 0; k.act = 'idle'; k.look = 0; }); seated().forEach(p => { if (!order.includes(p)) { kid(p).act = 'cheer'; kid(p).look = 0; } });
         // يصطفون: صاحب الطاقية على سجادة الأمان، والمطاردين وراه بنفس المسافة
-        phase = 'lineup'; S.view('line', carrier.id, [carrier, ...order].map(p => p.id)); S.safeGlow(1); say(who(order) + ' ورا ' + nm(carrier) + '!', 'كبّسوا من أول ما يبدأ العد التنازلي، ينحسب لكم وتنطلقون أسرع');
+        phase = 'lineup'; legs = new Map([carrier, ...order].map(p => [p, new Legs(p.bot)])); S.view('line', carrier.id, [carrier, ...order].map(p => p.id)); S.safeGlow(1); say(who(order) + ' ورا ' + nm(carrier) + '!', 'كبّسوا من أول ما يبدأ العد التنازلي، ينحسب لكم وتنطلقون أسرع');
         const near = (a) => { const d = ARC(a + Math.PI) - Math.PI; return d; };
         line = [{ k: c, a: 0, d: L }, ...order.map((p, i) => ({ k: kid(p), a: -RULES.BEHIND / L, d: L + slot(i) }))].map(m => { const a0 = near(m.k.a), da = near(m.a - a0); return { ...m, a0, d0: m.k.d, da, t: 0, T: Math.max(1.3, Math.min(2.6, Math.abs(da) * L / 7)) }; });
         while (g === game && line.some(m => m.t < 1)) await wait(16); if (g !== game) return; await wait(250); if (g !== game) return;
         // عد 3
-        phase = 'count'; legs = new Map([carrier, ...order].map(p => [p, new Legs(p.bot)])); likesUI(true); show('likes', true); show('dash', !!inRace); say('كبّسوا من الحين، ينحسب لكم!');
+        phase = 'count'; likesUI(true); show('likes', true); show('dash', !!inRace); say('كبّسوا من الحين، ينحسب لكم!');
         for (const n of [3, 2, 1]) { const q = $('count'); q.textContent = n; show('count', true); q.style.animation = 'none'; void q.offsetWidth; q.style.animation = ''; A.sfx('tick'); await wait(850); if (g !== game) { show('count', false); return; } } show('count', false); line = null;
         race = new Race(TAU * L, order.map(() => RULES.BEHIND), [...legs.values()]); const ch = order; Object.assign(race, { a0: 0, L, ch2: ch, side: order.map((p, i) => slot(i)) });
         A.sfx('go'); A.play('race'); phase = 'race'; S.view('race', carrier.id, [carrier, ...order].map(p => p.id)); say('كبّسوا كبّسوا!', who(order) + ' ورا ' + nm(carrier));
@@ -273,7 +286,8 @@ export function boot() {
                 race.ch.forEach((q, i) => { const k = kid(race.ch2[i]), near = Math.max(0, 1 - (race.run.s - q.s) / 3); put(k, q.s, race.side[i], q.v); k.act = near > .3 ? 'reach' : 'idle'; });
             }
         }
-        if (legs && phase === 'count') likesUI(); if (legs && me && legs.has(me)) { $('pow').style.transform = `scaleX(${phase === 'count' ? 1 - Math.exp(-legs.get(me).bank / 7) : legs.get(me).e})`; }
+        if (legs && (phase === 'lineup' || phase === 'count')) for (const l of legs.values()) l.wait(dt);
+        if (legs && phase === 'count') likesUI(); if (legs && me && legs.has(me)) { $('pow').style.transform = `scaleX(${phase === 'count' ? legs.get(me).power : legs.get(me).e})`; }
         for (const m of moving) {
             const k = m.k, tx = Math.sin(m.a) * m.R, tz = Math.cos(m.a) * m.R, dx = tx - k.g.position.x, dz = tz - k.g.position.z, d = Math.hypot(dx, dz), v = Math.min(m.gone ? 2.4 : 5.5, d * 5);
             if (d > .06) { k.sitTo = d > .5 ? 0 : m.sit ? 1 : 0; k.speed = v; k.g.position.x += dx / d * v * dt; k.g.position.z += dz / d * v * dt; if (d > .4) turnTo(k.g, Math.atan2(dx, dz), Math.min(1, dt * 9)); else if (!m.gone) turnTo(k.g, m.sit ? m.a + Math.PI : m.a + Math.PI / 2, Math.min(1, dt * 9)); } else { k.speed = 0; k.sitTo = m.sit ? 1 : 0; if (!m.gone) turnTo(k.g, m.sit ? m.a + Math.PI : m.a + Math.PI / 2, Math.min(1, dt * 9)); }

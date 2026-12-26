@@ -523,11 +523,14 @@ function handleConnectMessage(connectionId, socket, payload, skipLiveCheck) {
   // ساعات بث، وبوضع statsOnly بالموصِّل. يظهر بـ«البثوث الشغّالة» بس لو
   // الصفحة صفحة لعبة (overlayOnGame تحت).
   var isOverlay = payload.source === 'overlay';
-  // التكبيسات توصل للمتصفح مجمّعة لكل مشاهد كل 300ms (بدل حدث لكل دفعة من تيك توك)
+  // التكبيسات: أول دفعة ترسل للمتصفح على طول، واللي توصل بعدها بأقل من LIKE_GAP تنجمع لكل مشاهد وترسل مع بعض
+  // (تيك توك نفسه يأخرها ثانية وأكثر، فما نزيد عليها انتظار)
+  var LIKE_GAP = 100;
   var likeBuf = null, likeTimer = null;
   function flushLikes() {
     var buf = likeBuf; likeBuf = null; likeTimer = null;
     if (!buf) return;
+    likeTimer = setTimeout(flushLikes, LIKE_GAP);
     Object.keys(buf).forEach(function (k) { sendEnvelope(socket, builder.buildLikeMessage(platform, buf[k].id, buf[k].name, buf[k].count, buf[k].avatarUrl)); });
   }
   entry.broadcastTracking = null;
@@ -666,7 +669,7 @@ function handleConnectMessage(connectionId, socket, payload, skipLiveCheck) {
       }
     },
 
-    // اللايكات (التكبيس): تُجمَّع لكل مشاهد كل ~300ms وتُرسل للمتصفح ('stream:likeReceived' —
+    // اللايكات (التكبيس): تُرسل للمتصفح على طول، وتُجمَّع لو توالت (LIKE_GAP) ('stream:likeReceived' —
     // شد الحبل وفورمولا ون) مع صورة الحساب، وتُسجَّل للإحصائيات.
     // الشير ودخول المشاهدين — لإحصائيات البث بالذاكرة فقط، بدون رسالة للمتصفح.
     onLike: function (data) {
@@ -677,7 +680,7 @@ function handleConnectMessage(connectionId, socket, payload, skipLiveCheck) {
       var b = likeBuf[data.id] || (likeBuf[data.id] = { id: data.id, name: data.name, count: 0, avatarUrl: null });
       if (!b.avatarUrl && data.avatarUrls && data.avatarUrls[0]) b.avatarUrl = data.avatarUrls[0];
       b.count += Number(data.count) || 1;
-      if (!likeTimer) likeTimer = setTimeout(flushLikes, 300);
+      if (!likeTimer) flushLikes();
     },
 
     onShare: function (data) {
