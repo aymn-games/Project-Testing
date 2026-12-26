@@ -49,7 +49,7 @@
       text: n === 0 ? 'اليوم' : n === 1 ? 'أمس' : n === 2 ? 'قبل يومين' : 'قبل ' + n + (n <= 10 ? ' أيام' : ' يوم') };
   }
 
-  // ===== شارات المكتبة: ميدالية «جديدة» و«محدّثة» و«رائجة» (.gl-medal بـcss/agp-site.css) =====
+  // ===== شارات المكتبة: لوحة نيون «جديدة» و«محدّثة» و«رائجة» (.gl-neon بـcss/agp-site.css) =====
   // كلها آلية وتشمل أي لعبة تنضاف لـREAL_GAMES، بدون كتابة شي بالبطاقة:
   //   جديدة  — أول TAG_DAYS أيام من نزولها (CREATED، ولو مو مكتوبة فمن أول ما لقاها السيرفر).
   //   محدّثة — TAG_DAYS أيام من آخر تغيير بملفاتها (السيرفر يفحص الموقع) أو من تاريخها بـGAME_UPDATES.
@@ -67,24 +67,11 @@
     if (serverTags.hot.indexOf(slug) !== -1) out.push('hot');
     return out;
   }
-  var TAGS = {
-    'new': { label: 'لعبة جديدة', stops: ['#d6ffee', '#5fd3a5', '#2a9a72', '#9af3d0'], icon: 'M12 1.8l2.3 6.6a2 2 0 0 0 1.3 1.3l6.6 2.3-6.6 2.3a2 2 0 0 0-1.3 1.3L12 22.2l-2.3-6.6a2 2 0 0 0-1.3-1.3L1.800 12l6.600-2.300a2 2 0 0 0 1.300-1.300z' },
-    upd: { label: 'محدّثة', stops: ['#ffffff', '#b9c8f0', '#7f96d0', '#e6edff'], icon: 'M12 4a8 8 0 0 1 6.300 3.100V4.500a1.200 1.200 0 0 1 2.400 0v6h-6a1.200 1.200 0 0 1 0-2.400h2.100A5.600 5.600 0 1 0 17.500 13a1.200 1.200 0 0 1 2.300.700A8 8 0 1 1 12 4z' },
-    hot: { label: 'رائجة', stops: ['#fff6d2', '#eebf57', '#b97a1c', '#ffe59a'], icon: 'M13 1.800c.500 3.600-1.300 5.300-2.900 7.200C8.500 7.900 8.300 6.700 8.400 5.300 5.700 7.700 4 10.700 4 14a8 8 0 0 0 16 0c0-4.900-3.200-9.300-7-12.200zM12 20a3.500 3.500 0 0 1-3.500-3.600c0-2 1.500-3.200 2.800-5 2.400 1.300 4.200 3.100 4.200 5.200A3.500 3.500 0 0 1 12 20z' }
-  };
-  var MEDAL_PATH = 'M50 4C53 4 55 5 58 6.500L84 21.500C89 24.500 91 28 91 33.500V66.500C91 72 89 75.500 84 78.500L58 93.500C53 96.500 47 96.500 42 93.500L16 78.500C11 75.500 9 72 9 66.500V33.500C9 28 11 24.500 16 21.500L42 6.500C45 5 47 4 50 4Z';
-  function medalHTML(kind, uid){
-    var t = TAGS[kind], a = 'gm-' + uid, b = a + 'i', st = t.stops;
-    return '<span class="gl-medal gl-medal-' + kind + '" role="img" aria-label="' + t.label + '" title="' + t.label + '"><svg viewBox="0 0 100 100" aria-hidden="true"><defs>' +
-      '<linearGradient id="' + a + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + st[0] + '"/><stop offset=".45" stop-color="' + st[1] + '"/><stop offset=".75" stop-color="' + st[2] + '"/><stop offset="1" stop-color="' + st[3] + '"/></linearGradient>' +
-      '<linearGradient id="' + b + '" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="' + st[0] + '"/><stop offset=".5" stop-color="' + st[1] + '"/><stop offset="1" stop-color="' + st[2] + '"/></linearGradient></defs>' +
-      '<path d="' + MEDAL_PATH + '" fill="url(#' + a + ')"/><path d="' + MEDAL_PATH + '" transform="translate(11 11) scale(.78)" fill="url(#' + b + ')" stroke="rgba(255,255,255,.5)" stroke-width="1.5"/>' +
-      '<path class="gl-medal-ic" transform="translate(27.5 27.5) scale(1.875)" d="' + t.icon + '"/></svg></span>';
-  }
+  var TAGS = { 'new': 'جديدة', upd: 'محدّثة', hot: 'رائجة' };
   /** يركّب شارات البطاقة وعمرها (وإطار الألوان للجديدة) — وينعاد لما توصل نتيجة السيرفر. */
   function applyTags(card){
-    var id = card.dataset.gameId, tags = tagsOf(id), age = gameAge(id), box = card.querySelector('.gl-medals'), el = card.querySelector('.gl-age');
-    box.innerHTML = tags.map(function(k){ return medalHTML(k, id + '-' + k); }).join('');
+    var id = card.dataset.gameId, tags = tagsOf(id), age = gameAge(id), box = card.querySelector('.gl-neons'), el = card.querySelector('.gl-age');
+    box.innerHTML = tags.map(function(k){ return '<span class="gl-neon gl-neon-' + k + '">' + TAGS[k] + '</span>'; }).join('');
     el.textContent = age ? age.text : ''; el.title = age ? age.title : '';
     var fresh = tags.indexOf('new') !== -1 && !card.classList.contains('gl-featured'), ring = card.querySelector('.gl-fresh-ring');
     card.classList.toggle('gl-fresh', fresh);
@@ -401,7 +388,7 @@
     card.innerHTML =
       '<span class="gl-glow"></span>' +
       '<span class="gl-bgicon gl-ms">' + info.icon + '</span>' +
-      '<div class="gl-top"><span class="gl-tile"><span class="gl-ms">' + info.icon + '</span></span><span class="gl-medals"></span>' +
+      '<div class="gl-top"><span class="gl-tile"><span class="gl-ms">' + info.icon + '</span></span><span class="gl-neons"></span>' +
       '<span class="gl-top-end"><button class="gl-fav" type="button" data-fav="' + g.id + '" aria-pressed="false" aria-label="أضف ' + info.name + ' للمفضلة">' + HEART_SVG + '</button>' +
       '<span class="gl-num" dir="ltr">' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</span></span></div>' +
       '<div class="gl-meta"><span class="gl-cat">' + cat.label + '</span>' +
