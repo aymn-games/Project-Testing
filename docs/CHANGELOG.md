@@ -17,6 +17,11 @@
 - **رائجة:** أكثر 5 ألعاب بثاً آخر 7 أيام (ساعة على الأقل ومن ستريمرين فأكثر)، من عينة كل دقيقة.
 - أي لعبة جديدة تدخل بالنظام لحالها. `backend/stats/game-tags-service.js` + `GET /api/public/game-tags`، وجدولين جدد `game_usage_daily` و`game_versions`.
 
+## [غير مُرقَّم] — التحكم عن بعد: إضافة ريبوت التنظيف والذيب وطابق اللون (2026-12-26)
+
+- `js/agp-remote-games.js`: انضافت الألعاب الثلاث لقائمة جوال المتحكم.
+- صفحاتها (`games/robo-cleaner/index.html` و`game.html`، `games/wolf/index.html`، `games/color-match/index.html` و`game.html`) صارت تحمّل `js/agp-remote-control.js`، فتطلع خاناتها وأزرار شاشتها بالجوال تلقائياً (بدون إعدادات مخصّصة لكل لعبة).
+
 ## [غير مُرقَّم] — بطاقة فوز جديدة «أكا AKA» (منح محدود) (2026-12-25)
 
 - **بطاقة فوز `aka`** (`WIN_CARD_CATALOG` و`js/agp-win-card.js`): `win-card-aka.webp` (896×1152، شفاف) من تصميم صاحب المشروع. تعرض الاسم بس (بدون نقاط ولا ترتيب).
